@@ -37,7 +37,15 @@ main{padding:12px 12px 92px}
 .btn.ghost{background:#ffffff14;color:var(--text);box-shadow:none;border:1px solid #ffffff2e}
 .btn.small{padding:8px 11px;border-radius:12px;font-size:12.5px}
 .btn:disabled{opacity:.45;filter:grayscale(.6);pointer-events:none}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.regionRow{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:9px}
+.regionBtn{border-radius:15px;padding:10px 2px 8px;text-align:center;border:1px solid #ffffff33;color:#fff;font-weight:1000;font-size:12px;box-shadow:0 8px 18px #0007}
+.regionBtn span{display:block;font-size:20px;margin-bottom:2px}
+.regionBtn small{display:block;font-size:9px;opacity:.85;font-weight:800}
+.quickRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quickBtn{background:linear-gradient(160deg,#1a2656,#101838);border:1px solid #ffffff22;border-radius:16px;padding:11px 2px 9px;color:#fff;font-weight:1000;font-size:12px;position:relative}
+.quickBtn span{display:block;font-size:23px;margin-bottom:3px}
+.quickBtn .dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 8px #ff4d6d}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .card{background:linear-gradient(160deg,#1a2656,#101838);border:1px solid #ffffff22;border-radius:19px;padding:13px;box-shadow:0 10px 24px #0006,inset 0 1px 0 #fff2}
 .mode{position:relative;overflow:hidden;min-height:118px;text-align:left;width:100%}
 .mode:before{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-45px;top:-45px;background:var(--c,#45e3ff);opacity:.22;filter:blur(2px)}
@@ -9586,31 +9594,43 @@ function renderHome(){
   const f=featuredPet(), fo=owned(f.id);
   const idle=idleReward();
   const today=new Date().toDateString(), dailyReady=S.dailyDate!==today;
+  const ownedCount=Object.keys(S.owned).length;
+  const dupeTotal=Object.values(S.owned).reduce((a,o)=>a+((o.dupes||[]).length),0);
+  const regionBtns=[['bang','❄️','Băng','#0369a1','#7dd3fc'],['dien','⚡','Điện','#854d0e','#fde047'],
+    ['nuoc','💧','Nước','#075985','#38bdf8'],['hoa','🔥','Hỏa','#9a3412','#fb923c'],['cay','🌿','Cây','#166534','#4ade80']];
   $('#view-home').innerHTML=`
   <div class="hero">
     <div class="heroText"><div class="kicker">${TOTAL_PETS} PET • ${TOTAL_STAGES} DẠNG • ${TOTAL_SKILLS} SKILL</div>
     <h1>Thần Thú<br>Đại Chiến</h1>
-    <p>Dẫn pet khám phá thế giới mở 200×200, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ ${TOTAL_PETS} thần thú!</p></div>
+    <p>Khám phá 5 vùng đất 200×200, dẫn pet tự chiến đấu, quăng hồ lô thu phục thần thú tier N/R/S/SR!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
-    <div class="heroBtns"><button class="btn" onclick="G.openRegionMap()">🗺️ Bản đồ vùng lớn</button>
-    <button class="btn pink" onclick="G.showView('dex')">📖 Đồ giám 98 pet</button></div>
+    <div class="heroBtns"><button class="btn" style="font-size:16px;padding:14px" onclick="G.openRegionMap()">🧭 KHÁM PHÁ THẾ GIỚI MỞ</button></div>
   </div>
-  <div class="secTitle">Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
+  <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
+    <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838)" onclick="G.startExplore('${id}')">
+    <span>${ic}</span>${nm}<small>200×200</small></button>`).join('')}</div>
+  ${S.tamer?`<button class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px" onclick="G.showTamerSelect(false)">
+    <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
+    <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
+    <span style="font-size:11px;color:var(--muted)">${tamerOf().passive}</span><br>
+    <span style="font-size:11px">Huấn luyện viên Lv${S.playerLv} • Lực chiến đội <b>${fmt(teamPower())}</b> • Đã hạ ${S.worldKills||0} pet hoang • Bắt ${S.stats.captures} pet</span></span>
+    <span style="font-size:11px;color:var(--muted)">Đổi ›</span></button>`:''}
+  <div class="secTitle">Đội đem theo <small>1 pet ra trận • chạm để xem / đổi con chính</small></div>
   <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
-    const p=PET_BY_ID[id],o=owned(id);return`<button class="slot" onclick="G.openPet(${id})"><span class="lv">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage,'spr spriteBox')}<div class="nm">${ELEM_ICON[p._elem]} ${esc(p.name)}</div></button>`}).join('')}</div>
-  ${S.tamer?`<button class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:9px" onclick="G.showTamerSelect(false)">
-    <span class="spriteBox" style="width:54px;height:54px;flex:0 0 54px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
-    <span><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
-    <span style="font-size:11px;color:var(--muted)">${tamerOf().passive} Chạm để đổi nhân vật.</span></span></button>`:''}
-  <div class="grid2 mt">
-    <button class="card chest" onclick="G.claimIdle()"><div class="ic">🎁</div><div><b>Rương treo máy</b><span>${idle.mins>=5?`Đã tích ${idle.mins} phút: 🪙${fmt(idle.gold)} 🍖${idle.food} 🔷${idle.essence}`:'Tích lũy theo thời gian, tối đa 12 giờ'}</span></div></button>
-    <button class="card chest" onclick="G.claimDaily()"><div class="ic">${dailyReady?'🌞':'✅'}</div><div><b>Quà mỗi ngày</b><span>${dailyReady?'Nhận 💎60 + 🔮3 + 🍖40 ngay!':'Đã nhận hôm nay, mai quay lại nhé'}</span></div></button>
+    const p=PET_BY_ID[id],o=owned(id);return`<button class="slot" onclick="G.openPet(${id})"><span class="lv">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage,'spr spriteBox')}<div class="nm">${ELEM_ICON[p._elem]} ${esc(p.name)}</div><div style="font-size:10px;font-weight:1000;color:${tierOf(o).color}">Tier ${tierOf(o).name}${(o.dupes||[]).length?` • 📦${o.dupes.length}`:''}</div></button>`}).join('')}</div>
+  <div class="quickRow mt">
+    <button class="quickBtn" onclick="G.showView('hatch')"><span>🥚</span>Ấp trứng</button>
+    <button class="quickBtn" onclick="G.showView('dex')"><span>📖</span>Đồ giám</button>
+    <button class="quickBtn" onclick="G.openShop()"><span>🛒</span>Cửa hàng</button>
+    <button class="quickBtn" onclick="G.openQuests()"><span>🎯</span>Nhiệm vụ</button>
+    <button class="quickBtn" onclick="G.claimDaily()">${dailyReady?'<i class="dot"></i>':''}<span>${dailyReady?'🌞':'✅'}</span>Quà ngày</button>
+    <button class="quickBtn" onclick="G.claimIdle()">${idle.mins>=30?'<i class="dot"></i>':''}<span>🎁</span>Rương treo</button>
+    <button class="quickBtn" onclick="G.showView('team')"><span>🎒</span>Đội hình</button>
+    <button class="quickBtn" onclick="G.openMenu()"><span>⚙️</span>Cài đặt</button>
   </div>
-  <div class="secTitle">Thế giới mở <small>chơi là ghiền</small></div>
-  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.openRegionMap()"><span class="tag">5 VÙNG • 200×200 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} 5 vùng Băng/Điện/Nước/Hỏa/Cây, mỗi vùng bản đồ 200×200 có 10 hang động 30×30 chứa rương + Boss hang, pet hoang theo hệ từng vùng!</span></button>
-  <div class="secTitle">Tiến trình sưu tầm <small>${Object.keys(S.owned).length}/98 pet</small></div>
-  <div class="card"><div class="progress"><i style="width:${Object.keys(S.owned).length/TOTAL_PETS*100}%"></i></div>
-  <p class="smallMuted" style="margin:9px 0 0">Đã mở <b>${PETS.reduce((a,p)=>a+(owned(p.id)?owned(p.id).stage+1:0),0)}/${TOTAL_STAGES}</b> dạng tiến hóa • Thắng <b>${S.stats.wins}</b> trận • Bắt thành công <b>${S.stats.captures}</b> pet • Phản ứng nguyên tố <b>${S.stats.reactions}</b> lần</p></div>`;
+  <div class="secTitle">Tiến trình sưu tầm <small>${ownedCount}/${TOTAL_PETS} pet${dupeTotal?` • 📦 ${dupeTotal} pet trùng trong kho`:''}</small></div>
+  <div class="card"><div class="progress"><i style="width:${ownedCount/TOTAL_PETS*100}%"></i></div>
+  <p class="smallMuted" style="margin:9px 0 0">Đã mở <b>${PETS.reduce((a,p)=>a+(owned(p.id)?owned(p.id).stage+1:0),0)}/${TOTAL_STAGES}</b> dạng tiến hóa • Hồ lô bắt pet: <b>🍐 ${gourdStock().reduce((a,b)=>a+b,0)}</b> bình • Rương treo máy ${idle.mins>=5?`đã tích ${idle.mins} phút, chạm 🎁 để nhận`:'đang tích lũy'}</p></div>`;
 }
 function claimIdle(){
   const r=idleReward();
