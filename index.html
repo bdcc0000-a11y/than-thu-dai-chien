@@ -102,6 +102,13 @@ main{padding:12px 12px 92px}
 .closeX{float:right;width:34px;height:34px;border-radius:11px;background:#ffffff16;border:1px solid #ffffff2b;font-size:17px}
 .detailCanvasWrap{position:relative;border-radius:20px;overflow:hidden;background:radial-gradient(70% 60% at 50% 78%,#45e3ff33,transparent),linear-gradient(180deg,#1c2b6e,#0b1233);border:1px solid #ffffff2b}
 #detailCanvas{width:100%;height:220px;display:block;image-rendering:pixelated}
+.detailHero{display:flex;gap:7px;align-items:stretch}
+.detailHero .detailCanvasWrap{flex:1;min-width:0}
+.statCol{display:flex;flex-direction:column;gap:6px;width:64px;flex:0 0 64px}
+.statCol .stat{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4px 2px}
+.actCol{display:flex;flex-direction:column;gap:6px;width:72px;flex:0 0 72px}
+.actCol .btn{flex:1;padding:6px 3px;font-size:12.5px;line-height:1.25;border-radius:13px}
+.actCol .btn small{font-size:10px;opacity:.9}
 .formTabs{display:flex;gap:7px;overflow-x:auto;padding:10px 1px 2px;scrollbar-width:none}.formTabs::-webkit-scrollbar{display:none}
 .statGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
 .stat{background:#ffffff10;border:1px solid #ffffff20;border-radius:13px;padding:8px 3px;text-align:center}.stat b{display:block;font-size:15px}.stat span{font-size:9.5px;color:var(--muted);font-weight:900;text-transform:uppercase}
@@ -9797,13 +9804,25 @@ function openPet(id,stageOverride=null){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h2>${ELEM_ICON[p._elem]} #${String(id).padStart(2,'0')} ${esc(p.name)} <span class="rar ${p._rar}" style="position:static">${p._rar}</span></h2>
   <p class="sub">${p.element} • ${p._role} • ${p.stages.length} dạng • ${p.skills.length} skill ${o?`• <b style="color:#52e6a8">Đã sở hữu Lv${o.lv} ${'★'.repeat(o.star)}</b> • <b style="color:${tierOf(o).color}">Tier ${tierOf(o).name}</b> • ${persOf(o).name} (${persOf(o).desc})`:'• <b>Chưa sở hữu</b> (thu phục hên xui ra tier N/R/S/SR + tính cách)'}</p>
-  <div class="detailCanvasWrap"><canvas id="detailCanvas" width="440" height="220"></canvas></div>
-  <div class="formTabs">${p.stages.map((s,i)=>`<button class="chip ${i===stage?'on':''}" onclick="G.openPet(${id},${i})">${i===3?'👑 ':''}Dạng ${i+1}: ${esc(s.name)}${o&&i>o.stage?' 🔒':''}</button>`).join('')}</div>
-  <div class="statGrid">
-    <div class="stat"><b>${fmt(st.hp)}</b><span>Máu</span></div><div class="stat"><b>${st.atk}</b><span>Công</span></div>
-    <div class="stat"><b>${st.def}</b><span>Thủ</span></div><div class="stat"><b>${st.spd}</b><span>Tốc</span></div>
-    <div class="stat"><b>${st.crit}%</b><span>Chí mạng</span></div>
+  <div class="detailHero">
+    <div class="statCol">
+      <div class="stat"><b>${fmt(st.hp)}</b><span>❤️ Máu</span></div>
+      <div class="stat"><b>${st.atk}</b><span>⚔️ Công</span></div>
+      <div class="stat"><b>${st.def}</b><span>🛡️ Thủ</span></div>
+      <div class="stat"><b>${st.spd}</b><span>💨 Tốc</span></div>
+      <div class="stat"><b>${st.crit}%</b><span>🎯 Chí mạng</span></div>
+    </div>
+    <div class="detailCanvasWrap"><canvas id="detailCanvas" width="300" height="220"></canvas></div>
+    <div class="actCol">${o?`
+      <button class="btn blue" onclick="G.levelUp(${id},1)">🍖 Lên cấp<br><small>${levelCost(o.lv).food} thức ăn</small></button>
+      <button class="btn blue" onclick="G.levelUp(${id},10)">⏫<br>+10 cấp</button>
+      <button class="btn" ${canEvolve?'':'disabled'} onclick="G.evolve(${id})">🧬<br>Tiến hóa</button>
+      <button class="btn pink" ${o.star<5?'':'disabled'} onclick="G.starUp(${id})">⭐<br>Nâng sao</button>`
+    :`<button class="btn pink" onclick="G.closeModal();G.startCaptureMenu()">🍐<br>Đi săn pet</button>
+      <button class="btn" onclick="G.closeModal();G.showView('hatch')">🥚<br>Ấp trứng</button>`}
+    </div>
   </div>
+  <div class="formTabs">${p.stages.map((s,i)=>`<button class="chip ${i===stage?'on':''}" onclick="G.openPet(${id},${i})">${i===3?'👑 ':''}Dạng ${i+1}: ${esc(s.name)}${o&&i>o.stage?' 🔒':''}</button>`).join('')}</div>
   ${o?`<div class="secTitle">📦 Kho pet trùng <small>${(o.dupes||[]).length} con — so sánh rồi chọn con chính</small></div>
   <div class="skillList">
     <div class="skillRow" style="border:2px solid #ffd34d">
@@ -9826,14 +9845,8 @@ function openPet(id,stageOverride=null){
     ${!(o.dupes||[]).length?'<p class="smallMuted" style="margin:0">Chưa có pet trùng. Bắt/ấp ra con giống loài này sẽ tự vào kho này để anh so sánh tier + tính cách, chọn con chính xịn nhất. Cấp/sao/dạng giữ nguyên khi đổi con chính.</p>':''}
   </div>
   <p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🔷${evolveCost}</p>
-  <div class="actionRow">
-    <button class="btn blue small" onclick="G.levelUp(${id},1)">🍖 Lên cấp<br><small>${levelCost(o.lv).food} thức ăn</small></button>
-    <button class="btn blue small" onclick="G.levelUp(${id},10)">⏫ +10 cấp</button>
-    <button class="btn small" ${canEvolve?'':'disabled'} onclick="G.evolve(${id})">🧬 Tiến hóa</button>
-    <button class="btn pink small" ${o.star<5?'':'disabled'} onclick="G.starUp(${id})">⭐ Nâng sao</button>
-  </div>
   <div class="actionRow"><button class="btn ghost" onclick="G.toggleTeam(${id})">${S.team.includes(id)?'➖ Gỡ khỏi đội':'➕ Thêm vào đội'}</button></div>`
-  :`<div class="actionRow"><button class="btn pink" onclick="G.closeModal();G.startCaptureMenu()">🔮 Đi săn pet này</button><button class="btn" onclick="G.closeModal();G.showView('hatch')">🥚 Ấp trứng</button></div>`}
+  :``}
   <div class="secTitle">Kỹ năng <small>chạm để xem hiệu ứng thật</small></div>
   <div class="skillList">${p.skills.map((sk,i)=>{const unlocked=!o||skillUnlocked(sk,o);
     return`<button class="skillRow ${sk.divine?'divine':sk.ult?'ult':''} ${unlocked?'':'locked'}" onclick="G.previewSkill(${id},${i})">
