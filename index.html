@@ -182,11 +182,14 @@ main{padding:12px 12px 92px}
 .tamerCard b{display:block;font-size:13.5px;margin-top:3px}
 .tamerCard .passive{font-size:10.5px;color:#cfe0ff;line-height:1.4;display:block;margin-top:4px;min-height:58px}
 .tamerCard .elemTag{font-size:11px;font-weight:1000}
-.exPetRow{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.exPetChip{background:#131e52;border:1.5px solid #ffffff2e;border-radius:13px;padding:5px 7px;display:flex;gap:6px;align-items:center;min-width:0}
-.exPetChip .spriteBox{width:36px;height:36px;flex:0 0 36px}
+.exPetRow{display:grid;grid-template-columns:repeat(5,1fr) 44px;gap:5px}
+.exPetChip{background:#131e52;border:1.5px solid #ffffff2e;border-radius:13px;padding:4px 4px 5px;display:flex;flex-direction:column;gap:1px;align-items:center;min-width:0;position:relative}
+.exPetChip .spriteBox{width:38px;height:38px;flex:0 0 38px}
+.exPetChip.active{border-color:#ffd34d;box-shadow:0 0 0 1.5px #ffd34d}
+.exPetChip.edit{flex-direction:column;justify-content:center;gap:1px;color:#fff;cursor:pointer}
+button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 .exPetChip b{font-size:9.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exHpBar{height:6px;background:#000a;border-radius:99px;overflow:hidden;margin-top:3px}
+.exHpBar{height:6px;width:100%;background:#000a;border-radius:99px;overflow:hidden;margin-top:3px}
 .exHpBar i{display:block;height:100%;background:#52e6a8;border-radius:99px}
 .exPetChip.dead{opacity:.45;filter:grayscale(.8)}
 </style>
@@ -281,7 +284,7 @@ main{padding:12px 12px 92px}
         <button class="btn ghost" id="exHeal">🍖 Hồi máu</button>
         <button class="btn ghost" id="exHome">🏰 Về thành</button>
       </div>
-      <p class="smallMuted center" style="margin:7px 0 0">🕹️ Kéo màn hình để chạy khám phá • 3 pet theo sau tự đánh khi gặp pet hoang</p>
+      <p class="smallMuted center" style="margin:7px 0 0">🕹️ Kéo màn hình hoặc WASD/phím mũi tên để chạy • 1 pet ra trận tự đánh • chạm bảng đội/phím 1–5 để đổi pet</p>
     </div>
   </div>
 </div>
@@ -938,6 +941,8 @@ function skillUnlocked(skill,o){
   return o.stage>=Math.min(2,Math.floor((skill.slot-1)/2))||o.lv>=skill.slot*3;
 }
 function skillCost(skill){return skill.divine?100:skill.ult?70:[20,30,40,50][skill.slot-1]||40}
+const STAGE_SCALE=[.5,.6,.8,1]; /* bậc 1=5, bậc 2=6, bậc 3=8, bậc 4=10 (thang 10) */
+function petDrawSize(stage,base=100){return Math.round(base*(STAGE_SCALE[clamp(stage,0,3)]||1))}
 
 /* ---------- Save ---------- */
 const SAVE_KEY='than_thu_dai_chien_v1';
@@ -1115,7 +1120,7 @@ function renderHome(){
     <button class="card chest" onclick="G.claimDaily()"><div class="ic">${dailyReady?'🌞':'✅'}</div><div><b>Quà mỗi ngày</b><span>${dailyReady?'Nhận 💎60 + 🔮3 + 🍖40 ngay!':'Đã nhận hôm nay, mai quay lại nhé'}</span></div></button>
   </div>
   <div class="secTitle">Chế độ chơi <small>chơi là ghiền</small></div>
-  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.startExplore()"><span class="tag">100×100 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 3 pet theo sau':'Chọn nhân vật huấn luyện'} chạy khắp bản đồ sơn dầu 100×100: kinh thành, sông núi, làng mạc, rương kho báu, gặp pet hoang tự đánh + bắt pet!</span></button>
+  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.startExplore()"><span class="tag">100×100 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} chạy khắp bản đồ sơn dầu 100×100: kinh thành, sông núi, làng mạc, rương kho báu, gặp pet hoang tự đánh + bắt pet!</span></button>
   <button class="card mode" style="--c:#45e3ff;margin-bottom:9px;background:linear-gradient(135deg,#123a6e,#3b1660)" onclick="G.startOpenWorldMenu()"><span class="tag">MỚI • THẮNG ${S.openWins||0}</span><div class="ic">🌍</div><b>Đại Chiến Mở 5v5</b><span>Hai đội chạy tự do khắp bản đồ lớn kiểu trận VS: kéo điều đội, khóa mục tiêu, né tuyệt kỹ, CLASH/MISS/CRITICAL!</span></button>
   <div class="grid2">
     <button class="card mode" style="--c:#ff8a3d" onclick="G.showView('campaign')"><span class="tag">60 ẢI</span><div class="ic">🗺️</div><b>Chiến dịch</b><span>6 vùng đất, boss cuối vùng, sao thưởng và mở khóa dần</span></button>
@@ -1282,7 +1287,7 @@ function animateSpriteCanvas(canvas,pet,stageIdx,row=0,flip=false){
   const loop=t=>{detailAnim=requestAnimationFrame(loop);if(t-last<110)return;last=t;frame=(frame+1)%8;
     const W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);
     ctx.save();ctx.translate(W/2,H-28);ctx.scale(1,.32);ctx.beginPath();ctx.arc(0,0,58,0,7);ctx.fillStyle='rgba(0,0,0,.42)';ctx.fill();ctx.restore();
-    if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;const size=Math.min(H-24,190);
+    if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;const size=petDrawSize(stageIdx,Math.min(H-24,196));
       ctx.save();if(flip){ctx.translate(W,0);ctx.scale(-1,1)}
       ctx.drawImage(im,frame*64,row*64,64,64,(W-size)/2,H-size-18,size,size);ctx.restore()}
   };
@@ -1994,7 +1999,7 @@ function drawBattle(time){
 }
 function drawUnit(ctx,u,time){
   if(u.dead&&u.deathT>.7)return;
-  const size=(u.giant?126:u.boss?100:76)+(u.stage*4);
+  const size=petDrawSize(u.stage,u.giant?150:u.boss?128:98);
   let x=u.x,y=u.y;
   if(u.lunge>0){const p=Math.sin((.3-u.lunge)/.3*Math.PI);x+=(u.lungeTx-u.x)*.34*p;y+=(u.lungeTy-u.y)*.2*p}
   const bob=u.dead?0:Math.sin(time*3.2+u.slot*1.7+(u.side==='enemy'?2:0))*2.2;
@@ -2234,7 +2239,7 @@ function startOpenWorld(diff=0){
   deck.sort(()=>Math.random()-.5);
   const formOff=[[-70,-60],[-70,60],[30,-105],[55,0],[30,105]];
   const place=(u,cx,cy,flip)=>{const o=formOff[u.slot]||[0,0];u.x=cx+o[0]*flip;u.y=cy+o[1];u.baseX=u.x;u.baseY=u.y;u.entered=1;
-    u.owSize=88+u.stage*5;u.face=flip;u.orbit=Math.random()<.5?1:-1;u.autoSkillCool=rand(2.5,5);u.healCool=rand(3,6);u.targetRef=null};
+    u.owSize=petDrawSize(u.stage,104);u.face=flip;u.orbit=Math.random()<.5?1:-1;u.autoSkillCool=rand(2.5,5);u.healCool=rand(3,6);u.targetRef=null};
   players.forEach(u=>place(u,340,OW_WORLD.h/2,1));
   enemies.forEach(u=>place(u,OW_WORLD.w-340,OW_WORLD.h/2,-1));
   // chướng ngại + ao nước + cây (deterministic-ish)
@@ -2412,8 +2417,12 @@ function owLoop(now){
     }
     B.energy=clamp(B.energy+dt*6.4,0,100);
     if(B.comboT>0){B.comboT-=dt;if(B.comboT<=0){B.combo=0;B.lastElem=null}}
-    // joystick điều anchor đội ta
-    if(OW.joy){
+    // joystick / WASD điều anchor đội ta
+    const kv2=keyVector();
+    if(kv2.x||kv2.y){const m=Math.hypot(kv2.x,kv2.y),sp=235;
+      OW.anchor.x=clamp(OW.anchor.x+kv2.x/m*sp*dt,60,OW_WORLD.w-60);
+      OW.anchor.y=clamp(OW.anchor.y+kv2.y/m*sp*dt,70,OW_WORLD.h-50)}
+    else if(OW.joy){
       const j=OW.joy,m=Math.hypot(j.dx,j.dy);
       if(m>8){const sp=235*clamp(m/55,0,1);
         OW.anchor.x=clamp(OW.anchor.x+j.dx/m*sp*dt,60,OW_WORLD.w-60);
@@ -2698,6 +2707,26 @@ function drawOWUnit(ctx,u,time){
 })();
 
 
+/* phím WASD + mũi tên cho PC */
+const KEYS={};
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    KEYS[k]=true;
+    if((EX&&$('#explore').classList.contains('on'))||(OW&&$('#openworld').classList.contains('on')))e.preventDefault();
+    if(EX&&['1','2','3','4','5'].includes(k)){}
+  }
+  if(EX&&['1','2','3','4','5'].includes(k))exSwap(parseInt(k)-1);
+});
+window.addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=false});
+function keyVector(){
+  let x=0,y=0;
+  if(KEYS['a']||KEYS['arrowleft'])x-=1;
+  if(KEYS['d']||KEYS['arrowright'])x+=1;
+  if(KEYS['w']||KEYS['arrowup'])y-=1;
+  if(KEYS['s']||KEYS['arrowdown'])y+=1;
+  return{x,y};
+}
 /* ---------- Nhân vật huấn luyện (4 tamer, nội tại riêng) ---------- */
 const TAMERS=[
  {id:'hoa',name:'Hỏa Diễm Chiến Vương',element:'🔥 Hỏa',color:'#f97316',elem:'Hỏa',
@@ -2725,7 +2754,7 @@ function showTamerSelect(first=false){
   if(!tamerPick)tamerPick=S.tamer||'hoa';
   const st=tamerStage();
   openModal(`<h2 class="center">🧑‍🎤 Chọn nhân vật huấn luyện</h2>
-  <p class="sub center">Nhân vật sẽ dẫn <b>3 pet theo sau</b> khám phá Thế Giới Mở 100×100. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
+  <p class="sub center">Nhân vật sẽ dẫn <b>1 pet ra trận</b> (bảng đem theo 5 pet để đổi) khám phá Thế Giới Mở 100×100. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
   <div class="tamerGrid">${TAMERS.map(t=>`
     <button class="tamerCard ${tamerPick===t.id?'sel':''}" style="--tc:${t.color}" onclick="G.pickTamer('${t.id}',${first})">
       <div class="tamerSpr" style="background-image:url('${assetUrl(tamerSprite(t,st))}')"></div>
@@ -2900,12 +2929,12 @@ async function startExplore(){
   await ensureExRenderer();
   const t=tamerOf(),stage=tamerStage();
   const start=S.worldPos&&S.worldPos.x?S.worldPos:{x:50.5*EX_TILE,y:53*EX_TILE};
-  const pets=S.team.slice(0,3).map((id,i)=>{const o=owned(id);
+  const pets=S.team.slice(0,5).map((id,i)=>{const o=owned(id);
     return exMakeUnit('player',id,o.lv,o.stage,o.star,start.x-54*(i+1),start.y+34*(i-1))});
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
       pets,wilds:[],cam:{x:0,y:0},joy:null,floaters:[],particles:[],energy:40,engagedPack:null,
       vfx:new window.GBAPetVFXEngine({muted:!S.sound}),time:0,paused:false,over:false,reviveLeft:S.tamer==='moc'?1:0,
-      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0};
+      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0};
   for(let i=0;i<24;i++)exSpawnWild(false);
   // 2 boss góc xa
   [[8,8],[92,92]].forEach(([bx,by])=>{
@@ -2919,7 +2948,7 @@ async function startExplore(){
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(true);
-  toast('🌍 Kéo để chạy • 3 pet theo sau tự đánh khi gặp pet hoang • về Kinh Thành hồi máu');
+  toast('🌍 Kéo hoặc WASD để chạy • 1 pet theo sau tự đánh • chạm bảng đội 5 pet (hoặc phím 1-5) để đổi pet');
   EX.raf=requestAnimationFrame(exLoop);
 }
 function layoutExplore(){
@@ -2986,6 +3015,14 @@ function exKill(u,killer){
       EX.banner='🏆 Thắng trận!';EX.bannerT=1.4}
   }else{
     renderExPets();
+    if(!EX.pets.every(p=>p.dead)){
+      const next=EX.pets.findIndex(p=>!p.dead);
+      if(next>=0&&next!==EX.activeIdx){EX.activeIdx=next;const np=exActive();
+        np.x=EX.x-56*EX.face;np.y=EX.y+26;np.engaged=!!EX.engagedPack;
+        EX.actionRow=3;EX.actionT=.9;
+        exFloater(np.x,np.y-84,'🔄 '+np.pet.name+' ra trận thay!','#aef4ff',true);
+        renderExPets()}
+    }
     if(EX.pets.every(p=>p.dead)){
       EX.banner='💀 Đội đã gục — về Kinh Thành hồi phục';EX.bannerT=2.2;
       setTimeout(()=>{if(EX)exTeleportHome(true)},1400);
@@ -2995,19 +3032,77 @@ function exKill(u,killer){
 }
 function exTeleportHome(heal=false){
   EX.x=50.5*EX_TILE;EX.y=53*EX_TILE;EX.engagedPack=null;
-  EX.pets.forEach((p,i)=>{p.x=EX.x-54*(i+1);p.y=EX.y+34*(i-1);
+  EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
+  if(heal&&EX.pets[EX.activeIdx]&&EX.pets[EX.activeIdx].dead)EX.activeIdx=0;
   if(heal){EX.reviveLeft=S.tamer==='moc'?1:0;toast('🏰 Đã về Kinh Thành, đội hồi phục đầy máu')}
   renderExPets();updateExButtons();
 }
+function exActive(){return EX?EX.pets[EX.activeIdx]:null}
+function exSwap(i){
+  if(!EX||i===EX.activeIdx||!EX.pets[i])return;
+  const p=EX.pets[i];
+  if(p.dead){toast('💀 Pet này đã gục, về Kinh Thành hồi phục nhé');return}
+  const old=exActive();if(old)old.engaged=false;
+  EX.activeIdx=i;
+  p.x=EX.x-56*EX.face;p.y=EX.y+26;p.engaged=!!EX.engagedPack;p.cool=Math.min(p.cool,.5);
+  EX.actionRow=3;EX.actionT=.9;
+  EX.vfx.spawnSparks(p.x,p.y-16,p.pet.auraColors,26,190);
+  exFloater(p.x,p.y-84,'🔄 '+p.pet.name+' ra trận!','#aef4ff',true);
+  AudioSys.sfx('evolve');vibrate(35);
+  renderExPets();updateExButtons();
+}
+let exTeamPick=null;
+function exTeamEdit(keepPick=false){
+  if(!EX)return;
+  if(!keepPick||!exTeamPick)exTeamPick=S.team.slice();
+  const ownedList=Object.keys(S.owned).map(Number).sort((a,b)=>powerOf(b,owned(b))-powerOf(a,owned(a)));
+  openModal(`<h2>🎒 Bảng pet đem theo (${exTeamPick.length}/5)</h2>
+  <p class="sub">Chọn tối đa <b>5 pet</b> mang theo khám phá. Ngoài bản đồ chỉ <b>1 pet ra trận</b> đi theo, chạm vào bảng đội ở dưới (hoặc phím 1–5 trên PC) để đổi pet bất cứ lúc nào.</p>
+  <div class="dexGrid" style="max-height:46dvh;overflow:auto">${ownedList.map(id=>{const p=PET_BY_ID[id],o=owned(id);
+    const sel=exTeamPick.indexOf(id);
+    return`<button class="dexCard ${sel>=0?'sel':''}" style="${sel>=0?'border-color:#ffd34d;box-shadow:0 0 0 2px #ffd34d':''}" onclick="G.exTeamToggle(${id})">
+      ${sel>=0?`<span class="rar" style="background:#ffd34d;color:#3a2100">${sel+1}</span>`:''}
+      ${spriteDiv(p,o.stage,'spr spriteBox')}
+      <b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>Lv${o.lv} • Dạng ${o.stage+1} • ${p._rar}</span></button>`}).join('')}</div>
+  <div class="actionRow">
+    <button class="btn ghost" onclick="G.closeModal()">Hủy</button>
+    <button class="btn" onclick="G.exTeamConfirm()">✅ Mang theo ${exTeamPick.length} pet</button>
+  </div>`);
+}
+function exTeamToggle(id){
+  const i=exTeamPick.indexOf(id);
+  if(i>=0){if(exTeamPick.length<=1){toast('⚠️ Phải mang theo ít nhất 1 pet');return}exTeamPick.splice(i,1)}
+  else{if(exTeamPick.length>=5){toast('⚠️ Bảng đem theo tối đa 5 pet');return}exTeamPick.push(id)}
+  AudioSys.sfx('click');exTeamEditRefresh();
+}
+function exTeamEditRefresh(){exTeamEdit(true)}
+function exTeamConfirm(){
+  if(!EX||!exTeamPick||!exTeamPick.length)return;
+  const hpById={};EX.pets.forEach(p=>hpById[p.id]={hp:p.hp,dead:p.dead});
+  const activeId=exActive()?exActive().id:null;
+  S.team=exTeamPick.slice();save();
+  EX.pets=S.team.map((id,i)=>{const o=owned(id);
+    const u=exMakeUnit('player',id,o.lv,o.stage,o.star,EX.x-56*EX.face,EX.y+26);
+    if(hpById[id]){u.hp=hpById[id].hp;u.dead=hpById[id].dead}
+    return u});
+  EX.activeIdx=Math.max(0,S.team.indexOf(activeId));
+  if(EX.pets[EX.activeIdx].dead){const aliveIdx=EX.pets.findIndex(p=>!p.dead);if(aliveIdx>=0)EX.activeIdx=aliveIdx}
+  const act=exActive();if(act){act.x=EX.x-56*EX.face;act.y=EX.y+26;act.engaged=!!EX.engagedPack}
+  closeModal();renderExPets();updateExButtons();renderRes();
+  toast('🎒 Đã cập nhật bảng pet đem theo ('+S.team.length+'/5)');
+}
 function renderExPets(){
   if(!EX)return;
-  $('#exPets').innerHTML=EX.pets.map(p=>`
-    <div class="exPetChip ${p.dead?'dead':''}">${spriteDiv(p.pet,p.stage)}
-      <div style="flex:1;min-width:0"><b>${ELEM_ICON[p.pet._elem]} ${esc(p.pet.name)} Lv${p.lv}</b>
+  $('#exPets').innerHTML=EX.pets.map((p,i)=>`
+    <button class="exPetChip ${p.dead?'dead':''} ${i===EX.activeIdx?'active':''}" onclick="G.exSwap(${i})" title="${esc(p.pet.name)}">
+      <span style="position:absolute;top:3px;left:5px;font-size:10px;font-weight:1000;color:#ffd34d">${i+1}</span>
+      <span style="position:absolute;top:3px;right:5px;font-size:10px">${ELEM_ICON[p.pet._elem]}</span>
+      ${spriteDiv(p.pet,p.stage)}
+      <b>Lv${p.lv}</b>
       <div class="exHpBar"><i style="width:${clamp(p.hp/p.maxHp*100,0,100)}%;background:${p.hp/p.maxHp>.3?'#52e6a8':'#ff5d6c'}"></i></div>
-      <span style="font-size:9px;color:#b9c8ff;font-weight:900">${fmt(Math.max(0,p.hp))}/${fmt(p.maxHp)}</span></div>
-    </div>`).join('');
+      <span style="font-size:8.5px;color:#b9c8ff;font-weight:900">${p.dead?'💀 GỤC':i===EX.activeIdx?'⭐ RA TRẬN':'chạm đổi'}</span>
+    </button>`).join('')+`<button class="exPetChip edit" onclick="G.exTeamEdit()"><b style="font-size:15px">🎒</b><span style="font-size:8.5px;font-weight:900;color:#ffd34d">ĐỘI<br>${EX.pets.length}/5</span></button>`;
 }
 function updateExButtons(){
   if(!EX)return;
@@ -3019,7 +3114,7 @@ function updateExButtons(){
   ultBtn.textContent=`⚡ Tuyệt kỹ ${Math.floor(EX.energy)}/70`;
 }
 function exCastSkill(caster,skill,scale=1){
-  const foes=caster.side==='player'?(EX.engagedPack||[]).filter(w=>!w.dead):EX.pets.filter(p=>!p.dead);
+  const foes=caster.side==='player'?(EX.engagedPack||[]).filter(w=>!w.dead):[exActive()].filter(p=>p&&!p.dead);
   if(!foes.length)return;
   const main=foes.slice().sort((a,b)=>Math.hypot(a.x-caster.x,a.y-caster.y)-Math.hypot(b.x-caster.x,b.y-caster.y))[0];
   caster.animRow=2;caster.animT=0;caster.lunge=.32;caster.lungeTx=main.x;caster.lungeTy=main.y;
@@ -3045,7 +3140,7 @@ function exUpdateFighter(u,dt,foes,anchor){
   if(u.lunge>0){u.lunge-=dt;if(u.lunge<=0)u.animRow=u.moving?1:0}
   const aliveFoes=foes.filter(f=>!f.dead);
   const target=aliveFoes.slice().sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];
-  const range=owRange(u)+(u.side==='player'?EX.pets.indexOf(u)%3*26:0);
+  const range=owRange(u);
   if(st.stun){u.moving=false;u.animRow=0}
   else if(target&&u.engaged){
     const d=Math.hypot(target.x-u.x,target.y-u.y);
@@ -3104,7 +3199,12 @@ function exLoop(now){
     EX.energy=clamp(EX.energy+dt*3.2*(S.tamer==='loi'?1.35:1),0,100);
     // nhân vật chạy theo joystick
     EX.moving=false;
-    if(EX.joy){
+    const kv=keyVector();
+    if(kv.x||kv.y){
+      const m=Math.hypot(kv.x,kv.y),sp=238*(S.tamer==='loi'?1.18:1);
+      exTryMove(EX,kv.x/m*sp*dt,kv.y/m*sp*dt);
+      EX.moving=true;if(kv.x)EX.face=kv.x>0?1:-1;
+    }else if(EX.joy){
       const m=Math.hypot(EX.joy.dx,EX.joy.dy);
       if(m>8){
         const sp=238*(S.tamer==='loi'?1.18:1)*clamp(m/55,0,1);
@@ -3127,7 +3227,7 @@ function exLoop(now){
       if(near){
         EX.engagedPack=near.pack.filter(w=>!w.dead);
         EX.engagedPack.forEach(w=>w.engaged=true);
-        EX.pets.forEach(p=>p.engaged=true);
+        const act0=exActive();if(act0)act0.engaged=true;
         EX.actionRow=3;EX.actionT=1.0;
         EX.banner=`⚔️ Gặp ${near.pet.name} Lv${near.lv}${near.isBoss?' 👑 BOSS':''}!`;
         EX.bannerT=1.6;AudioSys.sfx('crit');vibrate(50);
@@ -3144,16 +3244,16 @@ function exLoop(now){
       }
     }
     // pet theo sau / chiến đấu
-    const followOff=[[-72,40],[-122,2],[-72,-54]];
-    EX.pets.forEach((p,i)=>{
-      const anchor={x:EX.x+followOff[i][0]*EX.face,y:EX.y+followOff[i][1]};
-      exUpdateFighter(p,dt,EX.engagedPack||[],anchor);
-    });
+    const act=exActive();
+    if(act&&!act.dead){
+      const anchor={x:EX.x-64*EX.face,y:EX.y+30};
+      exUpdateFighter(act,dt,EX.engagedPack||[],anchor);
+    }
     // pet hoang: lang thang hoặc đánh
     EX.wilds.forEach(w=>{
       if(w.dead){w.deathT+=dt;return}
       if(w.engaged&&EX.engagedPack&&EX.engagedPack.includes(w)){
-        exUpdateFighter(w,dt,EX.pets,null);
+        exUpdateFighter(w,dt,[exActive()].filter(p=>p&&!p.dead),null);
       }else{
         w.animT+=dt;if(w.hitFlash>0)w.hitFlash-=dt;
         w.wanderT-=dt;
@@ -3213,7 +3313,7 @@ function drawExplore(time){
     exRenderer.drawTerrain(ctx,EX.cam.x,EX.cam.y,EX.cam.x+W,EX.cam.y+H,time,{showGrid:false});
     const units=[];
     EX.wilds.forEach(w=>{if(Math.hypot(w.x-EX.x,w.y-EX.y)<760)units.push({wx:w.x,wy:w.y,ref:w,kind:'wild'})});
-    EX.pets.forEach(p=>units.push({wx:p.x,wy:p.y,ref:p,kind:'pet'}));
+    const actD=exActive();if(actD)units.push({wx:actD.x,wy:actD.y,ref:actD,kind:'pet'});
     units.push({wx:EX.x,wy:EX.y,ref:EX,kind:'tamer'});
     exRenderer.drawPropsAndUnits(ctx,EX.cam.x,EX.cam.y,EX.cam.x+W,EX.cam.y+H,units,(c,u)=>{
       if(u.kind==='tamer')drawTamer(c,time);
@@ -3289,7 +3389,7 @@ function drawTamer(ctx,time){
 }
 function drawExUnit(ctx,u,time){
   if(u.dead&&u.deathT>.7)return;
-  const size=u.giant?132:84+u.stage*4;
+  const size=petDrawSize(u.stage,u.giant?158:104);
   let x=u.x,y=u.y;
   if(u.lunge>0){const p=Math.sin((.3-u.lunge)/.3*Math.PI);
     x+=(u.lungeTx-u.x)*.2*p;y+=(u.lungeTy-u.y)*.2*p}
@@ -3361,7 +3461,7 @@ function drawExUnit(ctx,u,time){
   };
   document.getElementById('exUlt').onclick=()=>{
     if(!EX||EX.energy<70||!EX.engagedPack)return;
-    const caster=EX.pets.filter(p=>!p.dead).sort((a,b)=>b.atk-a.atk)[0];
+    const caster=exActive()&&!exActive().dead?exActive():null;
     if(!caster)return;
     const o=owned(caster.id);
     const usable=caster.pet.skills.filter(sk=>skillUnlocked(sk,o));
@@ -3456,12 +3556,12 @@ function setupDemo(kind){
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='explore')setTimeout(async()=>{S.tamer='hoa';await startExplore();
     EX.x=50.5*EX_TILE;EX.y=60*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
-    EX.pets.forEach((p,i)=>{p.x=EX.x-58*(i+1);p.y=EX.y+30*(i-1)});
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
     const pack=EX.wilds[0].pack;pack.forEach((w,i)=>{w.x=EX.x+150+i*46;w.y=EX.y-30+i*44;w.homeX=w.x;w.homeY=w.y});
   },300);
   else if(kind==='explore2')setTimeout(async()=>{S.tamer='loi';await startExplore();
     EX.x=30*EX_TILE;EX.y=30*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
-    EX.pets.forEach((p,i)=>{p.x=EX.x-58*(i+1);p.y=EX.y+30*(i-1)});
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
   },300);
   else if(kind==='openworld2')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=720;OW.eAnchor.x=980;
     B.players.forEach(u=>{u.x+=380;u.baseX=u.x});B.enemies.forEach(u=>{u.x-=380;u.baseX=u.x});
@@ -3500,7 +3600,7 @@ function runAutotest(){
 window.G={showView,closeModal,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,showTamerSelect,pickTamer,confirmTamer,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
