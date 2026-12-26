@@ -209,6 +209,18 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 .exPetChip.dead{opacity:.45;filter:grayscale(.8)}
 
 #previewCanvas{width:100%;display:block}
+/* SE2: canvas chiếm phần lớn, HUD mỏng */
+#explore .battleTop{padding:4px 8px}
+#explore .battleHud{padding:5px 7px calc(5px + env(safe-area-inset-bottom))}
+#explore .exPetRow{gap:4px}
+#explore .exPetChip{padding:2px;border-radius:10px}
+#explore .exPetChip .spriteBox{width:26px;height:26px;flex:0 0 26px}
+#explore .exPetChip b{font-size:8.5px}
+#explore .exPetChip span{font-size:7.5px!important}
+#explore .exHpBar{height:4px;margin-top:1px}
+#explore .battleBtns{margin-top:5px;gap:5px}
+#explore .battleBtns .btn{flex:1 1 0;min-width:0;padding:7px 1px;font-size:10.5px;border-radius:11px;white-space:nowrap;overflow:hidden}
+#explore .battleHud>p{display:none}
 </style>
 </head>
 <body>
@@ -298,7 +310,6 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
       <div class="exPetRow" id="exPets"></div>
       <div class="battleBtns">
         <button class="btn pink" id="exCapture">🔮 Bắt pet</button>
-        <button class="btn" id="exUlt">⚡ Tuyệt kỹ</button>
         <button class="btn" id="exTalk" disabled>💬 Nói chuyện</button>
         <button class="btn ghost" id="exHeal">🍖 Hồi máu</button>
         <button class="btn ghost" id="exCave">🕳️ Hang động</button>
@@ -19189,7 +19200,7 @@ function renderExPets(){
 function updateExButtons(){
   if(!EX)return;
   const target=EX.engagedPack?EX.engagedPack.find(w=>!w.dead):null;
-  const capBtn=$('#exCapture'),ultBtn=$('#exUlt');
+  const capBtn=$('#exCapture');
   capBtn.disabled=!(target&&target.hp/target.maxHp<.45&&gourdStock().some(n=>n>0));
   capBtn.textContent=target?`🍐 Bắt (${gourdStock().reduce((a,b)=>a+b,0)} hồ lô)`:'🍐 Bắt pet';
   const caveBtn=$('#exCave'),near=exNearCave();
@@ -19198,8 +19209,6 @@ function updateExButtons(){
   const talkBtn=$('#exTalk'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null;
   if(talkBtn){talkBtn.disabled=!nearNpc;
     talkBtn.textContent=nearNpc?`💬 ${nearNpc.name.split('—')[0].trim().slice(0,14)}`:'💬 Nói chuyện'}
-  ultBtn.disabled=!(target&&EX.energy>=70);
-  ultBtn.textContent=`⚡ Tuyệt kỹ ${Math.floor(EX.energy)}/70`;
 }
 function exCastSkill(caster,skill,scale=1){
   const foes=caster.side==='player'?(EX.engagedPack||[]).filter(w=>!w.dead):[exActive()].filter(p=>p&&!p.dead);
@@ -19445,26 +19454,26 @@ function exLoop(now){
 }
 function drawExplore(time){
   const canvas=$('#exCanvas'),ctx=canvas.getContext('2d');
-  const W=EX.W,H=EX.H;
+  const W=EX.W,H=EX.H,Z=.62,VW=W/Z,VH=H/Z;EX.zoom=Z;
   ctx.setTransform(EX.dpr,0,0,EX.dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
-  const tx=clamp(EX.x-W/2,0,Math.max(0,exMapW()*EX_TILE-W)),ty=clamp(EX.y-H/2,0,Math.max(0,exMapH()*EX_TILE-H));
+  const tx=clamp(EX.x-VW/2,0,Math.max(0,exMapW()*EX_TILE-VW)),ty=clamp(EX.y-VH/2,0,Math.max(0,exMapH()*EX_TILE-VH));
   EX.cam.x+=(tx-EX.cam.x)*.12;EX.cam.y+=(ty-EX.cam.y)*.12;
   if(Math.abs(tx-EX.cam.x)>600)EX.cam.x=tx;
   if(Math.abs(ty-EX.cam.y)>600)EX.cam.y=ty;
   ctx.fillStyle='#7a9a52';ctx.fillRect(0,0,W,H);
   ctx.save();
-  ctx.translate(-EX.cam.x,-EX.cam.y);
-  drawPixelTerrain(ctx,EX.cam.x,EX.cam.y,W,H,EX_WORLD_DATA,EX.region.id,!!EX.cave,time);
+  ctx.scale(Z,Z);ctx.translate(-EX.cam.x,-EX.cam.y);
+  drawPixelTerrain(ctx,EX.cam.x,EX.cam.y,VW,VH,EX_WORLD_DATA,EX.region.id,!!EX.cave,time);
   {
     const drawables=[];
-    const camCx=EX.cam.x+W/2,camCy=EX.cam.y+H/2;
+    const camCx=EX.cam.x+VW/2,camCy=EX.cam.y+VH/2;
     EX_WORLD_DATA.props.forEach(p=>{
       const wx=(p.tx+.5)*EX_TILE,wy=(p.ty+.92)*EX_TILE;
-      if(Math.abs(wx-camCx)<W/2+260&&Math.abs(wy-camCy)<H/2+320)
+      if(Math.abs(wx-camCx)<VW/2+260&&Math.abs(wy-camCy)<VH/2+320)
         drawables.push({wy,fn:()=>drawPixelProp(ctx,p,EX.region.id,!!EX.cave,time)});
     });
     if(!EX.cave)EX.caves.forEach(c=>{
-      if(Math.abs(c.x-camCx)<W/2+240&&Math.abs(c.y-camCy)<H/2+280)
+      if(Math.abs(c.x-camCx)<VW/2+240&&Math.abs(c.y-camCy)<VH/2+280)
         drawables.push({wy:c.y+16,fn:()=>drawPixelCaveMouth(ctx,c,EX.region.id,time)});
     });
     EX.wilds.forEach(w=>{if(Math.hypot(w.x-EX.x,w.y-EX.y)<760)
@@ -19472,7 +19481,7 @@ function drawExplore(time){
     const actD=exActive();
     if(actD)drawables.push({wy:actD.y+30,fn:()=>drawExUnit(ctx,actD,time)});
     if(window.StorySys&&!EX.cave&&EX.npcs)EX.npcs.forEach(n=>{
-      if(Math.abs(n.x-camCx)<W/2+200&&Math.abs(n.y-camCy)<H/2+240)
+      if(Math.abs(n.x-camCx)<VW/2+200&&Math.abs(n.y-camCy)<VH/2+240)
         drawables.push({wy:n.y+28,fn:()=>StorySys.drawNpc(ctx,n,time)});
     });
     if(window.StorySys&&EX.allies)EX.allies.forEach(a=>{
@@ -19592,7 +19601,7 @@ function drawExplore(time){
   ctx.fillStyle='#fff';ctx.strokeStyle=EX.tamer.color;ctx.lineWidth=2;
   ctx.beginPath();ctx.arc(mx+EX.x/(exMapW()*EX_TILE)*mw,my+EX.y/(exMapH()*EX_TILE)*mh,3.8,0,7);ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;
-  ctx.strokeRect(mx+EX.cam.x/(exMapW()*EX_TILE)*mw,my+EX.cam.y/(exMapH()*EX_TILE)*mh,W/(exMapW()*EX_TILE)*mw,H/(exMapH()*EX_TILE)*mh);
+  ctx.strokeRect(mx+EX.cam.x/(exMapW()*EX_TILE)*mw,my+EX.cam.y/(exMapH()*EX_TILE)*mh,(W/.62)/(exMapW()*EX_TILE)*mw,(H/.62)/(exMapH()*EX_TILE)*mh);
   // joystick
   if(EX.joy){
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.5;
@@ -19650,7 +19659,15 @@ function drawExUnit(ctx,u,time){
   ctx.save();
   if(u.dead)ctx.globalAlpha=Math.max(0,1-u.deathT/.7);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,groundY,size*.34,9,0,0,7);ctx.fill();
-  ctx.strokeStyle=u.side==='player'?'rgba(69,227,255,.8)':u.isRare?'rgba(250,204,21,.95)':'rgba(255,93,108,.8)';ctx.lineWidth=u.isRare?3:2.2;
+  const ultReady=u.side==='player'&&EX.energy>=70&&exActive()===u&&!u.dead;
+  if(ultReady){const pul=.55+.45*Math.sin(time*9);
+    ctx.save();ctx.globalAlpha=pul;ctx.shadowColor='#ffd34d';ctx.shadowBlur=26;
+    ctx.strokeStyle='#ffd34d';ctx.lineWidth=5;
+    ctx.beginPath();ctx.ellipse(x,groundY,size*.46+Math.sin(time*9)*4,14,0,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(x,groundY-size*.42,size*.52,0,7);ctx.stroke();
+    ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.fillText('⚡',x,topY-24);
+    ctx.restore();}
+  ctx.strokeStyle=ultReady?'#ffd34d':u.side==='player'?'rgba(69,227,255,.8)':u.isRare?'rgba(250,204,21,.95)':'rgba(255,93,108,.8)';ctx.lineWidth=ultReady?4:u.isRare?3:2.2;
   ctx.beginPath();ctx.ellipse(x,groundY,size*.38,11,0,0,7);ctx.stroke();
   EX.vfx.drawAmbientAura(ctx,x,groundY-6,u.stage,u.pet.auraColors,time);
   const frame=Math.floor(u.animT*(u.moving?12:9))%8;
@@ -19659,6 +19676,7 @@ function drawExUnit(ctx,u,time){
     ctx.save();
     if(u.face<0){ctx.translate(x*2,0);ctx.scale(-1,1)}
     if(u.hitFlash>0){ctx.shadowColor='#fff';ctx.shadowBlur=18}
+    else if(ultReady){ctx.shadowColor='#ffd34d';ctx.shadowBlur=24}
     else if(u.isRare){ctx.shadowColor='#fde047';ctx.shadowBlur=12}
     ctx.drawImage(u.img,frame*64,u.animRow*64,64,64,x-size/2,topY+(y-u.y),size,size);
     ctx.restore();
@@ -19682,7 +19700,7 @@ function drawExUnit(ctx,u,time){
   canvas.addEventListener('pointerdown',e=>{
     if(!EX)return;
     const r=canvas.getBoundingClientRect();
-    EX.joy={sx:e.clientX-r.left,sy:e.clientY-r.top,dx:0,dy:0};
+    EX.joy={sx:e.clientX-r.left,sy:e.clientY-r.top,dx:0,dy:0,t0:performance.now()};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
@@ -19691,7 +19709,19 @@ function drawExUnit(ctx,u,time){
     EX.joy.dx=(e.clientX-r.left)-EX.joy.sx;
     EX.joy.dy=(e.clientY-r.top)-EX.joy.sy;
   });
-  const end=()=>{if(EX)EX.joy=null};
+  const end=e=>{
+    if(!EX||!EX.joy)return;
+    const joy=EX.joy;EX.joy=null;
+    if(e&&performance.now()-joy.t0<350&&Math.hypot(joy.dx,joy.dy)<14){
+      const Z=EX.zoom||.62,wx=EX.cam.x+joy.sx/Z,wy=EX.cam.y+joy.sy/Z;
+      const act=exActive();
+      if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<95){
+        if(EX.energy>=70&&EX.engagedPack)exCastUlt();
+        else if(EX.energy>=70)toast('⚡ Tuyệt kỹ sẵn sàng — gặp pet hoang rồi bấm vào pet để tung!');
+        else toast('⚡ Tuyệt kỹ cần 70 năng lượng (đang có '+Math.floor(EX.energy)+') — pet nhấp nháy vàng là bấm được');
+      }
+    }
+  };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
   document.getElementById('exExit').onclick=()=>{
@@ -19722,7 +19752,7 @@ function drawExUnit(ctx,u,time){
     save();renderRes();renderExPets();AudioSys.sfx('heal' in AudioSys?'heal':'coin');
     toast('🍖 Đội hồi phục máu!');
   };
-  document.getElementById('exUlt').onclick=()=>{
+  window.exCastUlt=()=>{
     if(!EX||EX.energy<70||!EX.engagedPack)return;
     const caster=exActive()&&!exActive().dead?exActive():null;
     if(!caster)return;
@@ -19861,7 +19891,7 @@ function setupDemo(kind){
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
   else if(kind==='explore')setTimeout(async()=>{S.tamer='hoa';await startExplore();
     EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
-    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});EX.energy=100;
     const pack=EX.wilds[0].pack;pack.forEach((w,i)=>{w.x=EX.x+150+i*46;w.y=EX.y-30+i*44;w.homeX=w.x;w.homeY=w.y});
   },300);
   else if(kind==='dupe'){S.owned[68]={lv:22,star:0,stage:3,shards:0,tier:0,pers:'tinhanh',
