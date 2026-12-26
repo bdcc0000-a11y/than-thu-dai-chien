@@ -807,49 +807,29 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
         ctx.fillStyle = `rgba(6, 10, 22, ${0.42 * alpha})`;
         ctx.fillRect(0, 0, width, height);
 
-        // Diagonal speed streaks
-        ctx.lineCap = 'round';
-        for (let i = 0; i < 16; i++) {
-          const seed = i * 67.3;
-          const sx = ((seed + this.cutIn.t * 900) % (width + 260)) - 130;
-          const sy = (i * 41) % height;
-          const len = 46 + (i % 4) * 26;
-          ctx.strokeStyle = this.cutIn.divine ? `rgba(251,191,36,${0.34 * alpha})` : `rgba(125,211,252,${0.3 * alpha})`;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + len, sy - len * 0.24); ctx.stroke();
+        // Crisp speed lines
+        ctx.strokeStyle = this.cutIn.divine ? 'rgba(251,191,36,0.35)' : 'rgba(56,189,248,0.28)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 12; i++) {
+          const ly = ((i * 37 + this.cutIn.t * 420) % height);
+          ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(width, ly); ctx.stroke();
         }
 
         // Top cut-in banner
-        const bh = 46, slant = 26;
-        const grad = ctx.createLinearGradient(0, 16, width, 16 + bh);
-        grad.addColorStop(0, `rgba(8, 12, 30, ${0.94 * alpha})`);
-        grad.addColorStop(0.5, `rgba(30, 27, 75, ${0.94 * alpha})`);
-        grad.addColorStop(1, `rgba(8, 12, 30, ${0.94 * alpha})`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(-slant, 16 + bh); ctx.lineTo(slant, 16);
-        ctx.lineTo(width + slant, 16); ctx.lineTo(width - slant, 16 + bh);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = this.cutIn.divine ? '#fbbf24' : this.cutIn.color;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(slant, 16); ctx.lineTo(width + slant, 16); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-slant, 16 + bh); ctx.lineTo(width - slant, 16 + bh); ctx.stroke();
+        const bh = 44;
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.92 * alpha})`;
+        ctx.fillRect(0, 18, width, bh);
+        ctx.fillStyle = this.cutIn.divine ? '#fbbf24' : this.cutIn.color;
+        ctx.fillRect(0, 18, width, 2);
+        ctx.fillRect(0, 18 + bh - 2, width, 2);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = this.cutIn.divine ? '#fde047' : '#e2e8f0';
         ctx.font = 'bold 11px monospace';
         ctx.fillText(this.cutIn.sub, width / 2, 34);
         ctx.fillStyle = '#ffffff';
-        let tSize = 16;
-        ctx.font = `900 ${tSize}px sans-serif`;
-        const title = this.cutIn.title.toUpperCase();
-        while (ctx.measureText(title).width > width - 36 && tSize > 10) {
-          tSize -= 1; ctx.font = `900 ${tSize}px sans-serif`;
-        }
-        ctx.shadowColor = this.cutIn.divine ? '#f59e0b' : this.cutIn.color;
-        ctx.shadowBlur = 9;
-        ctx.fillText(title, width / 2, 54);
-        ctx.shadowBlur = 0;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(this.cutIn.title.toUpperCase(), width / 2, 53);
         ctx.restore();
       }
 
@@ -1148,7 +1128,7 @@ function renderHome(){
     <p>Dẫn pet khám phá thế giới mở 100×100, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ 86 thần thú!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
     <div class="heroBtns"><button class="btn" onclick="G.startExplore()">🧭 Vào thế giới mở</button>
-    <button class="btn pink" onclick="G.openSkillLibrary()">✨ Thư viện 100 Skill</button></div>
+    <button class="btn pink" onclick="G.showView('dex')">📖 Đồ giám 86 pet</button></div>
   </div>
   <div class="secTitle">Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
   <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
@@ -1531,6 +1511,7 @@ function previewSkill100(id){
 /* ---------- Lớp VFX skill: khung 100 chiêu cho mọi pet ---------- */
 function isThreeStage(pet){return !!pet}
 function boostSkillVfx(pet,skill){
+  return skill; // bản gốc của gói pet, không chỉnh hiệu ứng
   if(!isThreeStage(pet))return skill;
   const slot=skill.slot||1;
   return {...skill,vfx:{...skill.vfx,
@@ -1540,6 +1521,7 @@ function boostSkillVfx(pet,skill){
     shake:(skill.vfx.shake||2)+1}};
 }
 function spawnSkillFx(list,caster,target,skill,pet,deliveryOverride){
+  return; // skill dùng nguyên hiệu ứng gốc lúc đầu
   if(!isThreeStage(pet))return;
   const slot=skill.slot||1;
   const colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#ffffff'];
