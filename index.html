@@ -213,7 +213,7 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
   </main>
   <nav class="bottomnav" id="bottomNav">
     <button data-view="home" class="on"><span class="ic">🏠</span>Trang chủ</button>
-    <button onclick="G.startExplore()"><span class="ic">🧭</span>Khám phá</button>
+    <button onclick="G.openRegionMap()"><span class="ic">🗺️</span>Khám phá</button>
     <button data-view="team"><span class="ic">⚔️</span>Đội hình</button>
     <button data-view="hatch"><span class="ic">🥚</span>Ấp trứng</button>
     <button data-view="dex"><span class="ic">📖</span>Đồ giám</button>
@@ -284,6 +284,7 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
         <button class="btn pink" id="exCapture">🔮 Bắt pet</button>
         <button class="btn" id="exUlt">⚡ Tuyệt kỹ</button>
         <button class="btn ghost" id="exHeal">🍖 Hồi máu</button>
+        <button class="btn ghost" id="exCave">🕳️ Hang động</button>
         <button class="btn ghost" id="exHome">🏰 Về thành</button>
       </div>
       <p class="smallMuted center" style="margin:7px 0 0">🕹️ Kéo màn hình hoặc WASD/phím mũi tên để chạy • 1 pet ra trận tự đánh • chạm bảng đội/phím 1–5 để đổi pet</p>
@@ -6997,7 +6998,7 @@ function renderHome(){
     <h1>Thần Thú<br>Đại Chiến</h1>
     <p>Dẫn pet khám phá thế giới mở 100×100, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ 86 thần thú!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
-    <div class="heroBtns"><button class="btn" onclick="G.startExplore()">🧭 Vào thế giới mở</button>
+    <div class="heroBtns"><button class="btn" onclick="G.openRegionMap()">🗺️ Bản đồ vùng lớn</button>
     <button class="btn pink" onclick="G.showView('dex')">📖 Đồ giám 94 pet</button></div>
   </div>
   <div class="secTitle">Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
@@ -7012,7 +7013,7 @@ function renderHome(){
     <button class="card chest" onclick="G.claimDaily()"><div class="ic">${dailyReady?'🌞':'✅'}</div><div><b>Quà mỗi ngày</b><span>${dailyReady?'Nhận 💎60 + 🔮3 + 🍖40 ngay!':'Đã nhận hôm nay, mai quay lại nhé'}</span></div></button>
   </div>
   <div class="secTitle">Thế giới mở <small>chơi là ghiền</small></div>
-  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.startExplore()"><span class="tag">100×100 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} chạy khắp bản đồ sơn dầu 100×100: kinh thành, sông núi, làng mạc, rương kho báu, gặp pet hoang tự đánh + bắt pet!</span></button>
+  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.openRegionMap()"><span class="tag">5 VÙNG • 100×100 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} 5 vùng Băng/Điện/Nước/Hỏa/Cây, mỗi vùng bản đồ 100×100 có 8 hang động 30×30 chứa rương + Boss hang, pet hoang theo hệ từng vùng!</span></button>
   <div class="secTitle">Tiến trình sưu tầm <small>${Object.keys(S.owned).length}/94 pet</small></div>
   <div class="card"><div class="progress"><i style="width:${Object.keys(S.owned).length/86*100}%"></i></div>
   <p class="smallMuted" style="margin:9px 0 0">Đã mở <b>${PETS.reduce((a,p)=>a+(owned(p.id)?owned(p.id).stage+1:0),0)}/304</b> dạng tiến hóa • Thắng <b>${S.stats.wins}</b> trận • Bắt thành công <b>${S.stats.captures}</b> pet • Phản ứng nguyên tố <b>${S.stats.reactions}</b> lần</p></div>`;
@@ -9074,10 +9075,37 @@ function applyTamerPassive(mods){
   return mods;
 }
 
+
+/* Bản đồ vùng lớn: 5 vùng nhỏ, mỗi vùng 100×100, nhiều hang động 30×30 */
+const REGIONS=[
+ {id:'bang',name:'❄️ Vùng Băng',elem:'Băng',lvAdd:2,tint:'rgba(125,211,252,.20)',mini:'#bae6fd',desc:'Băng Phong Lĩnh tuyết phủ, pet hệ Băng, hang Băng Tinh sâu lạnh.',props:['snow_pine','pine','mountain','rocks']},
+ {id:'dien',name:'⚡ Vùng Điện',elem:'Lôi',lvAdd:3,tint:'rgba(250,204,21,.13)',mini:'#fde68a',desc:'Tử Lôi Sơn sấm chớp, pet hệ Lôi, hang Lôi Thạch tích điện.',props:['pine','dead_tree','mountain','rocks']},
+ {id:'nuoc',name:'💧 Vùng Nước',elem:'Thủy',lvAdd:1,tint:'rgba(56,189,248,.16)',mini:'#7dd3fc',desc:'Thương Hải Hồ sông hồ chằng chịt, pet hệ Thủy, hang Thủy Cung.',props:['willow_tree','palm_jungle','bamboo_grove','pine']},
+ {id:'hoa',name:'🔥 Vùng Hỏa',elem:'Hỏa',lvAdd:4,tint:'rgba(249,115,22,.17)',mini:'#fdba74',desc:'Viêm Hỏa Mạc dung nham, pet hệ Hỏa mạnh nhất, hang Hỏa Diệm Sơn.',props:['desert_rock','dead_tree','rocks','ruined_char']},
+ {id:'cay',name:'🌿 Vùng Cây',elem:'Mộc',lvAdd:0,tint:'rgba(82,230,168,.10)',mini:'#86efac',desc:'Sâm Lâm Mộc Linh rừng già, pet hệ Mộc, hang Cổ Thụ rễ sâu.',props:['pine','bamboo_grove','peach_tree','willow_tree','maple']},
+];
+function regionOf(id){return REGIONS.find(r=>r.id===id)||REGIONS[4]}
+function exMapW(){return EX&&EX.cave?30:EX_W}
+function exMapH(){return EX&&EX.cave?30:EX_H}
+function openRegionMap(){
+  if(!S.tamer){showTamerSelect(false);return}
+  openModal(`<h3>🗺️ Bản Đồ Vùng Lớn</h3>
+  <p class="sub">5 vùng nhỏ — mỗi vùng là bản đồ rộng <b>100×100</b>, trong đó có <b>8 hang động 30×30</b> chứa rương kho báu và Boss hang. Chạm vào vùng để vào khám phá!</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+  ${REGIONS.map(r=>`<button class="card mode" style="margin:0;text-align:left" onclick="G.startExplore('${r.id}')">
+    <span class="tag">100×100 • 8 HANG 30×30</span><div class="ic">${r.name.split(' ')[0]}</div>
+    <b>${r.name}</b><span>${r.desc}</span></button>`).join('')}
+  </div>
+  <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
+}
+
 /* ---------- Khám Phá Thế Giới Mở 100×100 (vật liệu map Lang Chiến) ---------- */
 const EX_TILE=48,EX_W=100,EX_H=100;
 let EX=null,exRenderer=null,exRendererReady=null;
 function exZoneAt(tx,ty){
+  if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd+3};
+  if(EX&&EX.region&&Math.hypot(tx-50,ty-50)>=9)
+    return{name:EX.region.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd};
   const dx=tx-50,dy=ty-50,d=Math.hypot(dx,dy);
   if(d<9)return{name:'🏰 Kinh Thành Thần Thú',elem:'Quang',lvAdd:-4};
   if(tx>=66&&ty<50)return{name:'⚡ Tử Lôi Sơn',elem:'Lôi',lvAdd:3};
@@ -9087,8 +9115,9 @@ function exZoneAt(tx,ty){
   if(ty<24)return{name:'❄️ Băng Phong Lĩnh',elem:'Băng',lvAdd:2};
   return{name:'🌾 Đồng Bằng Trung Châu',elem:'Phong',lvAdd:0};
 }
-function buildWorldMap(){
-  const rng=mulberry(100100);
+function buildWorldMap(region){
+  region=region||REGIONS[4];
+  const rng=mulberry(100100+REGIONS.indexOf(region)*7777);
   const terrain=new Uint8Array(EX_W*EX_H);
   const props=[],blockers=[];
   const set=(x,y,v)=>{if(x>=0&&y>=0&&x<EX_W&&y<EX_H)terrain[y*EX_W+x]=v};
@@ -9155,7 +9184,7 @@ function buildWorldMap(){
     const x=1+Math.floor(rng()*98),y=1+Math.floor(rng()*98);
     if(get(x,y)===3||get(x,y)===2||get(x,y)===5)continue;
     if(Math.hypot(x-50,y-50)<10)continue;
-    const z=exZoneAt(x,y),list=treeByElem[z.elem]||treeByElem['Phong'];
+    const list=region.props;
     const type=list[Math.floor(rng()*list.length)];
     const big=type==='mountain';
     prop(type,x,y,big?1.7+rng()*.8:.95+rng()*.55,big?44:type==='rocks'||type==='desert_rock'?22:0);
@@ -9171,16 +9200,48 @@ function buildWorldMap(){
     while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<10)&&tries<40);
     chests.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,taken:false});
     props.push({type:'treasure_chest',tx:x,ty:y,scale:1.05})}
-  return{terrain,props,blockers,chests};
+  // 8 hang động 30×30 trong vùng
+  const caves=[];
+  for(let i=0;i<8;i++){let x,y,tries=0;
+    do{x=6+Math.floor(rng()*88);y=6+Math.floor(rng()*88);tries++}
+    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<13||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<16))&&tries<80);
+    caves.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,
+      name:'Hang '+region.name.replace(/^\S+\sVùng\s/,'')+' '+(i+1)});
+    prop('mountain',x,y-1,1.9,0);prop('rocks',x-1,y,1.3);prop('rocks',x+1,y,1.3);
+    prop('torch_post',x-1,y+1,1);prop('torch_post',x+1,y+1,1);}
+  return{terrain,props,blockers,chests,caves,region};
 }
-function ensureExRenderer(){
-  if(exRendererReady)return exRendererReady;
-  const world=buildWorldMap();
-  exRenderer=new window.MapChunkRenderer({mapWidth:EX_W,mapHeight:EX_H,tileSize:EX_TILE,theme:'autumn'});
-  exRenderer.setMapData(world.terrain,world.props,'autumn');
-  EX_WORLD_DATA=world;
-  exRendererReady=exRenderer.loadAssets();
-  return exRendererReady;
+const exRendererCache={};
+async function ensureExRenderer(regionId){
+  const key=regionId||'cay';
+  if(!exRendererCache[key]){
+    const world=buildWorldMap(regionOf(key));
+    const r=new window.MapChunkRenderer({mapWidth:EX_W,mapHeight:EX_H,tileSize:EX_TILE,theme:'autumn'});
+    r.setMapData(world.terrain,world.props,'autumn');
+    exRendererCache[key]={renderer:r,world,ready:r.loadAssets()};
+  }
+  const entry=exRendererCache[key];
+  exRenderer=entry.renderer;EX_WORLD_DATA=entry.world;exRendererReady=entry.ready;
+  await entry.ready;
+  return entry;
+}
+function buildCaveMap(region,seed){
+  const rng=mulberry(seed),W=30,H=30;
+  const terrain=new Uint8Array(W*H).fill(4);
+  const props=[],blockers=[];
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++)terrain[y*W+x]=rng()<.25?5:4;
+  for(let x=13;x<=16;x++)for(let y=2;y<H;y++)terrain[y*W+x]=2;
+  const prop=(type,tx,ty,scale=1,block=0)=>{props.push({type,tx,ty,scale,flipX:rng()<.5});
+    if(block)blockers.push({x:(tx+.5)*EX_TILE,y:(ty+.88)*EX_TILE,r:block})};
+  for(let i=0;i<130;i++){const x=1+Math.floor(rng()*28),y=1+Math.floor(rng()*28);
+    if(x>=12&&x<=17)continue;
+    prop(rng()<.55?'rocks':rng()<.5?'mountain':'desert_rock',x,y,1+rng()*.7,rng()<.6?24:0)}
+  for(let i=0;i<26;i++){const x=2+Math.floor(rng()*26),y=2+Math.floor(rng()*26);
+    prop(pick(['torch_post','brazier_fire','stone_lantern','banner_camp']),x,y,1)}
+  prop('stone_pagoda',15,3,1.7,36);prop('shrine_altar',15,6,1.3);
+  const chests=[{tx:5,ty:5},{tx:24,ty:5},{tx:15,ty:12}].map(c=>({...c,x:(c.tx+.5)*EX_TILE,y:(c.ty+.7)*EX_TILE,taken:false}));
+  chests.forEach(c=>props.push({type:'treasure_chest',tx:c.tx,ty:c.ty,scale:1.1}));
+  return{terrain,props,blockers,chests,caves:[],region};
 }
 let EX_WORLD_DATA=null;
 function exMakeUnit(side,petId,lv,stage,star,x,y,giant=false){
@@ -9194,11 +9255,11 @@ function exMakeUnit(side,petId,lv,stage,star,x,y,giant=false){
 }
 function exSpawnWild(nearBoss=false){
   const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/Math.max(1,S.team.length)));
-  let tx,ty,tries=0;
-  do{tx=3+Math.floor(Math.random()*94);ty=3+Math.floor(Math.random()*94);tries++}
-  while((EX_WORLD_DATA.terrain[ty*EX_W+tx]===3||Math.hypot(tx-50,ty-50)<11)&&tries<60);
+  let tx,ty,tries=0;const MW=exMapW(),MH=exMapH();
+  do{tx=3+Math.floor(Math.random()*(MW-6));ty=3+Math.floor(Math.random()*(MH-6));tries++}
+  while((EX_WORLD_DATA.terrain[ty*MW+tx]===3||(!EX.cave&&Math.hypot(tx-50,ty-50)<11))&&tries<60);
   const zone=exZoneAt(tx,ty);
-  const dist=Math.hypot(tx-50,ty-50);
+  const dist=EX.cave?34:Math.hypot(tx-50,ty-50);
   const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/14)-2+irand(-1,2),1,60);
   const pool=PETS.filter(p=>p._elem===zone.elem);
   const pet=pool.length&&Math.random()<.75?pick(pool):pick(PETS);
@@ -9213,20 +9274,22 @@ function exSpawnWild(nearBoss=false){
   }
   return pack;
 }
-async function startExplore(){
+async function startExplore(regionId){
   if(!S.tamer){showTamerSelect(false);return}
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
+  regionId=regionId||S.region||'cay';S.region=regionId;save();
+  const region=regionOf(regionId);
   closeModal();
-  toast('🌍 Đang tải bản đồ 100×100…');
-  await ensureExRenderer();
+  toast('🌍 Đang tải '+region.name+' 100×100…');
+  await ensureExRenderer(regionId);
   const t=tamerOf(),stage=tamerStage();
-  const start=S.worldPos&&S.worldPos.x?S.worldPos:{x:50.5*EX_TILE,y:53*EX_TILE};
+  const start={x:50.5*EX_TILE,y:53*EX_TILE};
   const pets=S.team.slice(0,5).map((id,i)=>{const o=owned(id);
     return exMakeUnit('player',id,o.lv,o.stage,o.star,start.x-54*(i+1),start.y+34*(i-1))});
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
       pets,wilds:[],cam:{x:0,y:0},joy:null,floaters:[],particles:[],energy:40,engagedPack:null,
       vfx:new window.GBAPetVFXEngine({muted:!S.sound}),time:0,paused:false,over:false,reviveLeft:S.tamer==='moc'?1:0,
-      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
+      region,cave:null,caves:EX_WORLD_DATA.caves,chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
   for(let i=0;i<24;i++)exSpawnWild(false);
   // 2 boss góc xa
   [[8,8],[92,92]].forEach(([bx,by])=>{
@@ -9235,12 +9298,12 @@ async function startExplore(){
     const u=exMakeUnit('enemy',pet.id,avgLv+6,pet.stages.length-1,2,(bx+.5)*EX_TILE,(by+.5)*EX_TILE,true);
     u.pack=[u];u.isBoss=true;EX.wilds.push(u);
   });
-  $('#exTitle').textContent=`${t.element} ${t.name}`;
+  $('#exTitle').textContent=region.name;
   $('#exZone').textContent=exZoneAt(Math.floor(EX.x/EX_TILE),Math.floor(EX.y/EX_TILE)).name;
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(true);
-  toast('🌍 Kéo hoặc WASD để chạy • 1 pet theo sau tự đánh • chạm bảng đội 5 pet (hoặc phím 1-5) để đổi pet');
+  toast(region.name+' 100×100 • 8 hang động 30×30 (chấm tím trên minimap) • lại gần cửa hang bấm Vào hang');
   EX.raf=requestAnimationFrame(exLoop);
 }
 function layoutExplore(){
@@ -9252,11 +9315,12 @@ function layoutExplore(){
 }
 window.addEventListener('resize',()=>{if(EX&&$('#explore').classList.contains('on'))layoutExplore()});
 function exTileAt(x,y){
-  const tx=clamp(Math.floor(x/EX_TILE),0,EX_W-1),ty=clamp(Math.floor(y/EX_TILE),0,EX_H-1);
-  return EX_WORLD_DATA.terrain[ty*EX_W+tx];
+  const MW=exMapW(),MH=exMapH();
+  const tx=clamp(Math.floor(x/EX_TILE),0,MW-1),ty=clamp(Math.floor(y/EX_TILE),0,MH-1);
+  return EX_WORLD_DATA.terrain[ty*MW+tx];
 }
 function exBlocked(x,y){
-  if(x<30||y<36||x>EX_W*EX_TILE-30||y>EX_H*EX_TILE-24)return true;
+  if(x<30||y<36||x>exMapW()*EX_TILE-30||y>exMapH()*EX_TILE-24)return true;
   if(exTileAt(x,y)===3)return true;
   return EX_WORLD_DATA.blockers.some(b=>Math.hypot(x-b.x,y-b.y)<b.r);
 }
@@ -9322,7 +9386,46 @@ function exKill(u,killer){
   }
   updateExButtons();
 }
-function exTeleportHome(heal=false){
+
+function exNearCave(){
+  if(!EX)return null;
+  if(EX.cave)return Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE)<110?'exit':null;
+  return EX.caves.find(c=>Math.hypot(c.x-EX.x,c.y-EX.y)<110)||null;
+}
+async function exToggleCave(){
+  if(!EX)return;
+  if(EX.cave){
+    const ret=EX.caveReturn;
+    await ensureExRenderer(EX.region.id);
+    EX.cave=null;EX.chests=EX.surfaceChests;EX.wilds=EX.surfaceWilds;EX.engagedPack=null;
+    EX.x=ret.x;EX.y=ret.y+70;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
+    EX.banner='🌤️ Đã ra khỏi hang';EX.bannerT=1.6;
+  }else{
+    const cave=exNearCave();if(!cave||cave==='exit')return;
+    EX.caveReturn={x:cave.x,y:cave.y};
+    EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;
+    const world=buildCaveMap(EX.region,9000+cave.tx*131+cave.ty*17+REGIONS.indexOf(EX.region)*1000);
+    const r=new window.MapChunkRenderer({mapWidth:30,mapHeight:30,tileSize:EX_TILE,theme:'autumn'});
+    r.setMapData(world.terrain,world.props,'autumn');
+    exRenderer=r;EX_WORLD_DATA=world;await r.loadAssets();
+    EX.cave=cave;EX.chests=world.chests;EX.wilds=[];EX.engagedPack=null;
+    EX.x=15.5*EX_TILE;EX.y=27*EX_TILE;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
+    for(let i=0;i<10;i++)exSpawnWild(false);
+    const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length));
+    const pool=PETS.filter(p=>p._elem===EX.region.elem&&p.id>40);
+    const boss=exMakeUnit('enemy',(pool.length?pick(pool):pick(PETS)).id,avgLv+EX.region.lvAdd+7,3,2,15.5*EX_TILE,5*EX_TILE,true);
+    boss.pack=[boss];boss.isBoss=true;EX.wilds.push(boss);
+    EX.banner='🕳️ '+cave.name+' 30×30 — Boss hang ở phía bắc!';EX.bannerT=2.2;
+    AudioSys.sfx('crit');
+  }
+  updateExButtons();
+}
+
+async function exTeleportHome(heal=false){
+  if(EX.cave){EX.cave=null;await ensureExRenderer(EX.region.id);
+    EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[]}
   EX.x=50.5*EX_TILE;EX.y=53*EX_TILE;EX.engagedPack=null;
   EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
@@ -9402,6 +9505,9 @@ function updateExButtons(){
   const capBtn=$('#exCapture'),ultBtn=$('#exUlt');
   capBtn.disabled=!(target&&target.hp/target.maxHp<.45&&S.orbs>0);
   capBtn.textContent=target?`🔮 Bắt (${S.orbs})`:'🔮 Bắt pet';
+  const caveBtn=$('#exCave'),near=exNearCave();
+  if(caveBtn){caveBtn.disabled=!near;
+    caveBtn.textContent=EX.cave?'🚪 Ra hang':near?'🕳️ Vào hang':'🕳️ Hang động'}
   ultBtn.disabled=!(target&&EX.energy>=70);
   ultBtn.textContent=`⚡ Tuyệt kỹ ${Math.floor(EX.energy)}/70`;
 }
@@ -9550,8 +9656,8 @@ function exLoop(now){
         w.animT+=dt;if(w.hitFlash>0)w.hitFlash-=dt;
         w.wanderT-=dt;
         if(w.wanderT<=0){w.wanderT=rand(2.5,5);
-          w.wx=clamp(w.homeX+rand(-190,190),60,EX_W*EX_TILE-60);
-          w.wy=clamp(w.homeY+rand(-160,160),70,EX_H*EX_TILE-50)}
+          w.wx=clamp(w.homeX+rand(-190,190),60,exMapW()*EX_TILE-60);
+          w.wy=clamp(w.homeY+rand(-160,160),70,exMapH()*EX_TILE-50)}
         const d=Math.hypot(w.wx-w.x,w.wy-w.y);
         if(d>24&&Math.hypot(w.x-EX.x,w.y-EX.y)<900){
           exTryMove(w,(w.wx-w.x)/d*44*dt,(w.wy-w.y)/d*44*dt);
@@ -9594,7 +9700,7 @@ function drawExplore(time){
   const canvas=$('#exCanvas'),ctx=canvas.getContext('2d');
   const W=EX.W,H=EX.H;
   ctx.setTransform(EX.dpr,0,0,EX.dpr,0,0);
-  const tx=clamp(EX.x-W/2,0,EX_W*EX_TILE-W),ty=clamp(EX.y-H/2,0,EX_H*EX_TILE-H);
+  const tx=clamp(EX.x-W/2,0,Math.max(0,exMapW()*EX_TILE-W)),ty=clamp(EX.y-H/2,0,Math.max(0,exMapH()*EX_TILE-H));
   EX.cam.x+=(tx-EX.cam.x)*.12;EX.cam.y+=(ty-EX.cam.y)*.12;
   if(Math.abs(tx-EX.cam.x)>600)EX.cam.x=tx;
   if(Math.abs(ty-EX.cam.y)>600)EX.cam.y=ty;
@@ -9612,30 +9718,39 @@ function drawExplore(time){
       else drawExUnit(c,u.ref,time);
     },time,{autoAtmosphere:false});
   }
+  if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
+    ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.strokeText('🕳️ '+c.name,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText('🕳️ '+c.name,c.x,c.y-64)});
+  if(EX.cave){ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.strokeText('🚪 Cửa ra hang',15.5*EX_TILE,28.6*EX_TILE);ctx.fillStyle='#aef4ff';
+    ctx.fillText('🚪 Cửa ra hang',15.5*EX_TILE,28.6*EX_TILE)}
   // đạn
   EX.particles.forEach(p=>{const t=p.t/p.dur,x=p.x+(p.tx-p.x)*t,y=p.y+(p.ty-p.y)*t-Math.sin(t*Math.PI)*20;
     ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill();ctx.restore()});
-  EX.vfx.render(ctx,EX_W*EX_TILE,EX_H*EX_TILE);studioDraw(ctx,1/60);
+  EX.vfx.render(ctx,exMapW()*EX_TILE,exMapH()*EX_TILE);studioDraw(ctx,1/60);
   EX.floaters.forEach(f=>{ctx.save();ctx.globalAlpha=1-Math.max(0,f.t-.7)/.45;
     ctx.font=`1000 ${f.big?17:13.5}px system-ui`;ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.78)';
     ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
   ctx.restore();
+  ctx.fillStyle=EX.cave?'rgba(10,6,24,.34)':EX.region.tint;ctx.fillRect(0,0,W,H);
   // minimap 100x100
   const mw=92,mh=92,mx=W-mw-8,my=8;
   ctx.fillStyle='rgba(5,10,30,.74)';ctx.beginPath();ctx.roundRect(mx-3,my-3,mw+6,mh+6,8);ctx.fill();
-  ctx.fillStyle='#8fae62';ctx.fillRect(mx,my,mw,mh);
+  ctx.fillStyle=EX.cave?'#2a2138':EX.region.mini;ctx.fillRect(mx,my,mw,mh);
   ctx.fillStyle='#5b7fa6';ctx.fillRect(mx+mw*.68,my,mw*.05,mh);
   ctx.fillStyle='#d8c690';ctx.fillRect(mx,my+mh*.49,mw,2);ctx.fillRect(mx+mw*.49,my,2,mh);
   ctx.fillStyle='#ffd34d';ctx.fillRect(mx+mw*.44,my+mh*.44,mw*.12,mh*.12);
+  if(!EX.cave)EX.caves.forEach(c=>{ctx.fillStyle='#c084fc';ctx.beginPath();
+    ctx.arc(mx+c.x/(EX_W*EX_TILE)*mw,my+c.y/(EX_H*EX_TILE)*mh,3.4,0,7);ctx.fill()});
   EX.chests.forEach(c=>{if(c.taken)return;ctx.fillStyle='#ffe27a';
-    ctx.fillRect(mx+c.x/(EX_W*EX_TILE)*mw-1.5,my+c.y/(EX_H*EX_TILE)*mh-1.5,3,3)});
+    ctx.fillRect(mx+c.x/(exMapW()*EX_TILE)*mw-1.5,my+c.y/(exMapH()*EX_TILE)*mh-1.5,3,3)});
   EX.wilds.forEach(w=>{if(w.dead)return;ctx.fillStyle=w.isBoss?'#ff2d55':'rgba(255,93,108,.85)';
-    ctx.beginPath();ctx.arc(mx+w.x/(EX_W*EX_TILE)*mw,my+w.y/(EX_H*EX_TILE)*mh,w.isBoss?3.6:2.2,0,7);ctx.fill()});
+    ctx.beginPath();ctx.arc(mx+w.x/(exMapW()*EX_TILE)*mw,my+w.y/(exMapH()*EX_TILE)*mh,w.isBoss?3.6:2.2,0,7);ctx.fill()});
   ctx.fillStyle='#fff';ctx.strokeStyle=EX.tamer.color;ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(mx+EX.x/(EX_W*EX_TILE)*mw,my+EX.y/(EX_H*EX_TILE)*mh,4,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(mx+EX.x/(exMapW()*EX_TILE)*mw,my+EX.y/(exMapH()*EX_TILE)*mh,4,0,7);ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;
-  ctx.strokeRect(mx+EX.cam.x/(EX_W*EX_TILE)*mw,my+EX.cam.y/(EX_H*EX_TILE)*mh,W/(EX_W*EX_TILE)*mw,H/(EX_H*EX_TILE)*mh);
+  ctx.strokeRect(mx+EX.cam.x/(exMapW()*EX_TILE)*mw,my+EX.cam.y/(exMapH()*EX_TILE)*mh,W/(exMapW()*EX_TILE)*mw,H/(exMapH()*EX_TILE)*mh);
   // joystick
   if(EX.joy){
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.5;
@@ -9743,6 +9858,7 @@ function drawExUnit(ctx,u,time){
     AudioSys.stopMusic();if(S.music)AudioSys.startMusic(false);
     showView('home');
   };
+  document.getElementById('exCave').onclick=()=>{exToggleCave()};
   document.getElementById('exHome').onclick=()=>{if(EX){exTeleportHome(true);AudioSys.sfx('click')}};
   document.getElementById('exHeal').onclick=()=>{
     if(!EX)return;
@@ -9860,6 +9976,11 @@ function setupDemo(kind){
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
     const pack=EX.wilds[0].pack;pack.forEach((w,i)=>{w.x=EX.x+150+i*46;w.y=EX.y-30+i*44;w.homeX=w.x;w.homeY=w.y});
   },300);
+  else if(kind.startsWith('region'))setTimeout(async()=>{S.tamer='hoa';await startExplore(kind.slice(6)||'bang');
+    EX.x=EX.caves[0].x;EX.y=EX.caves[0].y+60;updateExButtons()},350);
+  else if(kind==='cave')setTimeout(async()=>{S.tamer='hoa';await startExplore('hoa');
+    EX.x=EX.caves[0].x;EX.y=EX.caves[0].y+60;await exToggleCave();EX.y=18*EX_TILE;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30})},350);
   else if(kind==='explore2')setTimeout(async()=>{S.tamer='loi';await startExplore();
     EX.x=30*EX_TILE;EX.y=30*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
@@ -9898,7 +10019,7 @@ function runAutotest(){
   div.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace';
   document.body.appendChild(div);
 }
-window.G={showView,closeModal,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
+window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
  playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
