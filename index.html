@@ -19739,6 +19739,9 @@ function drawExUnit(ctx,u,time){
     const r=canvas.getBoundingClientRect();
     EX.joy={sx:e.clientX-r.left,sy:e.clientY-r.top,dx:0,dy:0,t0:performance.now()};
     canvas.setPointerCapture(e.pointerId);
+    /* chạm thẳng vào pet đầy nộ = tung tuyệt kỹ ngay lúc chạm xuống */
+    if(EX.energy>=70){const Z=EX.zoom||.5,wx=EX.cam.x+EX.joy.sx/Z,wy=EX.cam.y+EX.joy.sy/Z,act=exActive();
+      if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<170){EX.joy.ultTap=true;exCastUlt();}}
   });
   canvas.addEventListener('pointermove',e=>{
     if(!EX||!EX.joy)return;
@@ -19749,10 +19752,10 @@ function drawExUnit(ctx,u,time){
   const end=e=>{
     if(!EX||!EX.joy)return;
     const joy=EX.joy;EX.joy=null;
-    if(e&&performance.now()-joy.t0<350&&Math.hypot(joy.dx,joy.dy)<14){
+    if(e&&!joy.ultTap&&performance.now()-joy.t0<650&&Math.hypot(joy.dx,joy.dy)<26){
       const Z=EX.zoom||.5,wx=EX.cam.x+joy.sx/Z,wy=EX.cam.y+joy.sy/Z;
       const act=exActive();
-      if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<95){
+      if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<170){
         if(EX.energy>=70&&EX.engagedPack)exCastUlt();
         else if(EX.energy>=70)toast('⚡ Tuyệt kỹ sẵn sàng — gặp pet hoang rồi bấm vào pet để tung!');
         else toast('⚡ Tuyệt kỹ cần 70 năng lượng (đang có '+Math.floor(EX.energy)+') — pet nhấp nháy vàng là bấm được');
@@ -19841,7 +19844,13 @@ function drawExUnit(ctx,u,time){
       save();renderRes();renderExPets();AudioSys.sfx('coin');toast(h.icon+' Đội hồi phục máu!')});
   renderSwipeFabs();
   window.exCastUlt=()=>{
-    if(!EX||EX.energy<70||!EX.engagedPack)return;
+    if(!EX||EX.energy<70)return;
+    if(!EX.engagedPack||!EX.engagedPack.some(w=>!w.dead)){
+      const act0=exActive();let best=null,bd=1e9;
+      (EX.wilds||[]).forEach(w=>{if(w.dead)return;const d=Math.hypot(w.x-act0.x,w.y-act0.y);if(d<bd){bd=d;best=w}});
+      if(best&&bd<760){EX.engagedPack=best.pack?best.pack.filter(w=>!w.dead):[best];EX.engagedPack.forEach(w=>w.engaged=true)}
+      else{toast('⚡ Tuyệt kỹ sẵn sàng — lại gần pet hoang rồi bấm vào pet để tung!');return}
+    }
     const caster=exActive()&&!exActive().dead?exActive():null;
     if(!caster)return;
     const o=owned(caster.id);
