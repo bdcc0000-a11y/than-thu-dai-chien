@@ -9435,10 +9435,12 @@ function grantPet(id,shardsIfDup=0,tierBonus=0){
   const tier=rollTier(tierBonus),pers=rollPersonality();
   if(S.owned[id]){
     const o=S.owned[id];
-    if(tier>(o.tier||0)){o.tier=tier;o.pers=pers;
-      return{isNew:false,shards:0,tierUp:true,tier,pers}}
-    const sh=shardsIfDup||(PET_BY_ID[id]._rar==='SSR'?12:PET_BY_ID[id]._rar==='SR'?8:5);
-    o.shards+=sh;return{isNew:false,shards:sh,tier,pers}}
+    o.dupes=o.dupes||[];
+    if(o.dupes.length>=20){
+      const sh=shardsIfDup||(PET_BY_ID[id]._rar==='SSR'?12:PET_BY_ID[id]._rar==='SR'?8:5);
+      o.shards+=sh;return{isNew:false,shards:sh,tier,pers,storageFull:true}}
+    o.dupes.push({tier,pers,at:Date.now()});
+    return{isNew:false,shards:0,tier,pers,inStorage:true,dupeCount:o.dupes.length}}
   S.owned[id]={lv:1,star:0,stage:0,shards:0,tier,pers};
   if(S.team.length<5&&!S.team.includes(id))S.team.push(id);
   return{isNew:true,shards:0,tier,pers};
@@ -9763,6 +9765,27 @@ function animateSpriteCanvas(canvas,pet,stageIdx,row=0,flip=false){
   detailAnim=requestAnimationFrame(loop);
 }
 let detailStage={};
+function dupeStats(id,tier,pers){
+  const o=owned(id);if(!o)return null;
+  const keep={tier:o.tier,pers:o.pers};o.tier=tier;o.pers=pers;
+  const st=statsFor(id,o.lv,o.stage,o.star);
+  o.tier=keep.tier;o.pers=keep.pers;return st;
+}
+function pickMainDupe(id,idx){
+  const o=owned(id);if(!o||!o.dupes||!o.dupes[idx])return;
+  const d=o.dupes[idx];
+  o.dupes[idx]={tier:o.tier||0,pers:o.pers||'tinhanh',at:Date.now()};
+  o.tier=d.tier;o.pers=d.pers;save();AudioSys.sfx('coin');vibrate(60);
+  toast(`⭐ Đã chọn con tier ${PET_TIERS[d.tier].name} làm pet chính! Con cũ vào kho trùng.`);
+  openPet(id);
+}
+function releaseDupe(id,idx){
+  const o=owned(id);if(!o||!o.dupes||!o.dupes[idx])return;
+  const d=o.dupes.splice(idx,1)[0];
+  const sh=[3,5,9,16][d.tier]||3;o.shards+=sh;save();AudioSys.sfx('coin');
+  toast(`🍃 Thả pet trùng tier ${PET_TIERS[d.tier].name}, nhận +${sh} mảnh nâng sao`);
+  openPet(id);
+}
 function openPet(id,stageOverride=null){
   const p=PET_BY_ID[id],o=owned(id);
   const stage=stageOverride!==null?stageOverride:(detailStage[id]!==undefined?detailStage[id]:(o?o.stage:p.stages.length-1));
@@ -9781,7 +9804,28 @@ function openPet(id,stageOverride=null){
     <div class="stat"><b>${st.def}</b><span>Thủ</span></div><div class="stat"><b>${st.spd}</b><span>Tốc</span></div>
     <div class="stat"><b>${st.crit}%</b><span>Chí mạng</span></div>
   </div>
-  ${o?`<p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🔷${evolveCost}</p>
+  ${o?`<div class="secTitle">📦 Kho pet trùng <small>${(o.dupes||[]).length} con — so sánh rồi chọn con chính</small></div>
+  <div class="skillList">
+    <div class="skillRow" style="border:2px solid #ffd34d">
+      <div class="sic" style="background:transparent;border:none;font-size:22px">⭐</div>
+      <div><b>Con chính • <span style="color:${tierOf(o).color}">Tier ${tierOf(o).name}</span> • ${persOf(o).name}</b>
+      <span>Máu ${fmt(st.hp)} • Công ${st.atk} • Thủ ${st.def} • Tốc ${st.spd} • Chí mạng ${st.crit}%</span></div>
+      <div class="cost">ĐANG DÙNG</div>
+    </div>
+    ${(o.dupes||[]).map((d,i)=>{const ds=dupeStats(id,d.tier,d.pers);
+      const dp=PERSONALITIES.find(x=>x.k===d.pers)||PERSONALITIES[3];
+      const better=(ds.hp+ds.atk*6+ds.def*5)>(st.hp+st.atk*6+st.def*5);
+      return `<div class="skillRow">
+      <div class="sic" style="background:transparent;border:none;font-size:22px">📦</div>
+      <div><b>Con trùng ${i+1} • <span style="color:${PET_TIERS[d.tier].color}">Tier ${PET_TIERS[d.tier].name}</span> • ${dp.name} ${better?'• <span style="color:#52e6a8">mạnh hơn con chính!</span>':''}</b>
+      <span>Máu ${fmt(ds.hp)} • Công ${ds.atk} • Thủ ${ds.def} • Tốc ${ds.spd} • Chí mạng ${ds.crit}%</span></div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <button class="btn small" style="padding:7px 10px" onclick="G.pickMainDupe(${id},${i})">⭐ Chọn chính</button>
+        <button class="btn ghost small" style="padding:7px 10px" onclick="G.releaseDupe(${id},${i})">🍃 Thả +${[3,5,9,16][d.tier]} mảnh</button>
+      </div></div>`}).join('')}
+    ${!(o.dupes||[]).length?'<p class="smallMuted" style="margin:0">Chưa có pet trùng. Bắt/ấp ra con giống loài này sẽ tự vào kho này để anh so sánh tier + tính cách, chọn con chính xịn nhất. Cấp/sao/dạng giữ nguyên khi đổi con chính.</p>':''}
+  </div>
+  <p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🔷${evolveCost}</p>
   <div class="actionRow">
     <button class="btn blue small" onclick="G.levelUp(${id},1)">🍖 Lên cấp<br><small>${levelCost(o.lv).food} thức ăn</small></button>
     <button class="btn blue small" onclick="G.levelUp(${id},10)">⏫ +10 cấp</button>
@@ -10335,7 +10379,7 @@ function hatch(n){
   save();AudioSys.sfx('hatch');vibrate([40,30,80]);renderRes();
   openModal(`<h2 class="center">✨ Trứng nở rồi!</h2>
   <div class="hatchGrid" style="${n===1?'grid-template-columns:1fr;max-width:170px;margin-left:auto;margin-right:auto':''}">
-  ${results.map((r,i)=>{const p=PET_BY_ID[r.id];return`<button class="hatchCard" style="animation-delay:${i*.13}s" onclick="G.openPet(${r.id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${r.isNew?'🆕 PET MỚI!':`+${r.shards} mảnh`}</span></button>`}).join('')}
+  ${results.map((r,i)=>{const p=PET_BY_ID[r.id];return`<button class="hatchCard" style="animation-delay:${i*.13}s" onclick="G.openPet(${r.id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${r.isNew?'🆕 PET MỚI!':r.inStorage?`📦 Vào kho trùng • Tier ${PET_TIERS[r.tier].name}`:`+${r.shards} mảnh`}</span></button>`}).join('')}
   </div>
   <p class="smallMuted center mt">Chạm vào pet để xem chi tiết. Pet mới tự vào đội nếu còn ô trống.</p>
   <div class="actionRow"><button class="btn ghost" onclick="G.closeModal();G.renderHatch()">Đóng</button>
@@ -12597,9 +12641,9 @@ function throwGourd(gid){
     if(!EX)return;target.capturing=false;
     if(Math.random()<chance){
       const gr=grantPet(target.id,0,g.id*.012);S.stats.captures++;save();renderRes();
-      exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
+      exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':gr.inStorage?'📦 VÀO KHO PET TRÙNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
       EX.vfx.spawnSparks(target.x,target.y,[g.color,'#ffd34d','#fff'],40,240);
-      toast(gr.isNew?`🎉 Bắt được ${target.pet.name} tier ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.tierUp?`⬆️ ${target.pet.name} nâng tier lên ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}, chỉ số xịn hơn!`:`🍐 Nhận +${gr.shards} mảnh ${target.pet.name}`);
+      toast(gr.isNew?`🎉 Bắt được ${target.pet.name} tier ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.inStorage?`📦 ${target.pet.name} tier ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name} đã vào kho pet trùng (${gr.dupeCount} con) — mở chi tiết pet để so sánh, chọn con chính!`:`🍐 Kho trùng đầy, nhận +${gr.shards} mảnh ${target.pet.name}`);
       target.hp=0;target.dead=true;target.deathT=0;
       if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
       setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
@@ -12677,6 +12721,9 @@ function setupDemo(kind){
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
     const pack=EX.wilds[0].pack;pack.forEach((w,i)=>{w.x=EX.x+150+i*46;w.y=EX.y-30+i*44;w.homeX=w.x;w.homeY=w.y});
   },300);
+  else if(kind==='dupe'){S.owned[68]={lv:22,star:0,stage:3,shards:0,tier:0,pers:'tinhanh',
+    dupes:[{tier:3,pers:'dungmanh'},{tier:2,pers:'kiendinh'},{tier:1,pers:'mayman'}]};
+    save();setTimeout(()=>openPet(68),300)}
   else if(kind==='gourd')setTimeout(async()=>{S.tamer='hoa';await startExplore('cay');
     EX.pets.forEach(p=>{p.x=EX.x-70;p.y=EX.y+30});
     const w=EX.wilds[0];w.x=EX.x+130;w.y=EX.y-20;w.homeX=w.x;w.homeY=w.y;w.hp=w.maxHp*.3;
@@ -12729,7 +12776,7 @@ function runAutotest(){
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
