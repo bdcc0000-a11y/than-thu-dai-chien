@@ -885,7 +885,7 @@ const PIXEL_PAL={
 function pxHash(x,y){let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
 function pxRect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
-  const T=window.EX_TILE||72,MW=cave?30:100,MH=cave?30:100,pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
+  const T=window.EX_TILE||72,MW=cave?30:(world.w||200),MH=cave?30:(world.h||200),pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
   const x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(MW-1,Math.floor((camX+W)/T));
   const y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(MH-1,Math.floor((camY+H)/T));
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
@@ -899,9 +899,9 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
       continue;
     }
     // nền cỏ pixel 2 tông + chấm hoa/cỏ
-    pxRect(ctx,x,y,T,T,pal.ground[h<.42?0:h<.8?1:2]);
-    if(h<.65){pxRect(ctx,x+8+h*80,y+12+h*60,16,7,pal.ground[2]);
-      pxRect(ctx,x+34-h*30,y+40+h*24,12,6,'rgba(255,255,255,.20)')}
+    pxRect(ctx,x,y,T,T,pal.ground[0]);
+    for(let i=0;i<5;i++){const hx=x+((h*997+i*37)%56),hy=y+((h*613+i*23)%56);
+      pxRect(ctx,hx,hy,7,4,i%2?pal.ground[1]:pal.ground[2])}
     if(v===1){ // cỏ cao gặp pet
       pxRect(ctx,x,y,T,T,pal.grass);
       for(let i=0;i<7;i++){const gx=x+4+pxHash(tx*7+i,ty)*40,gy=y+10+pxHash(tx,ty*7+i)*30;
@@ -8466,7 +8466,7 @@ function renderHome(){
   <div class="hero">
     <div class="heroText"><div class="kicker">86 PET • 304 DẠNG • 476 SKILL</div>
     <h1>Thần Thú<br>Đại Chiến</h1>
-    <p>Dẫn pet khám phá thế giới mở 100×100, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ 86 thần thú!</p></div>
+    <p>Dẫn pet khám phá thế giới mở 200×200, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ 98 thần thú!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
     <div class="heroBtns"><button class="btn" onclick="G.openRegionMap()">🗺️ Bản đồ vùng lớn</button>
     <button class="btn pink" onclick="G.showView('dex')">📖 Đồ giám 98 pet</button></div>
@@ -8483,7 +8483,7 @@ function renderHome(){
     <button class="card chest" onclick="G.claimDaily()"><div class="ic">${dailyReady?'🌞':'✅'}</div><div><b>Quà mỗi ngày</b><span>${dailyReady?'Nhận 💎60 + 🔮3 + 🍖40 ngay!':'Đã nhận hôm nay, mai quay lại nhé'}</span></div></button>
   </div>
   <div class="secTitle">Thế giới mở <small>chơi là ghiền</small></div>
-  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.openRegionMap()"><span class="tag">5 VÙNG • 100×100 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} 5 vùng Băng/Điện/Nước/Hỏa/Cây, mỗi vùng bản đồ 100×100 có 8 hang động 30×30 chứa rương + Boss hang, pet hoang theo hệ từng vùng!</span></button>
+  <button class="card mode" style="--c:#52e6a8;margin-bottom:9px;background:linear-gradient(135deg,#14532d,#123a6e)" onclick="G.openRegionMap()"><span class="tag">5 VÙNG • 200×200 • HẠ ${S.worldKills||0}</span><div class="ic">🧭</div><b>Khám Phá Thế Giới Mở</b><span>${S.tamer?esc(tamerOf().name)+' dẫn 1 pet ra trận (bảng đem theo 5 pet để đổi)':'Chọn nhân vật huấn luyện'} 5 vùng Băng/Điện/Nước/Hỏa/Cây, mỗi vùng bản đồ 200×200 có 10 hang động 30×30 chứa rương + Boss hang, pet hoang theo hệ từng vùng!</span></button>
   <div class="secTitle">Tiến trình sưu tầm <small>${Object.keys(S.owned).length}/98 pet</small></div>
   <div class="card"><div class="progress"><i style="width:${Object.keys(S.owned).length/86*100}%"></i></div>
   <p class="smallMuted" style="margin:9px 0 0">Đã mở <b>${PETS.reduce((a,p)=>a+(owned(p.id)?owned(p.id).stage+1:0),0)}/304</b> dạng tiến hóa • Thắng <b>${S.stats.wins}</b> trận • Bắt thành công <b>${S.stats.captures}</b> pet • Phản ứng nguyên tố <b>${S.stats.reactions}</b> lần</p></div>`;
@@ -10525,7 +10525,7 @@ function showTamerSelect(first=false){
   if(!tamerPick)tamerPick=S.tamer||'hoa';
   const st=tamerStage();
   openModal(`<h2 class="center">🧑‍🎤 Chọn nhân vật huấn luyện</h2>
-  <p class="sub center">Nhân vật sẽ dẫn <b>1 pet ra trận</b> (bảng đem theo 5 pet để đổi) khám phá Thế Giới Mở 100×100. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
+  <p class="sub center">Nhân vật sẽ dẫn <b>1 pet ra trận</b> (bảng đem theo 5 pet để đổi) khám phá Thế Giới Mở 200×200. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
   <div class="tamerGrid">${TAMERS.map(t=>`
     <button class="tamerCard ${tamerPick===t.id?'sel':''}" style="--tc:${t.color}" onclick="G.pickTamer('${t.id}',${first})">
       <div class="tamerSpr" style="background-image:url('${assetUrl(tamerSprite(t,st))}')"></div>
@@ -10554,7 +10554,7 @@ function applyTamerPassive(mods){
 }
 
 
-/* Bản đồ vùng lớn: 5 vùng nhỏ, mỗi vùng 100×100, nhiều hang động 30×30 */
+/* Bản đồ vùng lớn: 5 vùng nhỏ, mỗi vùng 200×200, nhiều hang động 30×30 */
 const REGIONS=[
  {id:'bang',name:'❄️ Vùng Băng',elem:'Băng',lvAdd:2,tint:'rgba(125,211,252,.20)',mini:'#bae6fd',desc:'Băng Phong Lĩnh tuyết phủ, pet hệ Băng, hang Băng Tinh sâu lạnh.',props:['snow_pine','pine','mountain','rocks']},
  {id:'dien',name:'⚡ Vùng Điện',elem:'Lôi',lvAdd:3,tint:'rgba(250,204,21,.13)',mini:'#fde68a',desc:'Tử Lôi Sơn sấm chớp, pet hệ Lôi, hang Lôi Thạch tích điện.',props:['pine','dead_tree','mountain','rocks']},
@@ -10568,24 +10568,24 @@ function exMapH(){return EX&&EX.cave?30:EX_H}
 function openRegionMap(){
   if(!S.tamer){showTamerSelect(false);return}
   openModal(`<h3>🗺️ Bản Đồ Vùng Lớn</h3>
-  <p class="sub">5 vùng nhỏ — mỗi vùng là bản đồ rộng <b>100×100</b>, trong đó có <b>8 hang động 30×30</b> chứa rương kho báu và Boss hang. Chạm vào vùng để vào khám phá!</p>
+  <p class="sub">5 vùng nhỏ — mỗi vùng là bản đồ rộng <b>200×200</b>, trong đó có <b>10 hang động 30×30</b> chứa rương kho báu và Boss hang. Chạm vào vùng để vào khám phá!</p>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
   ${REGIONS.map(r=>`<button class="card mode" style="margin:0;text-align:left" onclick="G.startExplore('${r.id}')">
-    <span class="tag">100×100 • 8 HANG 30×30</span><div class="ic">${r.name.split(' ')[0]}</div>
+    <span class="tag">200×200 • 10 HANG 30×30</span><div class="ic">${r.name.split(' ')[0]}</div>
     <b>${r.name}</b><span>${r.desc}</span></button>`).join('')}
   </div>
   <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
 }
 
-/* ---------- Khám Phá Thế Giới Mở 100×100 (vật liệu map Lang Chiến) ---------- */
-const EX_TILE=72,EX_W=100,EX_H=100;window.EX_TILE=EX_TILE;
+/* ---------- Khám Phá Thế Giới Mở 200×200 (vật liệu map Lang Chiến) ---------- */
+const EX_TILE=64,EX_W=200,EX_H=200;window.EX_TILE=EX_TILE;
 let EX=null,exRenderer=null,exRendererReady=null;
 function exZoneAt(tx,ty){
   if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd+3};
-  if(EX&&EX.region&&Math.hypot(tx-50,ty-50)>=9)
+  if(EX&&EX.region&&Math.hypot(tx-100,ty-100)>=12)
     return{name:EX.region.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd};
-  const dx=tx-50,dy=ty-50,d=Math.hypot(dx,dy);
-  if(d<9)return{name:'🏰 Kinh Thành Thần Thú',elem:'Quang',lvAdd:-4};
+  const dx=tx-100,dy=ty-100,d=Math.hypot(dx,dy);
+  if(d<12)return{name:'🏰 Kinh Thành Thần Thú',elem:'Quang',lvAdd:-4};
   if(tx>=66&&ty<50)return{name:'⚡ Tử Lôi Sơn',elem:'Lôi',lvAdd:3};
   if(tx<34&&ty<50)return{name:'🌿 Sâm Lâm Mộc Linh',elem:'Mộc',lvAdd:0};
   if(tx<40&&ty>=50)return{name:'💧 Thương Hải Hồ',elem:'Thủy',lvAdd:1};
@@ -10594,104 +10594,115 @@ function exZoneAt(tx,ty){
   return{name:'🌾 Đồng Bằng Trung Châu',elem:'Phong',lvAdd:0};
 }
 function buildWorldMap(region){
+  /* Thế giới tự nhiên 200x200: độ cao + độ ẩm quyết định địa hình.
+     Thấp = nước, ven nước = cỏ cao/rừng ẩm, cao = đồi đá, phẳng khô = đồng cỏ.
+     Vật thể chỉ xuất hiện đúng nơi nó thuộc về, mật độ thưa như ngoài tự nhiên. */
   region=region||REGIONS[4];
-  const rng=mulberry(100100+REGIONS.indexOf(region)*7777);
+  const rng=mulberry(200200+REGIONS.indexOf(region)*7777);
   const terrain=new Uint8Array(EX_W*EX_H);
   const props=[],blockers=[];
   const set=(x,y,v)=>{if(x>=0&&y>=0&&x<EX_W&&y<EX_H)terrain[y*EX_W+x]=v};
   const get=(x,y)=>(x<0||y<0||x>=EX_W||y>=EX_H)?0:terrain[y*EX_W+x];
   const prop=(type,tx,ty,scale=1,block=0)=>{props.push({type,tx,ty,scale,flipX:rng()<.5});
     if(block)blockers.push({x:(tx+.5)*EX_TILE,y:(ty+.88)*EX_TILE,r:block})};
-  // nhiễu tự nhiên: lưới thô nội suy mượt -> mảng rừng/cỏ/đồi cong mềm, không ô vuông
   const noise=(cell)=>{const g=[];const n=Math.ceil(EX_W/cell)+2;
     for(let i=0;i<n*n;i++)g.push(rng());
     return(x,y)=>{const fx=x/cell,fy=y/cell,x0=Math.floor(fx),y0=Math.floor(fy);
       const sx=fx-x0,sy=fy-y0,sm=t=>t*t*(3-2*t);
       const a=g[y0*n+x0],b=g[y0*n+x0+1],c=g[(y0+1)*n+x0],d=g[(y0+1)*n+x0+1];
       return a+(b-a)*sm(sx)+(c-a)*sm(sy)+(a-b-c+d)*sm(sx)*sm(sy)}};
-  const nForest=noise(14),nGrass=noise(9),nHill=noise(17),nDetail=noise(5);
+  const elev=noise(34),elev2=noise(13),moist=noise(26),moist2=noise(9);
+  const E=(x,y)=>elev(x,y)*.72+elev2(x,y)*.28;
+  const M=(x,y)=>moist(x,y)*.7+moist2(x,y)*.3;
+  const waterLv=region.id==='nuoc'?.40:region.id==='hoa'?.26:.33;
   for(let y=0;y<EX_H;y++)for(let x=0;x<EX_W;x++){
-    const edge=Math.min(x,y,EX_W-1-x,EX_H-1-y);
-    if(edge<2){set(x,y,4);continue} // vành núi bao quanh thế giới
-    if(nHill(x,y)>.72&&edge<14)set(x,y,4);
-    else if(nGrass(x,y)>.58)set(x,y,1); // cỏ cao từng mảng
+    const e=E(x,y),m=M(x,y),edge=Math.min(x,y,EX_W-1-x,EX_H-1-y);
+    const centerD=Math.hypot(x-100,y-100);
+    if(edge<3){set(x,y,4);continue}                 // dãy núi biên giới
+    if(centerD<13){set(x,y,5);continue}             // thị trấn trung tâm
+    if(e<waterLv)set(x,y,3);                        // hồ/vùng trũng ngập nước
+    else if(e>.78)set(x,y,4);                       // đồi núi đá
+    else if(m>.60&&e<.62)set(x,y,1);                // cỏ cao nơi ẩm
   }
-  // sông uốn lượn chéo + hồ tròn mềm
-  let rx=78,ry=0;
-  while(ry<EX_H){for(let dx=-1;dx<=1;dx++)set(Math.round(rx)+dx,ry,3);
-    rx+=Math.sin(ry/11)*.55+(rng()-.5)*.8;rx=Math.max(62,Math.min(90,rx));ry++}
-  const lake=(cx,cy,r)=>{for(let y=cy-r;y<cy+r;y++)for(let x=cx-r;x<cx+r;x++){
-    const d=Math.hypot(x-cx,(y-cy)*1.25);if(d<r*(0.82+nDetail(x,y)*.35))set(x,y,3)}};
-  lake(18,76,11);lake(24,20,7);lake(84,84,6);
-  // đường mòn uốn cong từ thị trấn tỏa ra làng/hang (random walk có hướng)
-  const trail=(x0,y0,x1,y1,w=1)=>{let x=x0,y=y0,guard=0;
-    while((Math.abs(x-x1)+Math.abs(y-y1))>1&&guard++<420){
-      for(let a=0;a<w;a++)for(let b=0;b<w;b++)if(get(x+a,y+b)!==3)set(x+a,y+b,2);
+  // sông chảy từ núi cao xuống hồ: đi theo hướng thấp dần
+  for(let sIdx=0;sIdx<3;sIdx++){
+    let x=30+Math.floor(rng()*140),y=8+Math.floor(rng()*30),guard=0;
+    while(y<EX_H-6&&guard++<500){
+      set(x,y,3);set(x+1,y,3);
+      let best=null,bestE=9;
+      [[0,1],[-1,1],[1,1],[-1,0],[1,0]].forEach(([dx,dy])=>{
+        const e=E(x+dx,y+dy)+rng()*.04;if(e<bestE){bestE=e;best=[x+dx,y+dy]}});
+      [x,y]=best;
+      if(get(x,y)===3&&guard>60&&rng()<.02)break;
+    }
+  }
+  // đường mòn duy nhất nối thị trấn với các làng, uốn theo địa hình phẳng
+  const trail=(x0,y0,x1,y1)=>{let x=x0,y=y0,guard=0;
+    while((Math.abs(x-x1)+Math.abs(y-y1))>1&&guard++<700){
+      if(get(x,y)!==3&&get(x,y)!==5)set(x,y,2);
       const dx=Math.sign(x1-x),dy=Math.sign(y1-y);
-      if(rng()<.62){if(Math.abs(x1-x)>Math.abs(y1-y))x+=dx;else y+=dy}
-      else if(rng()<.5)x+=dx||(rng()<.5?1:-1);else y+=dy||(rng()<.5?1:-1);
-      x=Math.max(2,Math.min(97,x));y=Math.max(2,Math.min(97,y));}
-    for(let a=0;a<w;a++)for(let b=0;b<w;b++)set(x1+a,y1+b,2)};
-  // thị trấn trung tâm: sân tròn mềm, nhà mái màu quanh quảng trường
-  for(let y=41;y<60;y++)for(let x=41;x<60;x++){
-    if(Math.hypot(x-50,(y-50)*1.15)<8.6)set(x,y,5)}
-  prop('palace_hall',50,44,2.2,64);
-  prop('inn_tavern',44,47,1.5,40);prop('blacksmith',56,47,1.5,40);
-  prop('cottage',44,53,1.45,38);prop('cottage',56,53,1.45,38);
-  prop('market_stall',47,51,1.3);prop('market_stall',53,51,1.3);
-  prop('stone_well',50,52,1.2);prop('shrine_altar',50,48,1.3);
-  prop('peach_tree',43,50,1.5);prop('peach_tree',57,50,1.5);
-  prop('torch_post',47,55,1.1);prop('torch_post',53,55,1.1);
-  prop('banner_camp',46,45,1.2);prop('banner_camp',54,45,1.2);
-  // 4 làng nhỏ tự nhiên
-  const villages=[[17,17],[83,15],[16,57],[85,70]];
+      if(rng()<.7){if(Math.abs(x1-x)>Math.abs(y1-y))x+=dx;else y+=dy}
+      else if(rng()<.5)x+=dx||1;else y+=dy||1;
+      x=Math.max(3,Math.min(196,x));y=Math.max(3,Math.min(196,y));}};
+  // thị trấn: ít nhà quanh quảng trường, cây bóng mát
+  prop('palace_hall',100,93,2.3,66);
+  prop('inn_tavern',93,97,1.55,42);prop('blacksmith',107,97,1.55,42);
+  prop('cottage',93,104,1.5,40);prop('cottage',107,104,1.5,40);
+  prop('market_stall',97,101,1.3);prop('market_stall',103,101,1.3);
+  prop('stone_well',100,103,1.2);
+  const townTree=region.id==='bang'?'snow_pine':region.id==='hoa'?'dead_tree':'peach_tree';
+  prop(townTree,91,100,1.5);prop(townTree,109,100,1.5);
+  // 4 làng nhỏ ven nước/đồng cỏ
+  const villages=[[34,34],[166,30],[32,150],[168,158]];
   villages.forEach(([vx,vy])=>{
-    for(let y=vy-3;y<vy+4;y++)for(let x=vx-3;x<vx+4;x++)
-      if(Math.hypot(x-vx,y-vy)<3.4&&get(x,y)!==3)set(x,y,5);
-    prop('cottage',vx-2,vy-1,1.4,38);prop('cottage',vx+2,vy-1,1.4,38);
-    prop('inn_tavern',vx,vy-3,1.35,38);prop('stone_well',vx,vy+1,1.1);
-    prop('peach_tree',vx+3,vy+2,1.4);prop('torch_post',vx-3,vy+2,1.1);
-    trail(50,52,vx,vy+3,2);
+    for(let y=vy-4;y<vy+5;y++)for(let x=vx-4;x<vx+5;x++)
+      if(Math.hypot(x-vx,y-vy)<4.2&&get(x,y)!==3)set(x,y,5);
+    prop('cottage',vx-3,vy-1,1.45,40);prop('cottage',vx+3,vy-1,1.45,40);
+    prop('inn_tavern',vx,vy-4,1.4,40);prop('stone_well',vx,vy+2,1.1);
+    prop(townTree,vx+4,vy+3,1.4);
+    trail(100,106,vx,vy+4);
   });
-  // cầu gỗ nơi đường mòn cắt sông
-  for(let y=4;y<96;y++)for(let x=58;x<94;x++)
-    if(get(x,y)===3&&(get(x-1,y)===2||get(x+1,y)===2)&&rng()<.5)prop('bridge',x,y,1.6);
-  prop('small_boat',Math.round(78+Math.sin(38/11)*4),38,1.3);
-  // rừng cây dày theo mảng nhiễu, thưa dần ra bãi cỏ; đá/đồi theo vùng
-  const treeList=region.props.filter(t=>/pine|bamboo|peach|willow|maple|palm/.test(t));
-  const rockList=region.props.filter(t=>/mountain|rocks|desert|dead/.test(t));
-  for(let y=2;y<98;y++)for(let x=2;x<98;x++){
+  // cầu gỗ chỉ nơi đường mòn chạm nước
+  for(let y=4;y<196;y++)for(let x=4;x<196;x++)
+    if(get(x,y)===3&&(get(x-1,y)===2||get(x+1,y)===2)&&rng()<.35)prop('bridge',x,y,1.6);
+  // cây/đá đúng sinh cảnh, thưa
+  const treeByRegion={bang:'snow_pine',dien:'pine',nuoc:'willow_tree',hoa:'dead_tree',cay:'pine'};
+  const tree2ByRegion={bang:'pine',dien:'dead_tree',nuoc:'bamboo_grove',hoa:null,cay:'bamboo_grove'};
+  for(let y=3;y<197;y++)for(let x=3;x<197;x++){
     const v=get(x,y);if(v===3||v===2||v===5)continue;
-    if(Math.hypot(x-50,y-50)<10)continue;
-    const f=nForest(x,y);
-    if(f>.55&&rng()<(f-.5)*1.5&&treeList.length)
-      prop(treeList[Math.floor(rng()*treeList.length)],x,y,1.25+rng()*.7,rng()<.35?20:0);
-    else if(v===4&&rng()<.4&&rockList.length)
-      prop(rockList[Math.floor(rng()*rockList.length)],x,y,1.3+rng()*.8,30);
-    else if(rng()<.012&&rockList.length)
-      prop(rockList[Math.floor(rng()*rockList.length)],x,y,1.1+rng()*.5,22);
+    if(Math.hypot(x-100,y-100)<14)continue;
+    const e=E(x,y),m=M(x,y);
+    if(v===4){ // đồi đá: chỉ đá/núi
+      if(rng()<.16)prop(rng()<.3?'mountain':'rocks',x,y,1.35+rng()*.8,32);
+    }else if(m>.62&&e<.66){ // rừng ẩm ven nước
+      if(rng()<.30)prop(tree2ByRegion[region.id]&&rng()<.35?tree2ByRegion[region.id]:treeByRegion[region.id],
+        x,y,1.3+rng()*.65,rng()<.3?20:0);
+    }else if(m>.48){ // bìa rừng thưa
+      if(rng()<.07)prop(treeByRegion[region.id],x,y,1.25+rng()*.6,0);
+    }else if(rng()<.006){ // đồng cỏ: đá lẻ hiếm
+      prop('rocks',x,y,1.05+rng()*.4,20);
+    }
   }
-  // vành núi biên giới
-  for(let i=0;i<EX_W;i+=2){prop('mountain',i,0,1.9,40);prop('mountain',i,99,1.9,40);
-    prop('mountain',0,i,1.9,40);prop('mountain',99,i,1.9,40)}
-  // rương kho báu giấu trong cỏ/rừng
+  // vành núi biên giới thưa
+  for(let i=0;i<EX_W;i+=3){prop('mountain',i,0,2,42);prop('mountain',i,199,2,42);
+    prop('mountain',0,i,2,42);prop('mountain',199,i,2,42)}
+  // rương giấu nơi cỏ cao/ven rừng
   const chests=[];
-  for(let i=0;i<18;i++){let x,y,tries=0;
-    do{x=3+Math.floor(rng()*94);y=3+Math.floor(rng()*94);tries++}
-    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<10)&&tries<40);
+  for(let i=0;i<36;i++){let x,y,tries=0;
+    do{x=4+Math.floor(rng()*192);y=4+Math.floor(rng()*192);tries++}
+    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-100,y-100)<16)&&tries<50);
     chests.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,taken:false});
     props.push({type:'treasure_chest',tx:x,ty:y,scale:1.2})}
-  // 8 hang động 30x30, đường mòn dẫn tới cửa hang
+  // 10 hang động khoét vào đồi đá
   const caves=[];
-  for(let i=0;i<8;i++){let x,y,tries=0;
-    do{x=7+Math.floor(rng()*86);y=7+Math.floor(rng()*86);tries++}
-    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<15||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<17))&&tries<90);
+  for(let i=0;i<10;i++){let x,y,tries=0;
+    do{x=10+Math.floor(rng()*180);y=10+Math.floor(rng()*180);tries++}
+    while((get(x,y)!==4||Math.hypot(x-100,y-100)<26||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<30))&&tries<300);
+    if(get(x,y)!==4)continue;
     caves.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,
-      name:'Hang '+region.name.replace(/^\S+\sVùng\s/,'')+' '+(i+1)});
-    trail(50,52,x,y+2,1);
-    prop('mountain',x,y-1,2.1,0);prop('rocks',x-1,y,1.5);prop('rocks',x+1,y,1.5);
-    prop('torch_post',x-1,y+1,1.1);prop('torch_post',x+1,y+1,1.1);}
-  return{terrain,props,blockers,chests,caves,region};
+      name:'Hang '+region.name.replace(/^\S+\sVùng\s/,'')+' '+(caves.length+1)});
+    prop('mountain',x,y-1,2.2,0);prop('rocks',x-1,y,1.5);prop('rocks',x+1,y,1.5);}
+  return{terrain,props,blockers,chests,caves,region,w:EX_W,h:EX_H};
 }
 const exRendererCache={};
 async function ensureExRenderer(regionId){
@@ -10737,10 +10748,10 @@ function exSpawnWild(nearBoss=false){
   const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/Math.max(1,S.team.length)));
   let tx,ty,tries=0;const MW=exMapW(),MH=exMapH();
   do{tx=3+Math.floor(Math.random()*(MW-6));ty=3+Math.floor(Math.random()*(MH-6));tries++}
-  while((EX_WORLD_DATA.terrain[ty*MW+tx]===3||(!EX.cave&&Math.hypot(tx-50,ty-50)<11))&&tries<60);
+  while((EX_WORLD_DATA.terrain[ty*MW+tx]===3||(!EX.cave&&Math.hypot(tx-100,ty-100)<14))&&tries<60);
   const zone=exZoneAt(tx,ty);
-  const dist=EX.cave?34:Math.hypot(tx-50,ty-50);
-  const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/14)-2+irand(-1,2),1,60);
+  const dist=EX.cave?34:Math.hypot(tx-100,ty-100);
+  const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/26)-2+irand(-1,2),1,60);
   const pool=PETS.filter(p=>p._elem===zone.elem);
   const pet=pool.length&&Math.random()<.75?pick(pool):pick(PETS);
   const stage=lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0;
@@ -10760,10 +10771,10 @@ async function startExplore(regionId){
   regionId=regionId||S.region||'cay';S.region=regionId;save();
   const region=regionOf(regionId);
   closeModal();
-  toast('🌍 Đang tải '+region.name+' 100×100…');
+  toast('🌍 Đang tải '+region.name+' 200×200…');
   await ensureExRenderer(regionId);
   const t=tamerOf(),stage=tamerStage();
-  const start={x:50.5*EX_TILE,y:53*EX_TILE};
+  const start={x:100.5*EX_TILE,y:106*EX_TILE};
   const pets=S.team.slice(0,5).map((id,i)=>{const o=owned(id);
     return exMakeUnit('player',id,o.lv,o.stage,o.star,start.x-54*(i+1),start.y+34*(i-1))});
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
@@ -10783,7 +10794,7 @@ async function startExplore(regionId){
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(true);
-  toast(region.name+' 100×100 • 8 hang động 30×30 (chấm tím trên minimap) • lại gần cửa hang bấm Vào hang');
+  toast(region.name+' 200×200 • 10 hang động 30×30 (chấm tím trên minimap) • lại gần cửa hang bấm Vào hang');
   EX.raf=requestAnimationFrame(exLoop);
 }
 function layoutExplore(){
@@ -10904,7 +10915,7 @@ async function exToggleCave(){
 async function exTeleportHome(heal=false){
   if(EX.cave){EX.cave=null;await ensureExRenderer(EX.region.id);
     EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[]}
-  EX.x=50.5*EX_TILE;EX.y=53*EX_TILE;EX.engagedPack=null;
+  EX.x=100.5*EX_TILE;EX.y=106*EX_TILE;EX.engagedPack=null;
   EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
   if(heal&&EX.pets[EX.activeIdx]&&EX.pets[EX.activeIdx].dead)EX.activeIdx=0;
@@ -11111,7 +11122,7 @@ function exLoop(now){
     EX.healT+=dt;
     if(EX.healT>=5){EX.healT=0;
       if(S.tamer==='thuy')EX.pets.forEach(p=>{if(!p.dead&&p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.012*(1));}});
-      const nearCity=Math.hypot(EX.x-50.5*EX_TILE,EX.y-53*EX_TILE)<330;
+      const nearCity=Math.hypot(EX.x-100.5*EX_TILE,EX.y-106*EX_TILE)<430;
       if(nearCity)EX.pets.forEach(p=>{if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.08)});
       renderExPets();
     }
@@ -11237,7 +11248,7 @@ function drawExplore(time){
     ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
   ctx.restore();
   ctx.fillStyle=EX.cave?'rgba(10,6,24,.34)':EX.region.tint;ctx.fillRect(0,0,W,H);
-  // minimap 100x100
+  // minimap 200x200
   const mw=92,mh=92,mx=W-mw-8,my=8;
   ctx.fillStyle='rgba(5,10,30,.74)';ctx.beginPath();ctx.roundRect(mx-3,my-3,mw+6,mh+6,8);ctx.fill();
   ctx.fillStyle=EX.cave?'#2a2138':EX.region.mini;ctx.fillRect(mx,my,mw,mh);
