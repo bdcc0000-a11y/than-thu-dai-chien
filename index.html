@@ -192,6 +192,8 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 .exHpBar{height:6px;width:100%;background:#000a;border-radius:99px;overflow:hidden;margin-top:3px}
 .exHpBar i{display:block;height:100%;background:#52e6a8;border-radius:99px}
 .exPetChip.dead{opacity:.45;filter:grayscale(.8)}
+
+#previewCanvas{width:100%;display:block}
 </style>
 </head>
 <body>
@@ -1370,7 +1372,7 @@ function toggleTeam(id){
 }
 
 /* Skill preview: cast thật bằng VFX engine của gói */
-let previewVfx=null;
+let previewVfx=null,previewFx=[];
 function previewSkill(petId,skillIdx){
   const p=PET_BY_ID[petId],sk=p.skills[skillIdx];
   const stage=detailStage[petId]!==undefined?detailStage[petId]:p.stages.length-1;
@@ -1386,7 +1388,7 @@ function previewSkill(petId,skillIdx){
 }
 function startPreviewLoop(petId,stage){
   stopDetailAnim();
-  const canvas=$('#previewCanvas');if(!canvas)return;canvas.width=canvas.clientWidth||440;canvas.height=240;
+  const canvas=$('#previewCanvas');if(!canvas)return;canvas.width=440;canvas.height=240;
   const ctx=canvas.getContext('2d');const p=PET_BY_ID[petId];
   const im=loadImg(p.stages[stage].file);
   previewVfx=new window.GBAPetVFXEngine({muted:!S.sound});
@@ -1395,19 +1397,20 @@ function startPreviewLoop(petId,stage){
   const loop=t=>{if(!document.body.contains(canvas)){detailAnim=null;return}detailAnim=requestAnimationFrame(loop);
     const dt=Math.min(.05,(t-(loop._p||t))/1000);loop._p=t;
     if(t-last>110){last=t;frame=(frame+1)%8}
-    previewVfx.update(dt);
+    if(!window.__fxFreeze)previewVfx.update(dt);
     const W=canvas.width,H=canvas.height;
     ctx.save();if(previewVfx.shake>0)ctx.translate(rand(-1,1)*previewVfx.shake,rand(-1,1)*previewVfx.shake);
     const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16225c');g.addColorStop(1,'#0a2b4d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<36;i++){ctx.fillRect((i*67)%W,(i*41)%110,2,2)}
     ctx.fillStyle='#0d3b2e';ctx.beginPath();ctx.ellipse(W/2,H-24,W*.62,42,0,0,7);ctx.fill();
     // dummy crystal
-    ctx.save();ctx.translate(W-72,158);ctx.fillStyle='#f43f5e';ctx.strokeStyle='#fda4af';ctx.lineWidth=2;
+    ctx.save();ctx.translate(W-118,158);ctx.fillStyle='#f43f5e';ctx.strokeStyle='#fda4af';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(24,0);ctx.lineTo(0,42);ctx.lineTo(-24,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     previewVfx.drawAmbientAura(ctx,105,178,stage,p.auraColors,t/1000);
+    if(!window.__fxFreeze)updateSkillFx(previewFx,1/60);
     if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;const row=t<attackUntil?2:0;
       ctx.drawImage(im,frame*64,row*64,64,64,28,58,154,154)}
-    previewVfx.render(ctx,W,H);
+    previewVfx.render(ctx,W,H);drawSkillFx(ctx,previewFx);
     ctx.restore();
   };
   detailAnim=requestAnimationFrame(loop);
@@ -1417,8 +1420,97 @@ function castPreview(petId,skillIdx){
   if(!previewVfx)return;
   previewVfx.muted=!S.sound;
   if(window.__previewAttack)window.__previewAttack();
-  const cv=$('#previewCanvas');previewVfx.triggerSkill(sk,{x:105,y:150},{x:(cv?cv.width:440)-72,y:150},()=>{});
+  const cv=$('#previewCanvas');const tx=(cv?cv.width:440)-118;
+  previewVfx.triggerSkill(boostSkillVfx(p,sk),{x:105,y:150},{x:tx,y:150},()=>{});
+  spawnSkillFx(previewFx,{x:105,y:150},{x:tx,y:150},sk,p);
   vibrate(sk.divine?[50,40,90]:30);
+}
+
+
+/* ---------- Lớp VFX nâng cấp cho pet tiến hóa 3 bậc (#01-40) ---------- */
+function isThreeStage(pet){return pet&&pet.stages.length===3}
+function boostSkillVfx(pet,skill){
+  if(!isThreeStage(pet))return skill;
+  const slot=skill.slot||1;
+  return {...skill,vfx:{...skill.vfx,
+    radius:Math.round((skill.vfx.radius||54)*(1.35+slot*.14)),
+    count:(skill.vfx.count||5)+3+slot,
+    duration:(skill.vfx.duration||.72)*1.25,
+    shake:(skill.vfx.shake||2)+slot}};
+}
+function spawnSkillFx(list,caster,target,skill,pet){
+  if(!isThreeStage(pet))return;
+  const slot=skill.slot||1,colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#fff'];
+  const power=.7+slot*.22;
+  const parts=[];
+  const n=16+slot*7;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=rand(50,230)*power;
+    parts.push({x:target.x+rand(-14,14),y:target.y+rand(-24,6),
+      vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.72-rand(30,120)*power,
+      r:rand(2,5.2)*power,c:colors[i%colors.length],life:rand(.45,.95)});
+  }
+  list.push({t:0,dur:.62+slot*.13,slot,power,colors,parts,
+    cx:caster.x,cy:caster.y,tx:target.x,ty:target.y,seed:Math.random()*7});
+}
+function updateSkillFx(list,dt){
+  for(let i=list.length-1;i>=0;i--){const f=list[i];f.t+=dt;
+    f.parts.forEach(pt=>{pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=340*dt;pt.vx*=.985});
+    if(f.t>=f.dur)list.splice(i,1)}
+}
+function drawSkillFx(ctx,list){
+  if(!list||!list.length)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  list.forEach(f=>{
+    const k=f.t/f.dur, fade=1-k, c0=f.colors[0], c1=f.colors[1]||'#fff';
+    // pháp trận dưới chân mục tiêu: 2 vòng elip + vạch rune xoay
+    const gy=f.ty+30, rr=(34+f.slot*9)*(0.55+0.45*Math.min(1,k*2.2));
+    ctx.globalAlpha=.75*fade;ctx.strokeStyle=c0;ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(f.tx,gy,rr,rr*.34,0,0,7);ctx.stroke();
+    ctx.globalAlpha=.55*fade;ctx.strokeStyle=c1;ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*.72,rr*.245,0,0,7);ctx.stroke();
+    ctx.globalAlpha=.8*fade;ctx.fillStyle=c1;
+    for(let i=0;i<10;i++){const a=f.seed+f.t*2.6+i*Math.PI/5;
+      ctx.beginPath();ctx.arc(f.tx+Math.cos(a)*rr,gy+Math.sin(a)*rr*.34,2.1,0,7);ctx.fill()}
+    // sóng xung kích lan ra
+    ctx.globalAlpha=.5*fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=3.4*(1-k)+1;
+    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*(0.4+k*1.5),rr*.34*(0.4+k*1.5),0,0,7);ctx.stroke();
+    // vòng tụ lực ở người tung chiêu
+    ctx.globalAlpha=.6*fade;ctx.strokeStyle=c0;ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.ellipse(f.cx,f.cy+30,(26+f.slot*5)*(1-k*.45),(26+f.slot*5)*.34*(1-k*.45),0,0,7);ctx.stroke();
+    if(f.slot>=4){
+      // cột sáng giáng xuống cho skill mạnh / tuyệt kỹ
+      const bw=11+f.slot*4, grad=ctx.createLinearGradient(0,f.ty-190,0,gy);
+      grad.addColorStop(0,'rgba(255,255,255,0)');
+      grad.addColorStop(.55,c0);grad.addColorStop(1,'#ffffff');
+      ctx.globalAlpha=.34*fade;ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(f.tx-bw,f.ty-190);ctx.lineTo(f.tx+bw,f.ty-190);
+      ctx.lineTo(f.tx+bw*.55,gy);ctx.lineTo(f.tx-bw*.55,gy);ctx.closePath();ctx.fill();
+      const rg=ctx.createRadialGradient(f.tx,f.ty-8,2,f.tx,f.ty-8,64*f.power);
+      rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.4,c0);rg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=.48*fade;ctx.fillStyle=rg;
+      ctx.beginPath();ctx.arc(f.tx,f.ty-8,64*f.power,0,7);ctx.fill();
+    }else{
+      // vệt chém cong tự do
+      for(let i=0;i<3;i++){
+        const a0=f.seed+i*2.1+k*2.4, rad=(30+f.slot*7)*(0.7+k*.6);
+        ctx.globalAlpha=.75*fade;ctx.strokeStyle=i===1?'#ffffff':c0;
+        ctx.lineWidth=(7-i*1.6)*(1-k*.6);
+        ctx.beginPath();ctx.arc(f.tx,f.ty-10,rad,a0,a0+1.5);ctx.stroke();
+      }
+    }
+    // hạt sáng bay
+    f.parts.forEach(pt=>{
+      const a=clamp(pt.life-k*f.dur,0,1);
+      if(a<=0)return;
+      ctx.globalAlpha=a;ctx.fillStyle=pt.c;
+      ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,7);ctx.fill();
+      ctx.globalAlpha=a*.15;
+      ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r*1.8,0,7);ctx.fill();
+    });
+  });
+  ctx.restore();ctx.globalAlpha=1;
 }
 
 /* ---------- Hatch ---------- */
@@ -2946,7 +3038,7 @@ async function startExplore(){
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
       pets,wilds:[],cam:{x:0,y:0},joy:null,floaters:[],particles:[],energy:40,engagedPack:null,
       vfx:new window.GBAPetVFXEngine({muted:!S.sound}),time:0,paused:false,over:false,reviveLeft:S.tamer==='moc'?1:0,
-      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0};
+      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
   for(let i=0;i<24;i++)exSpawnWild(false);
   // 2 boss góc xa
   [[8,8],[92,92]].forEach(([bx,by])=>{
@@ -3284,7 +3376,7 @@ function exLoop(now){
     for(let i=EX.particles.length-1;i>=0;i--){const p=EX.particles[i];p.t+=dt;
       if(p.t>=p.dur){EX.particles.splice(i,1);
         if(!p.target.dead&&!p.attacker.dead){exDamage(p.attacker,p.target,.66);AudioSys.sfx('hit')}}}
-    EX.vfx.update(dt);
+    EX.vfx.update(dt);updateSkillFx(EX.fx,dt);
     for(let i=EX.floaters.length-1;i>=0;i--){const f=EX.floaters[i];f.t+=dt;f.y-=36*dt;if(f.t>1.15)EX.floaters.splice(i,1)}
     // nhặt rương
     EX.chests.forEach(c=>{
@@ -3336,7 +3428,7 @@ function drawExplore(time){
   EX.particles.forEach(p=>{const t=p.t/p.dur,x=p.x+(p.tx-p.x)*t,y=p.y+(p.ty-p.y)*t-Math.sin(t*Math.PI)*20;
     ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill();ctx.restore()});
-  EX.vfx.render(ctx,EX_W*EX_TILE,EX_H*EX_TILE);
+  EX.vfx.render(ctx,EX_W*EX_TILE,EX_H*EX_TILE);drawSkillFx(ctx,EX.fx);
   EX.floaters.forEach(f=>{ctx.save();ctx.globalAlpha=1-Math.max(0,f.t-.7)/.45;
     ctx.font=`1000 ${f.big?17:13.5}px system-ui`;ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.78)';
     ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
@@ -3560,6 +3652,11 @@ function setupDemo(kind){
   if(kind==='battle')setTimeout(()=>startCampaign(30),300);
   else if(kind==='dex')showView('dex');
   else if(kind.startsWith('pet')){const pid=parseInt(kind.slice(3))||41;if(!S.owned[pid])S.owned[pid]={lv:24,star:3,stage:PET_BY_ID[pid].stages.length-1,shards:50,xp:0};save();setTimeout(()=>openPet(pid),300)}
+  else if(kind.startsWith('vfx')){const pid=parseInt(kind.slice(3))||82;
+    loadImg(PET_BY_ID[pid].stages[PET_BY_ID[pid].stages.length-1].file);
+    setTimeout(()=>{previewSkill(pid,Math.min(5,PET_BY_ID[pid].skills.length-1));
+    setTimeout(()=>{for(let i=0;i<9;i++){previewVfx.update(1/30);updateSkillFx(previewFx,1/30)}
+      window.__fxFreeze=true;},430)},300)}
   else if(kind.startsWith('skill')){const pid=parseInt(kind.slice(5))||41;setTimeout(()=>previewSkill(pid,5),300)}
   else if(kind==='hatch')showView('hatch');
   else if(kind==='team')showView('team');
