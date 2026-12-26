@@ -11056,17 +11056,28 @@ function exUpdateFighter(u,dt,foes,anchor){
       u.skillCool=rand(5,8.5);
     }
   }else if(anchor){
+    // bám chủ mượt: vận tốc nội suy, vùng chết rộng, không vọt qua điểm bám gây rung
     const d=Math.hypot(anchor.x-u.x,anchor.y-u.y);
     if(d>1350){ // lạc quá xa: triệu hồi về cạnh chủ
-      u.x=anchor.x;u.y=anchor.y;u.moving=false;u.animRow=0;
+      u.x=anchor.x;u.y=anchor.y;u.vx=0;u.vy=0;u.moving=false;u.animRow=0;
       if(EX.vfx)EX.vfx.spawnSparks(u.x,u.y-24,u.pet.auraColors||['#fff'],22,170);
-    }else if(d>30){
-      const sp=Math.max(300+u.spd*.6,d*2.6)*(S.tamer==='loi'?1.15:1);
-      const mx=(anchor.x-u.x)/d*Math.min(d,sp*dt),my=(anchor.y-u.y)/d*Math.min(d,sp*dt);
+    }else{
+      let dvx=0,dvy=0;
+      if(d>52){
+        const sp=Math.min(560,190+(d-52)*1.9+u.spd*.35)*(S.tamer==='loi'?1.12:1);
+        dvx=(anchor.x-u.x)/d*sp;dvy=(anchor.y-u.y)/d*sp;
+      }
+      const k=1-Math.exp(-dt*7);
+      u.vx=(u.vx||0)+(dvx-(u.vx||0))*k;
+      u.vy=(u.vy||0)+(dvy-(u.vy||0))*k;
+      let mx=u.vx*dt,my=u.vy*dt;
+      const step=Math.hypot(mx,my),maxStep=Math.max(0,d-44);
+      if(step>maxStep&&step>0){mx*=maxStep/step;my*=maxStep/step}
       if(d>420){u.x+=mx;u.y+=my} // xa chủ thì lướt qua vật cản, không kẹt
       else exTryMove(u,mx,my);
-      u.moving=true;if(Math.abs(anchor.x-u.x)>8)u.face=anchor.x>=u.x?1:-1;
-    }else u.moving=false;
+      u.moving=Math.hypot(u.vx,u.vy)>36;
+      if(Math.abs(anchor.x-u.x)>26)u.face=anchor.x>=u.x?1:-1;
+    }
     if(u.lunge<=0)u.animRow=u.moving?1:0;
   }
 }
