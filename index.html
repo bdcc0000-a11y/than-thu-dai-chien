@@ -242,9 +242,9 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 #exJoy.on #exJoyKnob{background:rgba(255,211,77,.75)}
 .exFab{position:absolute;border-radius:50%;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.45;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#fff;font-weight:900}
 .exFab.on{opacity:1;box-shadow:0 0 16px rgba(255,211,77,.85);animation:talkPulse 1s infinite alternate}
-#exHealFab{right:88px;bottom:16px;width:52px;height:52px;font-size:23px}
+#exHealFab{right:88px;bottom:16px;width:58px;height:58px;font-size:21px;touch-action:none}
 #exHealFab.on{background:rgba(34,197,94,.85);border-color:#bbf7d0}
-#exCapFab{right:20px;bottom:96px;width:52px;height:52px;font-size:23px}
+#exCapFab{right:17px;bottom:96px;width:58px;height:58px;font-size:21px;touch-action:none} .exFab .fabName{display:block;font-size:8.5px;font-weight:800;line-height:1;color:#fff;text-shadow:0 1px 2px #000} .exFab .fabDots{display:block;font-size:7px;letter-spacing:1px;color:#ffd34d;line-height:1}
 #exCapFab.on{background:rgba(236,72,153,.9);border-color:#fbcfe8}
 #exCapFab small{position:absolute;right:-4px;top:-4px;background:#ffd34d;color:#3a2400;font-size:11px;border-radius:99px;padding:1px 6px}
 #exTalkFab{position:absolute;right:14px;bottom:20px;width:62px;height:62px;border-radius:50%;font-size:27px;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.4;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -19233,7 +19233,7 @@ function updateExButtons(){
   if(capBtn){capBtn.classList.toggle('on',!!(target&&target.hp/target.maxHp<.45&&stock>0));
     const n=$('#exCapN');if(n)n.textContent='×'+stock}
   const healBtn=$('#exHealFab');
-  if(healBtn)healBtn.classList.toggle('on',S.food>=30&&EX.pets.some(p=>!p.dead&&p.hp<p.maxHp*.98));
+  if(healBtn)healBtn.classList.toggle('on',EX.pets.some(p=>p.dead||p.hp<p.maxHp*.98));if(window.renderSwipeFabs)renderSwipeFabs();
   const talkBtn=$('#exTalkFab'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null,nearCave=exNearCave();
   if(talkBtn){
     const npcD=nearNpc?Math.hypot(nearNpc.x-EX.x,nearNpc.y-EX.y):1e9;
@@ -19799,16 +19799,47 @@ function drawExUnit(ctx,u,time){
       else if(near){e.preventDefault();StorySys.talk(near);AudioSys.sfx('click')}
     }
   });
-  document.getElementById('exHealFab').onclick=()=>{
-    if(!EX)return;
-    if(S.food<30){toast('🍖 Cần 30 thức ăn để hồi máu cả đội');return}
-    S.food-=30;
-    const mul=S.tamer==='moc'?1.6:1;
-    EX.pets.forEach(p=>{if(!p.dead){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.45*mul);
-      EX.vfx.spawnSparks(p.x,p.y-20,['#52e6a8','#fff'],16,130)}});
-    save();renderRes();renderExPets();AudioSys.sfx('heal' in AudioSys?'heal':'coin');
-    toast('🍖 Đội hồi phục máu!');
+
+  /* vuốt đổi item: hồ lô + hồi máu */
+  const HEALS=[
+    {icon:'🍖',name:'Thức ăn',cost:30,cur:'food',heal:.45,desc:'30 thức ăn, đội hồi 45% máu'},
+    {icon:'🍗',name:'Gà quay',cost:80,cur:'food',heal:1,desc:'80 thức ăn, đội hồi đầy máu'},
+    {icon:'💊',name:'Linh dược',cost:12,cur:'gems',heal:1,revive:true,desc:'12 kim cương, hồi đầy + dựng pet gục'}];
+  if(S.selGourd==null)S.selGourd=0; if(S.selHeal==null)S.selHeal=0;
+  function dots(n,cur){let d='';for(let i=0;i<n;i++)d+=i===cur?'●':'○';return d}
+  window.renderSwipeFabs=function(){try{GOURDS}catch(e){return}
+    const g=GOURDS[S.selGourd],cap=document.getElementById('exCapFab');
+    if(cap)cap.innerHTML=gourdSvg(g,26)+`<span class="fabName">${g.name.replace('Hồ Lô ','')} ×${gourdStock()[S.selGourd]}</span><span class="fabDots">◀${dots(6,S.selGourd)}▶</span>`;
+    const h=HEALS[S.selHeal],hb=document.getElementById('exHealFab');
+    if(hb)hb.innerHTML=`${h.icon}<span class="fabName">${h.name} ${h.cost}${h.cur==='food'?'🍖':'💎'}</span><span class="fabDots">◀${dots(3,S.selHeal)}▶</span>`;
   };
+  function swipeBind(el,onSwipe,onTap){
+    let sx=null,sy=null,swiped=false;
+    el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false;el.setPointerCapture&&el.setPointerCapture(e.pointerId)});
+    el.addEventListener('pointermove',e=>{if(sx==null||swiped)return;const dx=e.clientX-sx;
+      if(Math.abs(dx)>24){swiped=true;onSwipe(dx>0?1:-1)}});
+    el.addEventListener('pointerup',e=>{if(sx!=null&&!swiped)onTap();sx=null});
+    el.addEventListener('pointercancel',()=>{sx=null});
+  }
+  swipeBind(document.getElementById('exCapFab'),
+    d=>{S.selGourd=(S.selGourd+d+6)%6;save();renderSwipeFabs();
+      const g=GOURDS[S.selGourd];toast(`${g.name} ×${gourdStock()[S.selGourd]} — bấm để quăng`);AudioSys.sfx('click')},
+    ()=>{if(!EX||!EX.engagedPack){toast('🍐 Chưa có pet hoang để bắt');return}
+      const target=EX.engagedPack.find(w=>!w.dead&&w.hp/w.maxHp<.45);
+      if(!target){toast('🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
+      if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc mua ở Cửa hàng');return}
+      window.__gourdTarget=target;throwGourd(S.selGourd);renderSwipeFabs()});
+  swipeBind(document.getElementById('exHealFab'),
+    d=>{S.selHeal=(S.selHeal+d+3)%3;save();renderSwipeFabs();
+      toast(HEALS[S.selHeal].icon+' '+HEALS[S.selHeal].desc);AudioSys.sfx('click')},
+    ()=>{if(!EX)return;const h=HEALS[S.selHeal];
+      if(S[h.cur]<h.cost){toast(h.icon+' Cần '+h.cost+(h.cur==='food'?' thức ăn':' kim cương')+' — vuốt đổi item khác');return}
+      S[h.cur]-=h.cost;const mul=S.tamer==='moc'?1.6:1;
+      EX.pets.forEach(p=>{if(p.dead&&h.revive){p.dead=false;p.hp=p.maxHp}
+        else if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*h.heal*mul);
+        EX.vfx.spawnSparks(p.x,p.y-20,['#52e6a8','#fff'],16,130)});
+      save();renderRes();renderExPets();AudioSys.sfx('coin');toast(h.icon+' Đội hồi phục máu!')});
+  renderSwipeFabs();
   window.exCastUlt=()=>{
     if(!EX||EX.energy<70||!EX.engagedPack)return;
     const caster=exActive()&&!exActive().dead?exActive():null;
@@ -19819,13 +19850,6 @@ function drawExUnit(ctx,u,time){
     EX.energy-=70;EX.actionRow=2;EX.actionT=.9;
     exCastSkill(caster,skill,1.15);
     vibrate([50,40,100]);updateExButtons();
-  };
-  document.getElementById('exCapFab').onclick=()=>{
-    if(!EX||!EX.engagedPack)return;
-    const target=EX.engagedPack.find(w=>!w.dead&&w.hp/w.maxHp<.45);
-    if(!target)return;
-    if(gourdStock().every(n=>n<=0)){toast('🍐 Hết hồ lô — mua ở Cửa hàng trang chủ');return}
-    openGourdPicker(target);
   };
 })();
 
