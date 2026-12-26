@@ -250,6 +250,7 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 #exTalkFab{position:absolute;right:14px;bottom:20px;width:62px;height:62px;border-radius:50%;font-size:27px;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.4;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #exTalkFab.near{opacity:1;background:rgba(34,197,94,.85);border-color:#bbf7d0;box-shadow:0 0 18px rgba(74,222,128,.9);animation:talkPulse 1s infinite alternate}
 @keyframes talkPulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -19499,7 +19500,7 @@ function drawExplore(time){
   if(Math.abs(ty-EX.cam.y)>600)EX.cam.y=ty;
   ctx.fillStyle='#7a9a52';ctx.fillRect(0,0,W,H);
   ctx.save();
-  ctx.scale(Z,Z);ctx.translate(-EX.cam.x,-EX.cam.y);
+  ctx.scale(Z,Z);ctx.translate(-EX.cam.x,-EX.cam.y);{if(EX.tapRing){const age=(performance.now()-EX.tapRing.t)/450;if(age<1){ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle='#ffd34d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(EX.tapRing.x,EX.tapRing.y-10,40+age*90,0,7);ctx.stroke();ctx.restore()}else EX.tapRing=null}}
   drawPixelTerrain(ctx,EX.cam.x,EX.cam.y,VW,VH,EX_WORLD_DATA,EX.region.id,!!EX.cave,time);
   {
     const drawables=[];
@@ -19743,6 +19744,7 @@ function drawExUnit(ctx,u,time){
     if(EX.energy>=70){const Z=EX.zoom||.5,wx=EX.cam.x+EX.joy.sx/Z,wy=EX.cam.y+EX.joy.sy/Z,act=exActive();
       if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<170){EX.joy.ultTap=true;exCastUlt();}}
   });
+  canvas.addEventListener('touchstart',e=>{if(!EX)return;const t=e.changedTouches[0];if(!t)return;const r=canvas.getBoundingClientRect();const sx=t.clientX-r.left,sy=t.clientY-r.top;const Z=EX.zoom||.5,wx=EX.cam.x+sx/Z,wy=EX.cam.y+sy/Z,act=exActive();if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<230){EX.tapRing={x:act.x,y:act.y,t:performance.now()};if(EX.energy>=70){e.preventDefault();exCastUlt()}else toast('⚡ Tuyệt kỹ cần 70 năng lượng (đang có '+Math.floor(EX.energy)+') — pet nhấp nháy vàng là bấm được')}},{passive:false});
   canvas.addEventListener('pointermove',e=>{
     if(!EX||!EX.joy)return;
     const r=canvas.getBoundingClientRect();
@@ -19940,6 +19942,9 @@ function confirmStarter(){
   showView('home');
   setTimeout(()=>{toast(`🎉 ${PET_BY_ID[starterPick].name} đã gia nhập đội! Vào Khám Phá Thế Giới Mở nào!`)},350);
 }
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+let __lastTouchEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-__lastTouchEnd<350)e.preventDefault();__lastTouchEnd=n},{passive:false});
 document.addEventListener('pointerdown',()=>{AudioSys.ensure();if(S.music&&!AudioSys.musicTimer)AudioSys.startMusic(false)},{once:false});
 function init(){
   // preload team + featured sprites
