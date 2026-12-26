@@ -1534,10 +1534,10 @@ function boostSkillVfx(pet,skill){
   if(!isThreeStage(pet))return skill;
   const slot=skill.slot||1;
   return {...skill,vfx:{...skill.vfx,
-    radius:Math.round((skill.vfx.radius||54)*(1.35+slot*.14)),
-    count:(skill.vfx.count||5)+3+slot,
-    duration:(skill.vfx.duration||.72)*1.25,
-    shake:(skill.vfx.shake||2)+slot}};
+    radius:Math.round((skill.vfx.radius||54)*1.12),
+    count:(skill.vfx.count||5)+2,
+    duration:(skill.vfx.duration||.72)*1.1,
+    shake:(skill.vfx.shake||2)+1}};
 }
 function spawnSkillFx(list,caster,target,skill,pet,deliveryOverride){
   if(!isThreeStage(pet))return;
@@ -1609,7 +1609,7 @@ function drawSkillFx(ctx,list){
       }
       const og=ctx.createRadialGradient(px,py,1,px,py,17*f.power);
       og.addColorStop(0,'#ffffff');og.addColorStop(.35,c1);og.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.globalAlpha=.95;ctx.fillStyle=og;
+      ctx.globalAlpha=.85;ctx.fillStyle=og;
       ctx.beginPath();ctx.arc(px,py,17*f.power,0,7);ctx.fill();
     }
 
@@ -1636,7 +1636,7 @@ function drawSkillFx(ctx,list){
     }else if(f.delivery==='beam'&&k>.14&&k<.72){
       const bk=clamp((k-.14)/.12,0,1),fadeB=fade*bk;
       const x2=f.cx+(f.tx+Math.cos(angCT)*70-f.cx)*bk,y2=(f.cy-18)+(f.ty-14+Math.sin(angCT)*44-(f.cy-18))*bk;
-      [[26,c0,.3],[14,c1,.55],[6,'#ffffff',.95]].forEach(([w,c,a])=>{
+      [[18,c0,.22],[10,c1,.4],[4.5,'#ffffff',.8]].forEach(([w,c,a])=>{
         ctx.globalAlpha=a*fadeB;ctx.strokeStyle=c;ctx.lineWidth=w*f.power;
         ctx.beginPath();ctx.moveTo(f.cx,f.cy-18);ctx.lineTo(x2,y2);ctx.stroke();
       });
@@ -1653,7 +1653,7 @@ function drawSkillFx(ctx,list){
         }
         const mg=ctx.createRadialGradient(mx,my,1,mx,my,17*f.power);
         mg.addColorStop(0,'#ffffff');mg.addColorStop(.4,c1);mg.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.globalAlpha=.95*fade;ctx.fillStyle=mg;
+        ctx.globalAlpha=.8*fade;ctx.fillStyle=mg;
         ctx.beginPath();ctx.arc(mx,my,17*f.power,0,7);ctx.fill();
       }
     }else if(f.delivery==='vortex'){
@@ -1700,7 +1700,7 @@ function drawSkillFx(ctx,list){
     }else if(f.delivery==='nova'&&k>.12){
       for(let i=0;i<14;i++){
         const a=f.seed+i*Math.PI/7,len=(46+((i*29)%58))*f.power*impact;
-        ctx.globalAlpha=.8*fade;ctx.strokeStyle=i%2?c1:'#ffffff';ctx.lineWidth=4.5;
+        ctx.globalAlpha=.55*fade;ctx.strokeStyle=i%2?c1:'#ffffff';ctx.lineWidth=3.6;
         ctx.beginPath();ctx.moveTo(f.tx+Math.cos(a)*16,f.ty-14+Math.sin(a)*16);
         ctx.lineTo(f.tx+Math.cos(a)*len,f.ty-14+Math.sin(a)*len*.82);ctx.stroke();
       }
@@ -1728,15 +1728,15 @@ function drawSkillFx(ctx,list){
     // --- hào quang nổ tại điểm trúng ---
     const rg=ctx.createRadialGradient(f.tx,f.ty-12,2,f.tx,f.ty-12,86*f.power);
     rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.32,c0);rg.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.globalAlpha=.62*fade*impact;ctx.fillStyle=rg;
+    ctx.globalAlpha=.3*fade*impact;ctx.fillStyle=rg;
     ctx.beginPath();ctx.arc(f.tx,f.ty-12,86*f.power,0,7);ctx.fill();
     // --- hình dạng riêng theo hệ ---
     const grow=impact*(1-k*.25);
     if(f.elem==='Hỏa'){
       for(let i=0;i<7;i++){
         const fx=f.tx+(i-3)*14*f.power,h=(44+((i*53)%74))*f.power*grow;
-        fxFlame(ctx,fx,gy+4,h,10.5*f.power,i%2?'#ff7a1a':'#ffb020',.72*fade,Math.sin(f.t*11+i*1.7)*7);
-        fxFlame(ctx,fx,gy+4,h*.58,7*f.power,'#ffe27a',.85*fade,Math.sin(f.t*13+i)*5);
+        fxFlame(ctx,fx,gy+4,h,10.5*f.power,i%2?'#ff7a1a':'#ffb020',.5*fade,Math.sin(f.t*11+i*1.7)*7);
+        fxFlame(ctx,fx,gy+4,h*.58,7*f.power,'#ffe27a',.55*fade,Math.sin(f.t*13+i)*5);
       }
     }else if(f.elem==='Lôi'){
       f.bolts.forEach((pts,bi)=>{
@@ -1760,7 +1760,7 @@ function drawSkillFx(ctx,list){
     }else if(f.elem==='Băng'){
       for(let i=0;i<7;i++){
         const fx=f.tx+(i-3)*17*f.power,h=(46+((i*41)%52))*f.power*grow;
-        fxCrystal(ctx,fx,gy+5,h,10*f.power,i%2?'#7dd3fc':'#c9f4ff',.82*fade,(i-3)*.13);
+        fxCrystal(ctx,fx,gy+5,h,10*f.power,i%2?'#7dd3fc':'#c9f4ff',.55*fade,(i-3)*.13);
       }
     }else if(f.elem==='Mộc'){
       for(let i=0;i<12;i++){
@@ -1812,10 +1812,10 @@ function drawSkillFx(ctx,list){
     if(f.slot>=4||f.delivery==='pillar'){
       const bw=(13+f.slot*4)*impact,grad=ctx.createLinearGradient(0,f.ty-215,0,gy);
       grad.addColorStop(0,'rgba(255,255,255,0)');grad.addColorStop(.5,c0);grad.addColorStop(1,'#ffffff');
-      ctx.globalAlpha=.4*fade;ctx.fillStyle=grad;ctx.beginPath();
+      ctx.globalAlpha=.2*fade;ctx.fillStyle=grad;ctx.beginPath();
       ctx.moveTo(f.tx-bw*1.5,f.ty-215);ctx.lineTo(f.tx+bw*1.5,f.ty-215);
       ctx.lineTo(f.tx+bw*.6,gy);ctx.lineTo(f.tx-bw*.6,gy);ctx.closePath();ctx.fill();
-      ctx.globalAlpha=.55*fade;ctx.fillStyle='#ffffff';ctx.beginPath();
+      ctx.globalAlpha=.28*fade;ctx.fillStyle='#ffffff';ctx.beginPath();
       ctx.moveTo(f.tx-bw*.42,f.ty-215);ctx.lineTo(f.tx+bw*.42,f.ty-215);
       ctx.lineTo(f.tx+bw*.22,gy);ctx.lineTo(f.tx-bw*.22,gy);ctx.closePath();ctx.fill();
     }
