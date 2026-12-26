@@ -918,9 +918,8 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
       pxRect(ctx,x,y,T,T,regionId==='bang'?'#cbd5e1':regionId==='hoa'?'#c47a45':'#b7a37e');
       pxRect(ctx,x+8,y+26,26,8,'rgba(0,0,0,.18)');pxRect(ctx,x+14,y+14,16,7,'rgba(255,255,255,.25)');
     }else if(v===5){ // sân thị trấn
-      pxRect(ctx,x,y,T,T,'#e6d7b8');
-      ctx.strokeStyle='rgba(120,90,50,.35)';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2);
-      pxRect(ctx,x+10,y+10,8,8,'rgba(120,90,50,.25)');
+      pxRect(ctx,x,y,T,T,'#e8dcbc');
+      for(let i=0;i<4;i++)pxRect(ctx,x+((h*997+i*41)%52),y+((h*613+i*29)%52),9,5,'rgba(150,120,70,.28)');
     }
     if(v!==3&&h>.965){ // hoa dại
       const fc=['#ff6b9d','#ffd34d','#fff','#c084fc'][Math.floor(h*997)%4];
@@ -964,41 +963,47 @@ function drawPixelHouse(ctx,x,y,s,pal,roof){
   pxRect(ctx,x-24*s,y-34*s,13*s,13*s,'#a5f3fc');pxRect(ctx,x+12*s,y-34*s,13*s,13*s,'#a5f3fc');
   pxRect(ctx,x-24*s,y-34*s,13*s,4*s,'#fff');pxRect(ctx,x+12*s,y-34*s,13*s,4*s,'#fff');
 }
+const MAP_SPRITES={};
+['tree','pine_snow','house','rocks','bamboo','willow','cave','bridge'].forEach(n=>{
+  const img=new Image();img.src='assets/map/'+n+'.webp';MAP_SPRITES[n]=img;});
+function drawMapSprite(ctx,name,x,y,w){
+  const img=MAP_SPRITES[name];
+  if(!img||!img.complete||!img.naturalWidth)return false;
+  const h=w*img.naturalHeight/img.naturalWidth;
+  ctx.drawImage(img,x-w/2,y-h,w,h);return true;
+}
 function drawPixelProp(ctx,p,regionId,cave,time){
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
   const T=window.EX_TILE||72;const x=(p.tx+.5)*T,y=(p.ty+.92)*T,s=(p.scale||1)*.92,t=p.type;
   ctx.save();if(p.flipX){ctx.translate(x*2,0);ctx.scale(-1,1)}
-  if(['pine','snow_pine'].includes(t))drawPixelTree(ctx,x,y,s,pal,true);
-  else if(['bamboo_grove'].includes(t)){for(let i=-2;i<=2;i++){pxRect(ctx,x+i*11*s-3*s,y-58*s,6*s,58*s,'#2fae6b');
-    pxRect(ctx,x+i*11*s-9*s,y-66*s,18*s,12*s,pal.tree2)}}
-  else if(['peach_tree','maple','willow_tree','palm_jungle'].includes(t))
-    drawPixelTree(ctx,x,y,s,{...pal,tree:t==='peach_tree'?'#e879a8':t==='maple'?'#d97706':pal.tree,
-      tree2:t==='peach_tree'?'#fbcfe8':t==='maple'?'#fbbf24':pal.tree2},false);
+  if(t==='snow_pine'){if(!drawMapSprite(ctx,'pine_snow',x,y,86*s))drawPixelTree(ctx,x,y,s,pal,true)}
+  else if(t==='pine'){if(!drawMapSprite(ctx,regionId==='bang'?'pine_snow':'tree',x,y,90*s))drawPixelTree(ctx,x,y,s,pal,true)}
+  else if(t==='bamboo_grove'){if(!drawMapSprite(ctx,'bamboo',x,y,78*s))drawPixelTree(ctx,x,y,s,pal,false)}
+  else if(t==='willow_tree'){if(!drawMapSprite(ctx,'willow',x,y,90*s))drawPixelTree(ctx,x,y,s,pal,false)}
+  else if(['peach_tree','maple','palm_jungle'].includes(t)){if(!drawMapSprite(ctx,'tree',x,y,90*s))drawPixelTree(ctx,x,y,s,pal,false)}
   else if(t==='dead_tree'){pxRect(ctx,x-4*s,y-44*s,8*s,44*s,'#4a3626');
     pxRect(ctx,x-22*s,y-52*s,20*s,6*s,'#4a3626');pxRect(ctx,x+4*s,y-62*s,20*s,6*s,'#4a3626')}
-  else if(['mountain','desert_rock','rocks','ruined_char'].includes(t)){
+  else if(['mountain','desert_rock','rocks','ruined_char'].includes(t)){if(drawMapSprite(ctx,'rocks',x,y,84*s)){}else{
     pxRect(ctx,x-30*s,y-8*s,60*s,10*s,'rgba(0,0,0,.25)');
     pxRect(ctx,x-28*s,y-30*s,56*s,26*s,pal.rock);pxRect(ctx,x-18*s,y-52*s,36*s,26*s,pal.rock);
     pxRect(ctx,x-8*s,y-68*s,16*s,20*s,pal.rock);
     pxRect(ctx,x-18*s,y-52*s,36*s,7*s,'rgba(255,255,255,.45)');
     pxRect(ctx,x+6*s,y-34*s,7*s,18*s,'rgba(0,0,0,.2)');
     if(regionId==='hoa'){pxRect(ctx,x-3*s,y-58*s,6*s,34*s,'#f97316');pxRect(ctx,x-2*s,y-58*s,3*s,34*s,'#fde047')}
+  }}
+  else if(['palace_hall','stone_pagoda','fortress_gate','cottage','inn_tavern','blacksmith','granary','horse_stable','market_stall','tent','command_tent'].includes(t)){
+    if(!drawMapSprite(ctx,'house',x,y,(t==='palace_hall'?150:108)*s))drawPixelHouse(ctx,x,y,s,pal,pal.accent);
   }
-  else if(['palace_hall','stone_pagoda','fortress_gate'].includes(t)){
-    drawPixelHouse(ctx,x,y,s*1.5,pal,pal.accent);
-    pxRect(ctx,x-4*s,y-118*s,8*s,22*s,'#ffd34d');pxRect(ctx,x-14*s,y-104*s,28*s,8*s,pal.accent);
-  }
-  else if(['cottage','inn_tavern','blacksmith','granary','horse_stable','market_stall','tent','command_tent'].includes(t))
-    drawPixelHouse(ctx,x,y,s,pal,t==='tent'||t==='command_tent'?'#8a6a42':pal.accent);
   else if(['castle_wall','castle_wall_v','castle_corner','palisade_h'].includes(t)){
     pxRect(ctx,x-26*s,y-40*s,52*s,40*s,'#cbb894');
     for(let i=-2;i<=2;i++)pxRect(ctx,x+i*12*s-5*s,y-52*s,10*s,14*s,'#b8a078');
     pxRect(ctx,x-26*s,y-40*s,52*s,6*s,'rgba(255,255,255,.35)');
   }
   else if(['stone_bridge','bridge'].includes(t)){
-    pxRect(ctx,x-44*s,y-22*s,88*s,16*s,'#b08954');
+    if(drawMapSprite(ctx,'bridge',x,y+16*s,118*s)){}
+    else{pxRect(ctx,x-44*s,y-22*s,88*s,16*s,'#b08954');
     for(let i=-3;i<=3;i++)pxRect(ctx,x+i*13*s-3*s,y-34*s,6*s,14*s,'#8a6a42');
-    pxRect(ctx,x-44*s,y-22*s,88*s,5*s,'#e6c98f');
+    pxRect(ctx,x-44*s,y-22*s,88*s,5*s,'#e6c98f');}
   }
   else if(['small_boat','warship','river_dock'].includes(t)){
     pxRect(ctx,x-30*s,y-16*s,60*s,14*s,'#8a5a34');pxRect(ctx,x-20*s,y-26*s,40*s,12*s,'#a97a4e');
@@ -1027,6 +1032,7 @@ function drawPixelProp(ctx,p,regionId,cave,time){
   ctx.restore();
 }
 function drawPixelCaveMouth(ctx,c,regionId,time){
+  if(drawMapSprite(ctx,'cave',c.x,c.y+26,150))return;
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay,x=c.x,y=c.y+16;
   pxRect(ctx,x-52,y-6,104,14,'rgba(0,0,0,.3)');
   pxRect(ctx,x-48,y-58,96,58,pal.rock);pxRect(ctx,x-36,y-80,72,28,pal.rock);pxRect(ctx,x-20,y-96,40,20,pal.rock);
@@ -8283,10 +8289,32 @@ function baseStats(pet){
 }
 function randSeed(r,a,b){return a+r()*(b-a)}
 PETS.forEach(p=>{p._elem=elemOf(p);p._role=roleOf(p);p._rar=rarityOf(p);p._base=baseStats(p)});
+/* Tier cá thể khi thu phục: N/R/S/SR + tính cách, cùng loài tier cao chỉ số xịn hơn */
+const PET_TIERS=[{k:'N',name:'N',mul:.92,color:'#cbd5e1'},{k:'R',name:'R',mul:1,color:'#4ade80'},
+ {k:'S',name:'S',mul:1.14,color:'#38bdf8'},{k:'SR',name:'SR',mul:1.32,color:'#f472b6'}];
+const PERSONALITIES=[
+ {k:'dungmanh',name:'🔥 Dũng mãnh',desc:'+12% Công, +6% chí mạng',atk:1.12,crit:6},
+ {k:'kiendinh',name:'🛡️ Kiên định',desc:'+14% Máu, +10% Thủ',hp:1.14,def:1.10},
+ {k:'nhanhnhen',name:'💨 Nhanh nhẹn',desc:'+16% Tốc, +4% chí mạng',spd:1.16,crit:4},
+ {k:'tinhanh',name:'✨ Tinh anh',desc:'+7% mọi chỉ số',hp:1.07,atk:1.07,def:1.07,spd:1.07},
+ {k:'hienhoa',name:'🌿 Hiền hòa',desc:'+10% Máu, +6% Thủ',hp:1.10,def:1.06},
+ {k:'nongnay',name:'💢 Nóng nảy',desc:'+16% Công, -6% Thủ',atk:1.16,def:.94},
+ {k:'lanhlung',name:'❄️ Lạnh lùng',desc:'+9% Công, +9% Tốc',atk:1.09,spd:1.09},
+ {k:'mayman',name:'🍀 May mắn',desc:'+12% chí mạng',crit:12},
+];
+function rollTier(bonus=0){const r=Math.random()-bonus;
+  return r<.07?3:r<.23?2:r<.55?1:0}
+function rollPersonality(){return PERSONALITIES[Math.floor(Math.random()*PERSONALITIES.length)].k}
+function tierOf(o){return PET_TIERS[(o&&o.tier)||0]}
+function persOf(o){return PERSONALITIES.find(x=>x.k===(o&&o.pers))||PERSONALITIES[3]}
 function statsFor(petId,lv,stage,star){
   const p=PET_BY_ID[petId],b=p._base;
   const m=(1+(lv-1)*.085)*(1+stage*.22)*(1+star*.12);
-  return{hp:Math.round(b.hp*m),atk:Math.round(b.atk*m),def:Math.round(b.def*(1+(lv-1)*.06)*(1+stage*.18)*(1+star*.1)),spd:Math.round(b.spd*(1+stage*.03)),crit:b.crit+star*2};
+  const o=(typeof S!=='undefined'&&S.owned)?S.owned[petId]:null;
+  const tm=tierOf(o).mul,ps=persOf(o);
+  return{hp:Math.round(b.hp*m*tm*(ps.hp||1)),atk:Math.round(b.atk*m*tm*(ps.atk||1)),
+    def:Math.round(b.def*(1+(lv-1)*.06)*(1+stage*.18)*(1+star*.1)*tm*(ps.def||1)),
+    spd:Math.round(b.spd*(1+stage*.03)*(ps.spd||1)),crit:b.crit+star*2+(ps.crit||0)};
 }
 function powerOf(petId,o){const s=statsFor(petId,o.lv,o.stage,o.star);return Math.round(s.hp/6+s.atk*4.2+s.def*3+s.spd)}
 function stageReq(stage){return[1,6,13,21][stage]||1}
@@ -8334,11 +8362,17 @@ function loadSave(){
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 loadSave();
 function owned(id){return S.owned[id]}
-function grantPet(id,shardsIfDup=0){
-  if(S.owned[id]){const sh=shardsIfDup||(PET_BY_ID[id]._rar==='SSR'?12:PET_BY_ID[id]._rar==='SR'?8:5);S.owned[id].shards+=sh;return{isNew:false,shards:sh}}
-  S.owned[id]={lv:1,star:0,stage:0,shards:0};
+function grantPet(id,shardsIfDup=0,tierBonus=0){
+  const tier=rollTier(tierBonus),pers=rollPersonality();
+  if(S.owned[id]){
+    const o=S.owned[id];
+    if(tier>(o.tier||0)){o.tier=tier;o.pers=pers;
+      return{isNew:false,shards:0,tierUp:true,tier,pers}}
+    const sh=shardsIfDup||(PET_BY_ID[id]._rar==='SSR'?12:PET_BY_ID[id]._rar==='SR'?8:5);
+    o.shards+=sh;return{isNew:false,shards:sh,tier,pers}}
+  S.owned[id]={lv:1,star:0,stage:0,shards:0,tier,pers};
   if(S.team.length<5&&!S.team.includes(id))S.team.push(id);
-  return{isNew:true,shards:0};
+  return{isNew:true,shards:0,tier,pers};
 }
 function teamPower(){return S.team.reduce((a,id)=>a+(owned(id)?powerOf(id,owned(id)):0),0)}
 function addPlayerXp(x){
@@ -8670,7 +8704,7 @@ function openPet(id,stageOverride=null){
   const evolveCost=canEvolve?[0,30,70,140][o.stage+1]:0;
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h2>${ELEM_ICON[p._elem]} #${String(id).padStart(2,'0')} ${esc(p.name)} <span class="rar ${p._rar}" style="position:static">${p._rar}</span></h2>
-  <p class="sub">${p.element} • ${p._role} • ${p.stages.length} dạng • ${p.skills.length} skill ${o?`• <b style="color:#52e6a8">Đã sở hữu Lv${o.lv} ${'★'.repeat(o.star)}</b>`:'• <b>Chưa sở hữu</b> (xem thử dạng cuối)'}</p>
+  <p class="sub">${p.element} • ${p._role} • ${p.stages.length} dạng • ${p.skills.length} skill ${o?`• <b style="color:#52e6a8">Đã sở hữu Lv${o.lv} ${'★'.repeat(o.star)}</b> • <b style="color:${tierOf(o).color}">Tier ${tierOf(o).name}</b> • ${persOf(o).name} (${persOf(o).desc})`:'• <b>Chưa sở hữu</b> (thu phục hên xui ra tier N/R/S/SR + tính cách)'}</p>
   <div class="detailCanvasWrap"><canvas id="detailCanvas" width="440" height="220"></canvas></div>
   <div class="formTabs">${p.stages.map((s,i)=>`<button class="chip ${i===stage?'on':''}" onclick="G.openPet(${id},${i})">${i===3?'👑 ':''}Dạng ${i+1}: ${esc(s.name)}${o&&i>o.stage?' 🔒':''}</button>`).join('')}</div>
   <div class="statGrid">
@@ -11493,10 +11527,10 @@ function throwGourd(gid){
   setTimeout(()=>{
     if(!EX)return;target.capturing=false;
     if(Math.random()<chance){
-      const gr=grantPet(target.id);S.stats.captures++;save();renderRes();
+      const gr=grantPet(target.id,0,g.id*.012);S.stats.captures++;save();renderRes();
       exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
       EX.vfx.spawnSparks(target.x,target.y,[g.color,'#ffd34d','#fff'],40,240);
-      toast(gr.isNew?`🎉 ${target.pet.name} đã vào ${g.name} và gia nhập đội!`:`🍐 Nhận +${gr.shards} mảnh ${target.pet.name}`);
+      toast(gr.isNew?`🎉 Bắt được ${target.pet.name} tier ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.tierUp?`⬆️ ${target.pet.name} nâng tier lên ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}, chỉ số xịn hơn!`:`🍐 Nhận +${gr.shards} mảnh ${target.pet.name}`);
       target.hp=0;target.dead=true;target.deathT=0;
       if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
       setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
