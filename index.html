@@ -12229,8 +12229,7 @@ function renderHome(){
   const today=new Date().toDateString(), dailyReady=S.dailyDate!==today;
   const ownedCount=Object.keys(S.owned).length;
   const dupeTotal=Object.values(S.owned).reduce((a,o)=>a+((o.dupes||[]).length),0);
-  const regionBtns=[['bang','❄️','Băng','#0369a1','#7dd3fc'],['dien','⚡','Điện','#854d0e','#fde047'],
-    ['nuoc','💧','Nước','#075985','#38bdf8'],['hoa','🔥','Hỏa','#9a3412','#fb923c'],['cay','🌿','Cây','#166534','#4ade80']];
+  const regionBtns=[['dien','⚡','Điện','#854d0e','#fde047'],['nuoc','💧','Nước','#075985','#38bdf8'],['cay','🌿','Cây','#166534','#4ade80'],['tho','🪨','Thổ','#713f12','#e7c98a'],['bang','❄️','Băng','#0369a1','#7dd3fc'],['am','🌑','Ám','#3b0764','#c4b5fd'],['hoa','🔥','Hỏa','#9a3412','#fb923c']];
   $('#view-home').innerHTML=`
   <div class="hero">
     <div class="heroText"><div class="kicker">${TOTAL_PETS} PET • ${TOTAL_STAGES} DẠNG • ${TOTAL_SKILLS} SKILL</div>
@@ -12240,14 +12239,14 @@ function renderHome(){
     <div class="heroBtns"><button class="btn" style="font-size:16px;padding:14px" onclick="G.openRegionMap()">🧭 KHÁM PHÁ THẾ GIỚI MỞ</button></div>
   </div>
   <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
-    <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838)" onclick="G.startExplore('${id}')">
-    <span>${ic}</span>${nm}<small>400×400</small></button>`).join('')}</div>
-  ${S.tamer?`<button class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px" onclick="G.showTamerSelect(false)">
+    <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838);${regionUnlocked(id)?'':'opacity:.5;filter:grayscale(.7)'}" onclick="${regionUnlocked(id)?`G.startExplore('${id}')`:`G.lockedToast('${id}')`}">
+    <span>${regionUnlocked(id)?ic:'🔒'}</span>${nm}<small>${regionUnlocked(id)?'400×400':'Ch.'+regionReq(id)}</small></button>`).join('')}</div>
+  ${S.tamer?`<div class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px">
     <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
     <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
     <span style="font-size:11px;color:var(--muted)">${tamerOf().passive}</span><br>
     <span style="font-size:11px">Huấn luyện viên Lv${S.playerLv} • Lực chiến đội <b>${fmt(teamPower())}</b> • Đã hạ ${S.worldKills||0} pet hoang • Bắt ${S.stats.captures} pet</span></span>
-    <span style="font-size:11px;color:var(--muted)">Đổi ›</span></button>`:''}
+    <span style="font-size:11px;color:var(--muted)">🔒 Main</span></div>`:''}
   <div class="secTitle">Đội đem theo <small>1 pet ra trận • chạm để xem / đổi con chính</small></div>
   <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
     const p=PET_BY_ID[id],o=owned(id);return`<button class="slot" onclick="G.openPet(${id})"><span class="lv">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage,'spr spriteBox')}<div class="nm">${ELEM_ICON[p._elem]} ${esc(p.name)}</div><div style="font-size:10px;font-weight:1000;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}${(o.dupes||[]).length?` • 📦${o.dupes.length}`:''}</div></button>`}).join('')}</div>
@@ -18522,6 +18521,7 @@ function showTamerSelect(first=false){
 }
 function pickTamer(id,first=false){tamerPick=id;AudioSys.sfx('click');showTamerSelect(first)}
 function confirmTamer(first=false){
+  if(S.tamer&&S.tamer!==tamerPick){toast('🔒 Đã chọn main rồi — chỉ chơi lại từ đầu mới chọn lại được!');closeModal();return}
   S.tamer=tamerPick;save();AudioSys.sfx('evolve');vibrate([40,30,80]);
   closeModal();
   toast(`🧑‍🎤 ${tamerOf().name} — ${tamerOf().passiveName}`);
@@ -18559,17 +18559,27 @@ const SUBMAPS={
  cay:['Vạn Linh Sâm Lâm','Cổ Thụ Thánh Địa','Rừng Ngọc Diệp','Thảo Nguyên Linh Thú'],
  tho:['Hoàng Thổ Nguyên','Địa Cung Môn','Sa Mạc Vàng','Núi Đá Cổ'],
  am:['Hắc Ám Vực','Ma Vực Môn','Rừng Hắc Nguyệt','Thâm Uyên Vô Tận']};
+const REGION_ORDER=[['dien',1],['nuoc',2],['cay',3],['tho',5],['bang',6],['am',8],['hoa',9]];
+function storyChapter(){return (S.story&&S.story.chapter)||1}
+function regionReq(id){const f=REGION_ORDER.find(x=>x[0]===id);return f?f[1]:1}
+function regionOrderIdx(id){const i=REGION_ORDER.findIndex(x=>x[0]===id);return i<0?0:i}
+function regionUnlocked(id){
+  if(!Array.isArray(S.visitedRegions)){S.visitedRegions=[];if((S.worldKills||0)>0&&S.region)S.visitedRegions.push(S.region)}
+  return storyChapter()>=regionReq(id)||S.visitedRegions.includes(id);
+}
+function regionLvAdd(reg){return reg.lvAdd+regionOrderIdx(reg.id)*4}
+function lockedToast(id){const r=regionOf(id);toast('🔒 '+r.name+' chưa mở — hoàn thành Chương '+(regionReq(id)-1)+' cốt truyện để mở khóa!')}
 function openRegionMap(){
   if(!S.tamer){showTamerSelect(false);return}
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h3>🗺️ Bản Đồ Đại Lục Thần Thú</h3>
   <p class="sub">Một đại lục rộng lớn gồm <b>7 đại lục nguyên tố</b>, mỗi vùng có <b>4 khu vực</b> để lựa vào khám phá — càng xa Kinh Thành pet càng mạnh. Mỗi vùng 400×400, 16 hang động 30×30 • 12 Bí Mật Cổ & 4 Thánh Vực có Boss hang!</p>
   <canvas id="continentCanvas" width="660" height="440" style="width:100%;border-radius:16px;border:2px solid #d9b96a;display:block"></canvas>
-  ${REGIONS.map(r=>`<div class="secTitle">${r.name} <small>${r.desc}</small></div>
+  ${[...REGIONS].sort((x,y)=>regionOrderIdx(x.id)-regionOrderIdx(y.id)).map(r=>{const un=regionUnlocked(r.id);return `<div class="secTitle">${un?'':'🔒 '}${r.name} <small>${un?r.desc:'Hoàn thành Chương '+(regionReq(r.id)-1)+' cốt truyện để mở khóa'}</small></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-    <button class="card" style="text-align:left;margin:0" onclick="G.startExplore('${r.id}',0)"><b>🏰 Kinh Thành</b><span style="display:block;font-size:11px;color:var(--muted)">Điểm bắt đầu, hồi máu, pet hiền</span></button>
-    ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0" onclick="G.startExplore('${r.id}',${i+1})"><b>${['🧭','⛰️','💎','🌋'][i]} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} mạnh hơn</span></button>`).join('')}
-  </div>`).join('')}
+    <button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',0)`:`G.lockedToast('${r.id}')`}"><b>${un?'🏰':'🔒'} Kinh Thành</b><span style="display:block;font-size:11px;color:var(--muted)">Điểm bắt đầu, hồi máu, pet hiền</span></button>
+    ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',${i+1})`:`G.lockedToast('${r.id}')`}"><b>${un?['🧭','⛰️','💎','🌋'][i]:'🔒'} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} mạnh hơn</span></button>`).join('')}
+  </div>`}).join('')}
   <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
   drawContinent($('#continentCanvas'));
 }
@@ -18612,13 +18622,13 @@ const EX_TILE=64,EX_W=400,EX_H=400;window.EX_TILE=EX_TILE;
 let EX=null,exRenderer=null,exRendererReady=null;
 function exZoneAt(tx,ty){
   const reg=EX&&EX.region?EX.region:REGIONS[6];
-  if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:reg.elem,lvAdd:reg.lvAdd+4,ring:3};
+  if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:reg.elem,lvAdd:regionLvAdd(reg)+4,ring:3};
   const d=Math.hypot(tx-200,ty-200);
   if(d<22)return{name:'🏰 Thị Trấn Trung Tâm',elem:reg.elem,lvAdd:-2,ring:0};
-  if(d<62)return{name:'🌿 Ngoại Ô '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:reg.lvAdd,ring:1};
-  if(d<122)return{name:'🧭 Biên Thùy '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:reg.lvAdd+2,ring:2};
-  if(d<168)return{name:'🌌 Cấm Địa Cổ Xưa • Pet Hiếm',elem:reg.elem,lvAdd:reg.lvAdd+5,ring:3};
-  return{name:'👑 Thánh Vực Tận Cùng • Thần Thú',elem:reg.elem,lvAdd:reg.lvAdd+8,ring:4};
+  if(d<62)return{name:'🌿 Ngoại Ô '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:regionLvAdd(reg),ring:1};
+  if(d<122)return{name:'🧭 Biên Thùy '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:regionLvAdd(reg)+2,ring:2};
+  if(d<168)return{name:'🌌 Cấm Địa Cổ Xưa • Pet Hiếm',elem:reg.elem,lvAdd:regionLvAdd(reg)+5,ring:3};
+  return{name:'👑 Thánh Vực Tận Cùng • Thần Thú',elem:reg.elem,lvAdd:regionLvAdd(reg)+8,ring:4};
 }
 function buildWorldMap(region){
   region=region||REGIONS[6];
@@ -18993,7 +19003,7 @@ function exSpawnWild(nearBoss=false){
 async function startExplore(regionId,subIdx){
   if(!S.tamer){showTamerSelect(false);return}
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
-  regionId=regionId||S.region||'cay';S.region=regionId;save();
+  regionId=regionId||(regionUnlocked(S.region)?S.region:'dien');if(!regionUnlocked(regionId)){lockedToast(regionId);return}S.region=regionId;if(!S.visitedRegions.includes(regionId))S.visitedRegions.push(regionId);save();
   const region=regionOf(regionId);
   closeModal();
   toast('🌍 Đang tải '+region.name+' 400×400 (4 vòng địa hình & Tứ Đại Thánh Vực)…');
@@ -19142,7 +19152,7 @@ async function exToggleCave(){
     for(let i=0;i<6;i++)exSpawnWild(false);
     const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length));
     const pool=PETS.filter(p=>p._elem===EX.region.elem&&p.id>40);
-    const boss=exMakeUnit('enemy',(pool.length?pick(pool):pick(PETS)).id,avgLv+EX.region.lvAdd+7,3,2,15.5*EX_TILE,5*EX_TILE,true);
+    const boss=exMakeUnit('enemy',(pool.length?pick(pool):pick(PETS)).id,avgLv+regionLvAdd(EX.region)+7,3,2,15.5*EX_TILE,5*EX_TILE,true);
     boss.pack=[boss];boss.isBoss=true;EX.wilds.push(boss);
     EX.banner='🕳️ '+cave.name+' 30×30 — Boss hang ở phía bắc!';EX.bannerT=2.2;
     AudioSys.sfx('crit');
@@ -20044,7 +20054,7 @@ function runAutotest(){
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
