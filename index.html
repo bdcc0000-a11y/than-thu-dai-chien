@@ -807,29 +807,49 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
         ctx.fillStyle = `rgba(6, 10, 22, ${0.42 * alpha})`;
         ctx.fillRect(0, 0, width, height);
 
-        // Crisp speed lines
-        ctx.strokeStyle = this.cutIn.divine ? 'rgba(251,191,36,0.35)' : 'rgba(56,189,248,0.28)';
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 12; i++) {
-          const ly = ((i * 37 + this.cutIn.t * 420) % height);
-          ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(width, ly); ctx.stroke();
+        // Diagonal speed streaks
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 16; i++) {
+          const seed = i * 67.3;
+          const sx = ((seed + this.cutIn.t * 900) % (width + 260)) - 130;
+          const sy = (i * 41) % height;
+          const len = 46 + (i % 4) * 26;
+          ctx.strokeStyle = this.cutIn.divine ? `rgba(251,191,36,${0.34 * alpha})` : `rgba(125,211,252,${0.3 * alpha})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + len, sy - len * 0.24); ctx.stroke();
         }
 
         // Top cut-in banner
-        const bh = 44;
-        ctx.fillStyle = `rgba(15, 23, 42, ${0.92 * alpha})`;
-        ctx.fillRect(0, 18, width, bh);
-        ctx.fillStyle = this.cutIn.divine ? '#fbbf24' : this.cutIn.color;
-        ctx.fillRect(0, 18, width, 2);
-        ctx.fillRect(0, 18 + bh - 2, width, 2);
+        const bh = 46, slant = 26;
+        const grad = ctx.createLinearGradient(0, 16, width, 16 + bh);
+        grad.addColorStop(0, `rgba(8, 12, 30, ${0.94 * alpha})`);
+        grad.addColorStop(0.5, `rgba(30, 27, 75, ${0.94 * alpha})`);
+        grad.addColorStop(1, `rgba(8, 12, 30, ${0.94 * alpha})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(-slant, 16 + bh); ctx.lineTo(slant, 16);
+        ctx.lineTo(width + slant, 16); ctx.lineTo(width - slant, 16 + bh);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = this.cutIn.divine ? '#fbbf24' : this.cutIn.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(slant, 16); ctx.lineTo(width + slant, 16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-slant, 16 + bh); ctx.lineTo(width - slant, 16 + bh); ctx.stroke();
 
         ctx.textAlign = 'center';
         ctx.fillStyle = this.cutIn.divine ? '#fde047' : '#e2e8f0';
         ctx.font = 'bold 11px monospace';
         ctx.fillText(this.cutIn.sub, width / 2, 34);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 15px sans-serif';
-        ctx.fillText(this.cutIn.title.toUpperCase(), width / 2, 53);
+        let tSize = 16;
+        ctx.font = `900 ${tSize}px sans-serif`;
+        const title = this.cutIn.title.toUpperCase();
+        while (ctx.measureText(title).width > width - 36 && tSize > 10) {
+          tSize -= 1; ctx.font = `900 ${tSize}px sans-serif`;
+        }
+        ctx.shadowColor = this.cutIn.divine ? '#f59e0b' : this.cutIn.color;
+        ctx.shadowBlur = 9;
+        ctx.fillText(title, width / 2, 54);
+        ctx.shadowBlur = 0;
         ctx.restore();
       }
 
@@ -1440,75 +1460,202 @@ function boostSkillVfx(pet,skill){
 }
 function spawnSkillFx(list,caster,target,skill,pet){
   if(!isThreeStage(pet))return;
-  const slot=skill.slot||1,colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#fff'];
-  const power=.7+slot*.22;
-  const parts=[];
-  const n=16+slot*7;
+  const slot=skill.slot||1;
+  const colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#ffffff'];
+  const power=.75+slot*.24;
+  const shards=[];
+  const n=14+slot*6;
   for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2,sp=rand(50,230)*power;
-    parts.push({x:target.x+rand(-14,14),y:target.y+rand(-24,6),
-      vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.72-rand(30,120)*power,
-      r:rand(2,5.2)*power,c:colors[i%colors.length],life:rand(.45,.95)});
+    const a=-Math.PI/2+rand(-1.25,1.25),sp=rand(90,300)*power;
+    shards.push({x:target.x+rand(-10,10),y:target.y+rand(-16,10),
+      vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      len:rand(7,17)*power,w:rand(1.4,3),c:colors[i%colors.length],
+      life:rand(.4,.85),rot:rand(0,6.28),vr:rand(-7,7)});
   }
-  list.push({t:0,dur:.62+slot*.13,slot,power,colors,parts,
-    cx:caster.x,cy:caster.y,tx:target.x,ty:target.y,seed:Math.random()*7});
+  const bolts=[];
+  for(let i=0;i<3+slot;i++){
+    const bx=target.x+rand(-52,52)*power,pts=[];let x=bx,y=target.y-rand(150,215);
+    pts.push([x,y]);
+    while(y<target.y+16){y+=rand(20,38);x+=rand(-15,15);pts.push([x,y])}
+    bolts.push(pts);
+  }
+  list.push({t:0,dur:.78+slot*.15,slot,power,colors,shards,bolts,
+    elem:pet._elem||'Linh',cx:caster.x,cy:caster.y,tx:target.x,ty:target.y,
+    seed:rand(0,7),ult:!!skill.ult});
 }
 function updateSkillFx(list,dt){
   for(let i=list.length-1;i>=0;i--){const f=list[i];f.t+=dt;
-    f.parts.forEach(pt=>{pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=340*dt;pt.vx*=.985});
+    f.shards.forEach(pt=>{pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=430*dt;pt.vx*=.982;pt.rot+=pt.vr*dt});
     if(f.t>=f.dur)list.splice(i,1)}
+}
+function fxFlame(ctx,x,y,h,w,c,alpha,sway){
+  ctx.globalAlpha=alpha;ctx.fillStyle=c;ctx.beginPath();
+  ctx.moveTo(x-w,y);
+  ctx.bezierCurveTo(x-w,y-h*.45,x-w*.25+sway,y-h*.72,x+sway,y-h);
+  ctx.bezierCurveTo(x+w*.3+sway,y-h*.7,x+w,y-h*.42,x+w,y);
+  ctx.quadraticCurveTo(x,y+h*.06,x-w,y);ctx.fill();
+}
+function fxCrystal(ctx,x,y,h,w,c,alpha,tilt){
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.globalAlpha=alpha;
+  ctx.fillStyle=c;ctx.beginPath();
+  ctx.moveTo(0,-h);ctx.lineTo(w,-h*.32);ctx.lineTo(w*.55,0);ctx.lineTo(-w*.55,0);ctx.lineTo(-w,-h*.32);
+  ctx.closePath();ctx.fill();
+  ctx.globalAlpha=alpha*.75;ctx.fillStyle='#ffffff';ctx.beginPath();
+  ctx.moveTo(0,-h);ctx.lineTo(w*.42,-h*.34);ctx.lineTo(0,0);ctx.lineTo(-w*.3,-h*.4);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function fxPetal(ctx,x,y,r,c,alpha,rot){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.fillStyle=c;
+  ctx.beginPath();ctx.moveTo(0,-r);
+  ctx.bezierCurveTo(r*.85,-r*.35,r*.6,r*.75,0,r);
+  ctx.bezierCurveTo(-r*.6,r*.75,-r*.85,-r*.35,0,-r);ctx.fill();ctx.restore();
 }
 function drawSkillFx(ctx,list){
   if(!list||!list.length)return;
-  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
   list.forEach(f=>{
-    const k=f.t/f.dur, fade=1-k, c0=f.colors[0], c1=f.colors[1]||'#fff';
-    // pháp trận dưới chân mục tiêu: 2 vòng elip + vạch rune xoay
-    const gy=f.ty+30, rr=(34+f.slot*9)*(0.55+0.45*Math.min(1,k*2.2));
-    ctx.globalAlpha=.75*fade;ctx.strokeStyle=c0;ctx.lineWidth=3;
+    const k=f.t/f.dur,fade=Math.pow(1-k,1.25),c0=f.colors[0],c1=f.colors[1]||'#ffffff';
+    const gy=f.ty+30,impact=clamp((k-.12)/.2,0,1);
+    // --- quả cầu năng lượng bay từ người tung tới mục tiêu, có vệt đuôi ---
+    if(k<.34){
+      const pk=k/.34,ease=1-Math.pow(1-pk,2);
+      const px=f.cx+(f.tx-f.cx)*ease,py=(f.cy-18)+(f.ty-14-(f.cy-18))*ease-Math.sin(pk*Math.PI)*26;
+      for(let i=7;i>=0;i--){
+        const q=Math.max(0,pk-i*.028),qe=1-Math.pow(1-q,2);
+        const qx=f.cx+(f.tx-f.cx)*qe,qy=(f.cy-18)+(f.ty-14-(f.cy-18))*qe-Math.sin(q*Math.PI)*26;
+        ctx.globalAlpha=.16*(1-i/8);ctx.fillStyle=c0;
+        ctx.beginPath();ctx.arc(qx,qy,(5+f.slot*2.2)*(1-i/11),0,7);ctx.fill();
+      }
+      const og=ctx.createRadialGradient(px,py,1,px,py,17*f.power);
+      og.addColorStop(0,'#ffffff');og.addColorStop(.35,c1);og.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=.95;ctx.fillStyle=og;
+      ctx.beginPath();ctx.arc(px,py,17*f.power,0,7);ctx.fill();
+    }
+    // --- pháp trận 2 lớp xoay ngược nhau ---
+    const rr=(36+f.slot*10)*(.5+.5*impact);
+    ctx.globalAlpha=.85*fade;ctx.strokeStyle=c0;ctx.lineWidth=3.2;
     ctx.beginPath();ctx.ellipse(f.tx,gy,rr,rr*.34,0,0,7);ctx.stroke();
-    ctx.globalAlpha=.55*fade;ctx.strokeStyle=c1;ctx.lineWidth=1.8;
-    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*.72,rr*.245,0,0,7);ctx.stroke();
-    ctx.globalAlpha=.8*fade;ctx.fillStyle=c1;
-    for(let i=0;i<10;i++){const a=f.seed+f.t*2.6+i*Math.PI/5;
-      ctx.beginPath();ctx.arc(f.tx+Math.cos(a)*rr,gy+Math.sin(a)*rr*.34,2.1,0,7);ctx.fill()}
-    // sóng xung kích lan ra
-    ctx.globalAlpha=.5*fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=3.4*(1-k)+1;
-    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*(0.4+k*1.5),rr*.34*(0.4+k*1.5),0,0,7);ctx.stroke();
-    // vòng tụ lực ở người tung chiêu
-    ctx.globalAlpha=.6*fade;ctx.strokeStyle=c0;ctx.lineWidth=2.6;
-    ctx.beginPath();ctx.ellipse(f.cx,f.cy+30,(26+f.slot*5)*(1-k*.45),(26+f.slot*5)*.34*(1-k*.45),0,0,7);ctx.stroke();
-    if(f.slot>=4){
-      // cột sáng giáng xuống cho skill mạnh / tuyệt kỹ
-      const bw=11+f.slot*4, grad=ctx.createLinearGradient(0,f.ty-190,0,gy);
-      grad.addColorStop(0,'rgba(255,255,255,0)');
-      grad.addColorStop(.55,c0);grad.addColorStop(1,'#ffffff');
-      ctx.globalAlpha=.34*fade;ctx.fillStyle=grad;
-      ctx.beginPath();
-      ctx.moveTo(f.tx-bw,f.ty-190);ctx.lineTo(f.tx+bw,f.ty-190);
-      ctx.lineTo(f.tx+bw*.55,gy);ctx.lineTo(f.tx-bw*.55,gy);ctx.closePath();ctx.fill();
-      const rg=ctx.createRadialGradient(f.tx,f.ty-8,2,f.tx,f.ty-8,64*f.power);
-      rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.4,c0);rg.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.globalAlpha=.48*fade;ctx.fillStyle=rg;
-      ctx.beginPath();ctx.arc(f.tx,f.ty-8,64*f.power,0,7);ctx.fill();
-    }else{
-      // vệt chém cong tự do
+    ctx.globalAlpha=.6*fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*.78,rr*.265,0,0,7);ctx.stroke();
+    for(let i=0;i<12;i++){
+      const a=f.seed+f.t*3+i*Math.PI/6;
+      ctx.globalAlpha=.9*fade;ctx.fillStyle=i%2?c1:'#ffffff';
+      ctx.save();ctx.translate(f.tx+Math.cos(a)*rr,gy+Math.sin(a)*rr*.34);ctx.rotate(a);
+      ctx.fillRect(-3.4,-1.3,6.8,2.6);ctx.restore();
+      const b=f.seed-f.t*2.2+i*Math.PI/6;
+      ctx.globalAlpha=.7*fade;ctx.fillStyle=c0;
+      ctx.beginPath();ctx.arc(f.tx+Math.cos(b)*rr*.78,gy+Math.sin(b)*rr*.265,2,0,7);ctx.fill();
+    }
+    // --- sóng xung kích ---
+    ctx.globalAlpha=.55*fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=4*(1-k)+1;
+    ctx.beginPath();ctx.ellipse(f.tx,gy,rr*(.45+k*1.7),rr*.34*(.45+k*1.7),0,0,7);ctx.stroke();
+    // --- hào quang nổ tại điểm trúng ---
+    const rg=ctx.createRadialGradient(f.tx,f.ty-12,2,f.tx,f.ty-12,86*f.power);
+    rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.32,c0);rg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha=.62*fade*impact;ctx.fillStyle=rg;
+    ctx.beginPath();ctx.arc(f.tx,f.ty-12,86*f.power,0,7);ctx.fill();
+    // --- hình dạng riêng theo hệ ---
+    const grow=impact*(1-k*.25);
+    if(f.elem==='Hỏa'){
+      for(let i=0;i<7;i++){
+        const fx=f.tx+(i-3)*14*f.power,h=(44+((i*53)%74))*f.power*grow;
+        fxFlame(ctx,fx,gy+4,h,10.5*f.power,i%2?'#ff7a1a':'#ffb020',.72*fade,Math.sin(f.t*11+i*1.7)*7);
+        fxFlame(ctx,fx,gy+4,h*.58,7*f.power,'#ffe27a',.85*fade,Math.sin(f.t*13+i)*5);
+      }
+    }else if(f.elem==='Lôi'){
+      f.bolts.forEach((pts,bi)=>{
+        if(k<.1+bi*.035)return;
+        [[7,c0,.34],[3.4,c1,.8],[1.5,'#ffffff',.95]].forEach(([w,c,a])=>{
+          ctx.globalAlpha=a*fade;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();
+          pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+        });
+      });
+    }else if(f.elem==='Thủy'){
+      for(let i=0;i<4;i++){
+        ctx.globalAlpha=(.75-i*.15)*fade;ctx.strokeStyle=i%2?'#7dd3fc':'#e0f7ff';
+        ctx.lineWidth=6-i*1.1;ctx.beginPath();
+        ctx.arc(f.tx,f.ty+18,(30+i*19)*f.power*grow,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+      }
+      for(let i=0;i<9;i++){
+        const a=f.seed+i*.7+f.t*2.4;
+        ctx.globalAlpha=.85*fade;ctx.fillStyle='#bdefff';
+        ctx.beginPath();ctx.ellipse(f.tx+Math.cos(a)*52*f.power*grow,f.ty-24+Math.sin(a)*34*f.power,3.4,6,a,0,7);ctx.fill();
+      }
+    }else if(f.elem==='Băng'){
+      for(let i=0;i<7;i++){
+        const fx=f.tx+(i-3)*17*f.power,h=(46+((i*41)%52))*f.power*grow;
+        fxCrystal(ctx,fx,gy+5,h,10*f.power,i%2?'#7dd3fc':'#c9f4ff',.82*fade,(i-3)*.13);
+      }
+    }else if(f.elem==='Mộc'){
+      for(let i=0;i<12;i++){
+        const a=f.seed+i*.52+f.t*2.8,rad=(24+((i*29)%46))*f.power*grow;
+        fxPetal(ctx,f.tx+Math.cos(a)*rad,f.ty-18+Math.sin(a)*rad*.62,8*f.power,
+          i%3?'#7be382':'#ffb7d5',.88*fade,a+f.t*4);
+      }
+      ctx.globalAlpha=.7*fade;ctx.strokeStyle='#4ade80';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(f.tx,gy-6,rr*.9,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+    }else if(f.elem==='Ám'){
       for(let i=0;i<3;i++){
-        const a0=f.seed+i*2.1+k*2.4, rad=(30+f.slot*7)*(0.7+k*.6);
-        ctx.globalAlpha=.75*fade;ctx.strokeStyle=i===1?'#ffffff':c0;
-        ctx.lineWidth=(7-i*1.6)*(1-k*.6);
-        ctx.beginPath();ctx.arc(f.tx,f.ty-10,rad,a0,a0+1.5);ctx.stroke();
+        ctx.globalAlpha=(.8-i*.2)*fade;ctx.strokeStyle=i?'#c084fc':'#7e22ce';
+        ctx.lineWidth=7-i*1.8;ctx.beginPath();
+        for(let a=0;a<Math.PI*3.4;a+=.22){
+          const rad=(6+a*13)*f.power*grow,ang=a+f.seed+f.t*5+i*2.1;
+          const x=f.tx+Math.cos(ang)*rad,y=f.ty-16+Math.sin(ang)*rad*.6;
+          a?ctx.lineTo(x,y):ctx.moveTo(x,y);
+        }
+        ctx.stroke();
+      }
+    }else if(f.elem==='Quang'){
+      for(let i=0;i<9;i++){
+        const a=-Math.PI/2+(i-4)*.24,len=(84+((i*31)%40))*f.power*grow;
+        ctx.globalAlpha=.66*fade;ctx.strokeStyle=i%2?'#fde68a':'#ffffff';ctx.lineWidth=5;
+        ctx.beginPath();ctx.moveTo(f.tx,f.ty-16);
+        ctx.lineTo(f.tx+Math.cos(a)*len,f.ty-16+Math.sin(a)*len);ctx.stroke();
+      }
+      ctx.globalAlpha=.85*fade;ctx.strokeStyle='#fff7cc';ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(f.tx,f.ty-88*f.power*grow,30*f.power,9*f.power,0,0,7);ctx.stroke();
+    }else if(f.elem==='Nham'){
+      for(let i=0;i<7;i++){
+        const fx=f.tx+(i-3)*18*f.power,h=(40+((i*43)%48))*f.power*grow;
+        ctx.globalAlpha=.9*fade;ctx.fillStyle=i%2?'#b45309':'#f59e0b';ctx.beginPath();
+        ctx.moveTo(fx-11*f.power,gy+5);ctx.lineTo(fx+(i-3)*3,gy+5-h);ctx.lineTo(fx+11*f.power,gy+5);
+        ctx.closePath();ctx.fill();
+        ctx.globalAlpha=.55*fade;ctx.fillStyle='#fde68a';ctx.beginPath();
+        ctx.moveTo(fx+(i-3)*3,gy+5-h);ctx.lineTo(fx+11*f.power,gy+5);ctx.lineTo(fx,gy+5);ctx.closePath();ctx.fill();
+      }
+    }else{
+      for(let i=0;i<10;i++){
+        const a=f.seed+i*.63+f.t*3,rad=(28+((i*23)%44))*f.power*grow;
+        const x=f.tx+Math.cos(a)*rad,y=f.ty-18+Math.sin(a)*rad*.65,r=9*f.power;
+        ctx.globalAlpha=.9*fade;ctx.fillStyle=i%2?c1:'#ffffff';ctx.beginPath();
+        ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);
+        ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill();
       }
     }
-    // hạt sáng bay
-    f.parts.forEach(pt=>{
-      const a=clamp(pt.life-k*f.dur,0,1);
-      if(a<=0)return;
-      ctx.globalAlpha=a;ctx.fillStyle=pt.c;
-      ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,7);ctx.fill();
-      ctx.globalAlpha=a*.15;
-      ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r*1.8,0,7);ctx.fill();
+    // --- cột sáng cho skill mạnh / tuyệt kỹ ---
+    if(f.slot>=4){
+      const bw=(13+f.slot*4)*impact,grad=ctx.createLinearGradient(0,f.ty-215,0,gy);
+      grad.addColorStop(0,'rgba(255,255,255,0)');grad.addColorStop(.5,c0);grad.addColorStop(1,'#ffffff');
+      ctx.globalAlpha=.4*fade;ctx.fillStyle=grad;ctx.beginPath();
+      ctx.moveTo(f.tx-bw*1.5,f.ty-215);ctx.lineTo(f.tx+bw*1.5,f.ty-215);
+      ctx.lineTo(f.tx+bw*.6,gy);ctx.lineTo(f.tx-bw*.6,gy);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=.55*fade;ctx.fillStyle='#ffffff';ctx.beginPath();
+      ctx.moveTo(f.tx-bw*.42,f.ty-215);ctx.lineTo(f.tx+bw*.42,f.ty-215);
+      ctx.lineTo(f.tx+bw*.22,gy);ctx.lineTo(f.tx-bw*.22,gy);ctx.closePath();ctx.fill();
+    }
+    // --- mảnh vỡ / tia lửa bay theo hướng, không còn bong bóng tròn ---
+    f.shards.forEach(pt=>{
+      const a=clamp(pt.life-k*f.dur,0,1);if(a<=0)return;
+      const ang=Math.atan2(pt.vy,pt.vx);
+      ctx.globalAlpha=a;ctx.strokeStyle=pt.c;ctx.lineWidth=pt.w;
+      ctx.beginPath();ctx.moveTo(pt.x,pt.y);
+      ctx.lineTo(pt.x-Math.cos(ang)*pt.len,pt.y-Math.sin(ang)*pt.len);ctx.stroke();
+      ctx.globalAlpha=a*.9;ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(pt.x,pt.y,pt.w*.75,0,7);ctx.fill();
     });
+    // --- vòng tụ lực ở người tung ---
+    ctx.globalAlpha=.65*fade;ctx.strokeStyle=c0;ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.ellipse(f.cx,f.cy+30,(28+f.slot*5)*(1-k*.4),(28+f.slot*5)*.34*(1-k*.4),0,0,7);ctx.stroke();
   });
   ctx.restore();ctx.globalAlpha=1;
 }
