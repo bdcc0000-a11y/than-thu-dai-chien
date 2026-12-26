@@ -240,7 +240,14 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 #exJoy.on{opacity:.95;background:rgba(10,17,48,.45);border-color:rgba(255,211,77,.8)}
 #exJoyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.65);transform:translate(-50%,-50%);pointer-events:none}
 #exJoy.on #exJoyKnob{background:rgba(255,211,77,.75)}
-#exTalkFab{position:absolute;right:14px;bottom:26px;width:62px;height:62px;border-radius:50%;font-size:27px;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.4;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.exFab{position:absolute;border-radius:50%;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.45;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#fff;font-weight:900}
+.exFab.on{opacity:1;box-shadow:0 0 16px rgba(255,211,77,.85);animation:talkPulse 1s infinite alternate}
+#exHealFab{right:88px;bottom:16px;width:52px;height:52px;font-size:23px}
+#exHealFab.on{background:rgba(34,197,94,.85);border-color:#bbf7d0}
+#exCapFab{right:20px;bottom:96px;width:52px;height:52px;font-size:23px}
+#exCapFab.on{background:rgba(236,72,153,.9);border-color:#fbcfe8}
+#exCapFab small{position:absolute;right:-4px;top:-4px;background:#ffd34d;color:#3a2400;font-size:11px;border-radius:99px;padding:1px 6px}
+#exTalkFab{position:absolute;right:14px;bottom:20px;width:62px;height:62px;border-radius:50%;font-size:27px;background:rgba(10,17,48,.35);border:2px solid rgba(255,255,255,.3);opacity:.4;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #exTalkFab.near{opacity:1;background:rgba(34,197,94,.85);border-color:#bbf7d0;box-shadow:0 0 18px rgba(74,222,128,.9);animation:talkPulse 1s infinite alternate}
 @keyframes talkPulse{from{transform:scale(1)}to{transform:scale(1.09)}}
 </style>
@@ -330,17 +337,13 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
     <div class="exStage">
       <canvas id="exCanvas" width="375" height="430"></canvas>
       <div id="exJoy" aria-label="Joystick di chuyển"><div id="exJoyKnob"></div></div>
-      <button id="exTalkFab" aria-label="Nói chuyện với NPC">💬</button>
+      <button id="exTalkFab" aria-label="Nói chuyện / vào hang">💬</button>
+      <button class="exFab" id="exHealFab" aria-label="Hồi máu đội">🍖</button>
+      <button class="exFab" id="exCapFab" aria-label="Bắt pet bằng hồ lô">🍐<small id="exCapN"></small></button>
     </div>
     <div class="battleHud">
       <div class="exPetRow" id="exPets"></div>
-      <div class="battleBtns">
-        <button class="btn pink" id="exCapture">🔮 Bắt pet</button>
-        <button class="btn ghost" id="exHeal">🍖 Hồi máu</button>
-        <button class="btn ghost" id="exCave">🕳️ Hang động</button>
-        <button class="btn ghost" id="exHome">🏰 Về thành</button>
-      </div>
-      <p class="smallMuted center" style="margin:7px 0 0">🕹️ WASD/mũi tên để chạy • phím E nói chuyện NPC • phím 1–5 đổi pet • 📖 Truyện để xem 12 Chương & 36 NPC</p>
+      
     </div>
   </div>
 </div>
@@ -19225,15 +19228,24 @@ function renderExPets(){
 function updateExButtons(){
   if(!EX)return;
   const target=EX.engagedPack?EX.engagedPack.find(w=>!w.dead):null;
-  const capBtn=$('#exCapture');
-  capBtn.disabled=!(target&&target.hp/target.maxHp<.45&&gourdStock().some(n=>n>0));
-  capBtn.textContent=target?`🍐 🍐 Bắt ×${gourdStock().reduce((a,b)=>a+b,0)}`:'🍐 Bắt pet';
-  const caveBtn=$('#exCave'),near=exNearCave();
-  if(caveBtn){caveBtn.disabled=!near;
-    caveBtn.textContent=EX.cave?'🚪 Ra hang':near?'🕳️ Vào hang':'🕳️ Hang động'}
-  const talkBtn=$('#exTalkFab'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null;
-  if(talkBtn){talkBtn.classList.toggle('near',!!nearNpc);
-    talkBtn.title=nearNpc?'Nói chuyện: '+nearNpc.name:'Chưa gần NPC nào'}
+  const stock=gourdStock().reduce((a,b)=>a+b,0);
+  const capBtn=$('#exCapFab');
+  if(capBtn){capBtn.classList.toggle('on',!!(target&&target.hp/target.maxHp<.45&&stock>0));
+    const n=$('#exCapN');if(n)n.textContent='×'+stock}
+  const healBtn=$('#exHealFab');
+  if(healBtn)healBtn.classList.toggle('on',S.food>=30&&EX.pets.some(p=>!p.dead&&p.hp<p.maxHp*.98));
+  const talkBtn=$('#exTalkFab'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null,nearCave=exNearCave();
+  if(talkBtn){
+    const npcD=nearNpc?Math.hypot(nearNpc.x-EX.x,nearNpc.y-EX.y):1e9;
+    const caveD=nearCave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE)
+      :nearCave?Math.hypot(nearCave.x-EX.x,nearCave.y-EX.y):1e9;
+    if(nearCave&&caveD<=npcD){talkBtn.textContent=EX.cave?'🚪':'🕳️';
+      talkBtn.classList.add('near');talkBtn.title=EX.cave?'Ra hang':'Vào hang'}
+    else if(nearNpc){talkBtn.textContent='💬';talkBtn.classList.add('near');
+      talkBtn.title='Nói chuyện: '+nearNpc.name}
+    else{talkBtn.textContent='💬';talkBtn.classList.remove('near');
+      talkBtn.title='Gần NPC để nói chuyện, gần cửa hang để vào hang'}
+  }
 }
 function exCastSkill(caster,skill,scale=1){
   const foes=caster.side==='player'?(EX.engagedPack||[]).filter(w=>!w.dead):[exActive()].filter(p=>p&&!p.dead);
@@ -19757,10 +19769,8 @@ function drawExUnit(ctx,u,time){
     AudioSys.stopMusic();if(S.music)AudioSys.startMusic(false);
     showView('home');
   };
-  document.getElementById('exCave').onclick=()=>{exToggleCave()};
-  document.getElementById('exHome').onclick=()=>{if(EX){exTeleportHome(true);AudioSys.sfx('click')}};
   document.getElementById('exStory').onclick=()=>{if(EX&&window.StorySys){StorySys.openJournal('chapters');AudioSys.sfx('click')}};
-  document.getElementById('exTalkFab').onclick=()=>{if(EX&&window.StorySys&&StorySys.findNearNpc(EX)){StorySys.talk();AudioSys.sfx('click')}};
+  document.getElementById('exTalkFab').onclick=()=>{if(!EX)return;const npc=window.StorySys?StorySys.findNearNpc(EX):null,cave=exNearCave();const npcD=npc?Math.hypot(npc.x-EX.x,npc.y-EX.y):1e9;const caveD=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):cave?Math.hypot(cave.x-EX.x,cave.y-EX.y):1e9;if(cave&&caveD<=npcD){exToggleCave();AudioSys.sfx('click')}else if(npc){StorySys.talk(npc);AudioSys.sfx('click')}};
   /* joystick cố định góc dưới-trái */
   const joyEl=document.getElementById('exJoy'),knob=document.getElementById('exJoyKnob');
   let joyPid=null;
@@ -19782,11 +19792,14 @@ function drawExUnit(ctx,u,time){
   joyEl.addEventListener('pointercancel',joyEnd);
   window.addEventListener('keydown',e=>{
     if((e.code==='KeyE'||e.code==='Space')&&EX&&window.StorySys&&!$('#modalWrap').classList.contains('on')){
-      const near=StorySys.findNearNpc(EX);
-      if(near){e.preventDefault();StorySys.talk(near);AudioSys.sfx('click')}
+      const near=StorySys.findNearNpc(EX),cave=exNearCave();
+      const npcD=near?Math.hypot(near.x-EX.x,near.y-EX.y):1e9;
+      const caveD=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):cave?Math.hypot(cave.x-EX.x,cave.y-EX.y):1e9;
+      if(cave&&caveD<=npcD){e.preventDefault();exToggleCave();AudioSys.sfx('click')}
+      else if(near){e.preventDefault();StorySys.talk(near);AudioSys.sfx('click')}
     }
   });
-  document.getElementById('exHeal').onclick=()=>{
+  document.getElementById('exHealFab').onclick=()=>{
     if(!EX)return;
     if(S.food<30){toast('🍖 Cần 30 thức ăn để hồi máu cả đội');return}
     S.food-=30;
@@ -19807,7 +19820,7 @@ function drawExUnit(ctx,u,time){
     exCastSkill(caster,skill,1.15);
     vibrate([50,40,100]);updateExButtons();
   };
-  document.getElementById('exCapture').onclick=()=>{
+  document.getElementById('exCapFab').onclick=()=>{
     if(!EX||!EX.engagedPack)return;
     const target=EX.engagedPack.find(w=>!w.dead&&w.hp/w.maxHp<.45);
     if(!target)return;
