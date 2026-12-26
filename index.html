@@ -929,18 +929,30 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
   }
 }
 function drawPixelTree(ctx,x,y,s,pal,pine){
-  pxRect(ctx,x-5*s,y-16*s,10*s,18*s,'rgba(0,0,0,.25)');
-  pxRect(ctx,x-4*s,y-24*s,8*s,26*s,pal.trunk);
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y+2,26*s,8*s,0,0,7);ctx.fill();
+  pxRect(ctx,x-4*s,y-26*s,8*s,28*s,pal.trunk);
+  pxRect(ctx,x-4*s,y-26*s,3*s,28*s,'rgba(255,255,255,.25)');
+  const blob=(cx,cy,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()};
   if(pine){
-    [[30,26],[24,44],[16,60]].forEach(([w,hh],i)=>{
-      pxRect(ctx,x-w*s/2,y-(24+hh)*s,w*s,20*s,i%2?pal.tree:pal.tree2);
-      pxRect(ctx,x-w*s/2,y-(24+hh)*s,w*s,5*s,'rgba(255,255,255,.35)')});
+    [[30,-30],[24,-50],[16,-68]].forEach(([w,yy],i)=>{
+      ctx.fillStyle=i%2?pal.tree:pal.tree2;ctx.beginPath();
+      ctx.moveTo(x-w*s,y+yy*s+18*s);ctx.lineTo(x,y+(yy-16)*s);ctx.lineTo(x+w*s,y+yy*s+18*s);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();
+      ctx.moveTo(x-w*s*.45,y+yy*s+8*s);ctx.lineTo(x,y+(yy-16)*s);ctx.lineTo(x+w*s*.2,y+yy*s+8*s);
+      ctx.closePath();ctx.fill();});
   }else{
-    pxRect(ctx,x-26*s,y-66*s,52*s,40*s,pal.tree);
-    pxRect(ctx,x-19*s,y-76*s,38*s,18*s,pal.tree2);
-    pxRect(ctx,x-26*s,y-66*s,52*s,8*s,'rgba(255,255,255,.3)');
-    pxRect(ctx,x-14*s,y-52*s,8*s,8*s,pal.accent);pxRect(ctx,x+8*s,y-44*s,8*s,8*s,'#ff6b9d');
+    blob(x,y-52*s,30*s,pal.tree);
+    blob(x-20*s,y-40*s,20*s,pal.tree);
+    blob(x+20*s,y-40*s,20*s,pal.tree);
+    blob(x,y-68*s,22*s,pal.tree2);
+    blob(x-13*s,y-60*s,13*s,'rgba(255,255,255,.28)');
+    blob(x+12*s,y-46*s,7*s,pal.accent);
+    blob(x-16*s,y-38*s,6*s,'#ff8fab');
+    blob(x+4*s,y-72*s,6*s,'rgba(255,255,255,.5)');
   }
+  ctx.restore();
 }
 function drawPixelHouse(ctx,x,y,s,pal,roof){
   pxRect(ctx,x-34*s,y-8*s,68*s,10*s,'rgba(0,0,0,.25)');
@@ -9261,6 +9273,7 @@ function openShop(){
    {icon:'🍖',name:'120 thức ăn',cost:30,reward:{food:120}},
    {icon:'🔷',name:'80 tinh hoa tiến hóa',cost:50,reward:{essence:80}},
    {icon:'🔮',name:'5 cầu bắt pet',cost:40,reward:{orbs:5}},
+   ...GOURDS.map(g=>({icon:'🍐',name:g.name+' ×3',cost:Math.round(g.price/10),gourd:g.id,reward:{}})),
    {icon:'🎁',name:'Gói hỗn hợp',cost:90,reward:{gold:4000,food:80,essence:60,orbs:3}},
   ];
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🛒 Cửa hàng</h2>
@@ -9271,7 +9284,7 @@ function openShop(){
 function buyItem(i){
   const it=window.__shopItems[i];
   if(S.gems<it.cost){toast('💎 Thiếu kim cương');return}
-  S.gems-=it.cost;grantRewards(it.reward);save();AudioSys.sfx('coin');toast(`🛒 Đã mua ${it.name}`);renderRes();openShop();
+  S.gems-=it.cost;grantRewards(it.reward);if(it.gourd!==undefined)gourdStock()[it.gourd]+=3;save();AudioSys.sfx('coin');toast(`🛒 Đã mua ${it.name}`);renderRes();openShop();
 }
 
 /* ---------- Modes setup ---------- */
@@ -9659,7 +9672,7 @@ function updateUnit(u,dt){
   if(u.side==='enemy'){
     u.skillCool-=dt*slowFactor;
     if(u.skillCool<=0&&!B.telegraph){
-      u.skillCool=rand(6.5,10.5);
+      u.skillCool=rand(3.5,5.5);
       const o={lv:u.lv,stage:u.stage,star:u.star};
       const usable=u.pet.skills.filter(sk=>skillUnlocked(sk,o));
       if(usable.length){
@@ -10992,8 +11005,8 @@ function updateExButtons(){
   if(!EX)return;
   const target=EX.engagedPack?EX.engagedPack.find(w=>!w.dead):null;
   const capBtn=$('#exCapture'),ultBtn=$('#exUlt');
-  capBtn.disabled=!(target&&target.hp/target.maxHp<.45&&S.orbs>0);
-  capBtn.textContent=target?`🔮 Bắt (${S.orbs})`:'🔮 Bắt pet';
+  capBtn.disabled=!(target&&target.hp/target.maxHp<.45&&gourdStock().some(n=>n>0));
+  capBtn.textContent=target?`🍐 Bắt (${gourdStock().reduce((a,b)=>a+b,0)} hồ lô)`:'🍐 Bắt pet';
   const caveBtn=$('#exCave'),near=exNearCave();
   if(caveBtn){caveBtn.disabled=!near;
     caveBtn.textContent=EX.cave?'🚪 Ra hang':near?'🕳️ Vào hang':'🕳️ Hang động'}
@@ -11064,7 +11077,7 @@ function exUpdateFighter(u,dt,foes,anchor){
       const o={lv:u.lv,stage:u.stage,star:u.star};
       const usable=u.pet.skills.filter(sk=>skillUnlocked(sk,o)&&sk.slot<=3);
       if(usable.length){exCastSkill(u,pick(usable),u.side==='enemy'?.82:.85)}
-      u.skillCool=rand(5,8.5);
+      u.skillCool=rand(2.6,4.4);
     }
   }else if(anchor){
     // bám chủ mượt: vận tốc nội suy, vùng chết rộng, không vọt qua điểm bám gây rung
@@ -11243,6 +11256,20 @@ function drawExplore(time){
     ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill();ctx.restore()});
   EX.vfx.render(ctx,exMapW()*EX_TILE,exMapH()*EX_TILE);drawSkillFx(ctx,EX.fx);studioDraw(ctx,1/60);
+  if(EX.throwAnim){const a=EX.throwAnim;a.t+=1/60;const p=Math.min(1,a.t/a.dur);
+    let gx,gy,rot=0;
+    if(p<.32){const q=p/.32;gx=a.sx+(a.tx-a.sx)*q;gy=a.sy+(a.ty-a.sy)*q-Math.sin(q*Math.PI)*130;rot=q*9}
+    else{gx=a.tx+Math.sin(a.t*22)*Math.max(0,7-(p-.32)*14);gy=a.ty+26;rot=Math.sin(a.t*22)*.28}
+    ctx.save();ctx.translate(gx-EX.cam.x,gy-EX.cam.y);ctx.rotate(rot);
+    ctx.fillStyle=a.g.color;ctx.strokeStyle=a.g.dark;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(0,-9,10,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(0,8,15,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#8a5a26';ctx.fillRect(-4,-24,8,7);
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(-5,-12,3.4,0,7);ctx.fill();
+    ctx.restore();
+    if(p>=.32&&p<.9){ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle=a.g.color;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(a.tx-EX.cam.x,a.ty+18-EX.cam.y,26+Math.sin(a.t*10)*5,0,7);ctx.stroke();ctx.restore()}
+    if(p>=1)EX.throwAnim=null;}
   EX.floaters.forEach(f=>{ctx.save();ctx.globalAlpha=1-Math.max(0,f.t-.7)/.45;
     ctx.font=`1000 ${f.big?17:13.5}px system-ui`;ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.78)';
     ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
@@ -11311,6 +11338,7 @@ function drawTamer(ctx,time){
   ctx.restore();
 }
 function drawExUnit(ctx,u,time){
+  if(u.capturing&&EX.throwAnim&&EX.throwAnim.t>.6)return; // đã bị hút vào hồ lô
   if(u.dead&&u.deathT>.7)return;
   const size=petDrawSize(u.stage,u.giant?158:104);
   let x=u.x,y=u.y;
@@ -11398,33 +11426,68 @@ function drawExUnit(ctx,u,time){
   document.getElementById('exCapture').onclick=()=>{
     if(!EX||!EX.engagedPack)return;
     const target=EX.engagedPack.find(w=>!w.dead&&w.hp/w.maxHp<.45);
-    if(!target||S.orbs<=0)return;
-    S.orbs--;EX.actionRow=4;EX.actionT=1.0;
-    const hpFrac=target.hp/target.maxHp;
-    const base=target.pet._rar==='SSR'?.3:target.pet._rar==='SR'?.5:.68;
-    const chance=clamp(base+(0.45-hpFrac)*.6+(S.tamer==='thuy'?.15:0),.05,.97);
-    AudioSys.sfx('capture');vibrate(50);
-    setTimeout(()=>{
-      if(!EX)return;
-      if(Math.random()<chance){
-        const gr=grantPet(target.id);S.stats.captures++;save();renderRes();
-        exFloater(target.x,target.y-90,gr.isNew?'🔮 BẮT THÀNH CÔNG!':`🔮 +${gr.shards} MẢNH`,'#ffd34d',true);
-        EX.vfx.spawnSparks(target.x,target.y,['#ffd34d','#45e3ff','#fff'],36,230);
-        toast(gr.isNew?`🎉 ${target.pet.name} đã gia nhập đội!`:`🔮 Nhận +${gr.shards} mảnh ${target.pet.name}`);
-        target.hp=0;target.dead=true;target.deathT=0;
-        if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
-        setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
-      }else{
-        target.atk*=1.12;
-        exFloater(target.x,target.y-90,'💢 THOÁT RA RỒI!','#fda4af',true);
-        toast(`💢 ${target.pet.name} thoát khỏi cầu và nổi giận +12% công!`);
-      }
-      updateExButtons();
-    },650);
-    updateExButtons();
+    if(!target)return;
+    if(gourdStock().every(n=>n<=0)){toast('🍐 Hết hồ lô — mua ở Cửa hàng trang chủ');return}
+    openGourdPicker(target);
   };
 })();
 
+/* ---------- 6 bình hồ lô bắt pet ---------- */
+const GOURDS=[
+ {id:0,name:'Hồ Lô Tre',color:'#84cc16',dark:'#3f6212',rate:1,price:60,desc:'Hồ lô tre dân dã, bắt pet thường'},
+ {id:1,name:'Hồ Lô Lam Ngọc',color:'#38bdf8',dark:'#075985',rate:1.35,price:140,desc:'Ngọc lam mát lạnh, pet khó thoát hơn'},
+ {id:2,name:'Hồ Lô Tử Kim',color:'#c084fc',dark:'#6b21a8',rate:1.7,price:300,desc:'Tử kim trấn linh, hợp pet SR'},
+ {id:3,name:'Hồ Lô Xích Viêm',color:'#f97316',dark:'#9a3412',rate:2.1,price:550,desc:'Lửa đỏ phong ấn, hợp pet SSR'},
+ {id:4,name:'Hồ Lô Huyền Băng',color:'#a5f3fc',dark:'#155e75',rate:2.6,price:900,desc:'Băng huyền đóng băng linh hồn pet'},
+ {id:5,name:'Hồ Lô Thần Thánh',color:'#fde047',dark:'#a16207',rate:3.4,price:1600,desc:'Thần khí hồ lô, gần như chắc chắn bắt được'},
+];
+function gourdSvg(g,size=44){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><path d="M24 4c3 0 5 2 5 5 6 2 9 7 9 13 0 4-2 7-4 9 3 2 5 6 5 10 0 8-7 13-15 13S9 51 9 41c0-4 2-8 5-10-2-2-4-5-4-9 0-6 3-11 9-13 0-3 2-5 5-5z" fill="${g.color}" stroke="${g.dark}" stroke-width="2.5" transform="translate(0,-6)"/><rect x="20" y="1" width="8" height="6" rx="2" fill="#8a5a26"/><path d="M15 30c6 3 12 3 18 0" stroke="${g.dark}" stroke-width="2.5" fill="none"/><circle cx="19" cy="20" r="3" fill="rgba(255,255,255,.65)"/></svg>`;
+}
+function gourdStock(){if(!S.gourds)S.gourds=[12,3,1,0,0,0];return S.gourds}
+function openGourdPicker(target){
+  const stock=gourdStock();
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>🍐 Chọn bình hồ lô bắt ${esc(target.pet.name)}</h2>
+  <p class="sub">Máu pet còn <b>${Math.round(target.hp/target.maxHp*100)}%</b> — hồ lô càng xịn tỉ lệ bắt càng cao. Quăng hồ lô trúng pet, pet bị hút vào bình và rung 3 nhịp!</p>
+  <div class="skillList">${GOURDS.map(g=>{
+    const base=target.pet._rar==='SSR'?.3:target.pet._rar==='SR'?.5:.68;
+    const chance=Math.round(clamp((base+(0.45-target.hp/target.maxHp)*.6+(S.tamer==='thuy'?.15:0))*g.rate,.05,.98)*100);
+    return `<button class="skillRow" ${stock[g.id]<=0?'disabled style="opacity:.45"':''} onclick="G.throwGourd(${g.id})">
+    <div class="sic" style="background:transparent;border:none">${gourdSvg(g,40)}</div>
+    <div><b>${g.name}</b><span>${g.desc} • Tỉ lệ ~${chance}%</span></div>
+    <div class="cost">×${stock[g.id]}</div></button>`}).join('')}</div>
+  <p class="smallMuted">Mua thêm hồ lô ở Cửa hàng 🛒 (trang chủ). Hạ pet hoang cũng có cơ hội rớt hồ lô.</p>`);
+  window.__gourdTarget=target;
+}
+function throwGourd(gid){
+  const target=window.__gourdTarget,g=GOURDS[gid],stock=gourdStock();
+  if(!EX||!target||target.dead||stock[gid]<=0)return;
+  stock[gid]--;closeModal();save();renderRes();
+  EX.actionRow=4;EX.actionT=1.2;EX.throwAnim={g,t:0,dur:1.9,sx:EX.x,sy:EX.y-40,tx:target.x,ty:target.y-10,target};
+  target.capturing=true;
+  const base=target.pet._rar==='SSR'?.3:target.pet._rar==='SR'?.5:.68;
+  const chance=clamp((base+(0.45-target.hp/target.maxHp)*.6+(S.tamer==='thuy'?.15:0))*g.rate,.05,.98);
+  AudioSys.sfx('capture');vibrate(50);
+  setTimeout(()=>{
+    if(!EX)return;target.capturing=false;
+    if(Math.random()<chance){
+      const gr=grantPet(target.id);S.stats.captures++;save();renderRes();
+      exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
+      EX.vfx.spawnSparks(target.x,target.y,[g.color,'#ffd34d','#fff'],40,240);
+      toast(gr.isNew?`🎉 ${target.pet.name} đã vào ${g.name} và gia nhập đội!`:`🍐 Nhận +${gr.shards} mảnh ${target.pet.name}`);
+      target.hp=0;target.dead=true;target.deathT=0;
+      if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
+      setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
+    }else{
+      target.atk*=1.12;
+      exFloater(target.x,target.y-90,'💢 PHÁ BÌNH THOÁT RA!','#fda4af',true);
+      toast(`💢 ${target.pet.name} phá ${g.name} thoát ra, nổi giận +12% công!`);
+    }
+    updateExButtons();
+  },1950);
+  updateExButtons();
+}
 /* ---------- Starter & init ---------- */
 let starterPick=2;
 function showStarter(){
@@ -11536,7 +11599,7 @@ function runAutotest(){
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
