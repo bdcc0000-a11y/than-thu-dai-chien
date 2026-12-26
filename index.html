@@ -19993,6 +19993,11 @@ function setupDemo(kind){
   else if(kind==='openworld')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=760},300);
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
+  else if(kind==='npcstory')setTimeout(async()=>{S.tamer='hoa';S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null};S.visitedRegions=['dien'];await startExplore('dien');
+    EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});EX.energy=100;
+    const npc=(EX.npcs||[]).find(n=>n.id==='npc_01_xich_diem');if(npc&&window.StorySys)StorySys.talk(npc);const tt=document.getElementById('toast');if(tt)tt.style.display='none';
+  },300);
   else if(kind==='explore')setTimeout(async()=>{S.tamer='hoa';await startExplore();
     EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});EX.energy=100;

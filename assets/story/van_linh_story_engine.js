@@ -17,22 +17,44 @@
     if (!global.S) return null;
     if (!global.S.story) {
       global.S.story = {
-        chapter: 1,
-        dongTam: 50,
-        recruited: ['npc_01_xich_diem'],
-        activeAllies: ['npc_01_xich_diem'],
-        defeated: [],
-        talked: [],
-        choices: {},
-        ending: null,
+        chapter: 1, dongTam: 50, recruited: [], activeAllies: [], borrowed: null,
+        defeated: [], talked: [], choices: {}, completedChapters: [], ending: null,
       };
     }
     const st = global.S.story;
-    if (!Array.isArray(st.recruited)) st.recruited = ['npc_01_xich_diem'];
-    if (!Array.isArray(st.activeAllies)) st.activeAllies = ['npc_01_xich_diem'];
+    st.chapter = Math.max(1, Math.min(12, st.chapter || 1));
+    if (!Array.isArray(st.recruited)) st.recruited = [];
+    if (!Array.isArray(st.activeAllies)) st.activeAllies = [];
     if (!Array.isArray(st.defeated)) st.defeated = [];
     if (!Array.isArray(st.talked)) st.talked = [];
     if (!st.choices) st.choices = {};
+    if (!Array.isArray(st.completedChapters)) {
+      // Save cũ: các chương trước chương hiện tại coi như đã qua, không khóa ngược.
+      st.completedChapters = [];
+      for (let c = 1; c < st.chapter; c++) st.completedChapters.push(c);
+    }
+    // Di trú save cũ: đồng hành vĩnh viễn -> pet mượn của đúng đoạn hiện tại (nếu còn hợp lệ).
+    if (st.borrowed === undefined) st.borrowed = null;
+    if (!st.borrowed && st.activeAllies.length) {
+      const keepId = st.activeAllies.find((id) => isSupportSegment(getNpcById(id), st.chapter));
+      if (keepId) {
+        st.borrowed = { npcId: keepId, chapter: st.chapter, region: segmentRegion(getNpcById(keepId), st.chapter) };
+      }
+      const gone = st.activeAllies.filter((id) => id !== keepId);
+      if (gone.length && !st.pendingFarewell) {
+        const npc = getNpcById(gone[0]);
+        if (npc) st.pendingFarewell = { npcId: npc.id, chapter: st.chapter, line: farewellLine(npc, st.chapter) };
+      }
+      st.activeAllies = [];
+    }
+    if (st.borrowed && !isSupportSegment(getNpcById(st.borrowed.npcId), st.chapter)) {
+      const npc = getNpcById(st.borrowed.npcId);
+      if (npc && !st.pendingFarewell) {
+        st.pendingFarewell = { npcId: npc.id, chapter: st.borrowed.chapter, line: farewellLine(npc, st.borrowed.chapter) };
+      }
+      st.borrowed = null;
+    }
+    st.activeAllies = st.borrowed ? [st.borrowed.npcId] : [];
     return st;
   }
 
@@ -44,7 +66,93 @@
     return getStoryData().npcs.find((n) => n.id === id) || null;
   }
 
-  // Spawn NPCs belonging to current region onto EX.npcs (plus key hub guides in starting cay town)
+  // NPC chỉ cho mượn Linh Thú trong đúng đoạn cốt truyện liên quan tới họ.
+  // Hết chương/đoạn đó pet mượn tự trở về với NPC, không đi suốt hành trình.
+  const SUPPORT_WINDOWS = {
+    npc_01_xich_diem: [1, 9, 12],
+    npc_02_lam_tich: [2, 10, 12],
+    npc_03_thanh_diep: [3, 11, 12],
+    npc_04_tu_dien: [4, 12],
+    npc_06_kim_ly: [7, 12],
+    npc_07_thiet_cuong: [1, 5, 9],
+    npc_08_ba_muc_thao: [1, 3],
+    npc_09_hai_yen: [2, 10],
+    npc_10_huyen_minh: [10],
+    npc_11_moc_lan: [3, 11],
+    npc_12_loi_hai: [4, 10],
+    npc_13_sa_phi: [5],
+    npc_14_mac_van: [5, 6, 8],
+    npc_15_luc_truc: [6],
+    npc_16_nguyet_anh: [8, 12],
+    npc_17_viem_lao: [9, 12],
+    npc_18_co_khi_su: [9, 12],
+  };
+  // Boss phải phá Ấn để qua từng chương (đánh lại không nhảy chương).
+  const CHAPTER_BOSS = {
+    1: 'npc_31_loi_hoang_ho', 2: 'npc_21_viem_khoc', 3: 'npc_22_xich_nha',
+    4: 'npc_28_thien_loi_gia', 5: 'npc_24_thiet_cot', 6: 'npc_32_ngoc_ngac_vuong',
+    7: 'npc_25_huyen_ta', 8: 'npc_29_vong_ky', 9: 'npc_25_huyen_ta',
+    10: 'npc_26_hac_trieu', 11: 'npc_22_xich_nha', 12: 'npc_19_vo_hon_de',
+  };
+  // Nhân vật chủ lực chỉ lộ diện ở đoạn của mình, không đứng ở mọi chương.
+  const APPEARANCE = {
+    npc_01_xich_diem: [1, 9, 12], npc_02_lam_tich: [2, 10, 12],
+    npc_03_thanh_diep: [3, 11, 12], npc_04_tu_dien: [4, 12],
+    npc_06_kim_ly: [7, 12],
+  };
+  function appearanceChapters(npc) {
+    return (npc && (APPEARANCE[npc.id] || npc.chapters)) || [];
+  }
+  const CHOICE_CHAPTER = { savedForestCh3: 3, forgaveXichNha: 11, finalChoice: 12 };
+  const FAREWELLS = {
+    npc_01_xich_diem: 'Đoạn này xong rồi. Viêm Hoàng về với ta — khi Long Vực Hỏa gọi tên, ta sẽ lại đứng cạnh ngươi!',
+    npc_02_lam_tich: 'Sóng đoạn này đã lặng. Thương Hải Long trở về biển của nó, hẹn gặp ngươi khi sóng thần ập tới.',
+    npc_03_thanh_diep: 'Rừng đoạn này đã yên. Cổ Lâm Lộc về giữ rừng cùng ta, đừng quên tiếng khóc của anh đào.',
+    npc_04_tu_dien: 'Hết đoạn của ta rồi. Lôi Ảnh Lang theo ta, lưng ngươi tạm tự giữ lấy nhé!',
+    npc_06_kim_ly: 'Dòng thác đoạn này đã qua. Ta về với sông của mình — khi Hư Không mở cửa, hãy gọi tên ta.',
+  };
+
+  function chapterData(ch) {
+    return getStoryData().chapters.find((c) => c.ch === ch) || null;
+  }
+  function supportChapters(npc) {
+    return (npc && SUPPORT_WINDOWS[npc.id]) || [];
+  }
+  function isSupportSegment(npc, ch) {
+    const cur = ch || (global.S && global.S.story && global.S.story.chapter) || 1;
+    return !!npc && supportChapters(npc).includes(cur);
+  }
+  function segmentRegion(npc, ch) {
+    const c = chapterData(ch);
+    return c ? c.region : (npc && npc.region);
+  }
+  function borrowedNpc(st) {
+    return st && st.borrowed ? getNpcById(st.borrowed.npcId) : null;
+  }
+  function farewellLine(npc, ch) {
+    return FAREWELLS[npc.id] || `Đoạn Chương ${ch} của ta tới đây thôi. ${npc.partner} trở về bên ta — khi cốt truyện lại gọi, ta sẽ hỗ trợ tiếp!`;
+  }
+  // Trả pet mượn khi hết đoạn. Trả về câu chia tay (hoặc null nếu không có pet mượn).
+  function expireBorrowed(reason, regionId) {
+    const st = ensureStoryState();
+    if (!st || !st.borrowed) return null;
+    const b = st.borrowed;
+    const npc = getNpcById(b.npcId);
+    const valid = npc && b.chapter === st.chapter && isSupportSegment(npc, b.chapter)
+      && (!regionId || b.region === regionId);
+    if (valid && reason !== 'manual' && reason !== 'replace') return null;
+    st.borrowed = null;
+    st.activeAllies = [];
+    if (global.EX) { global.EX.allies = []; global.EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 }; }
+    if (!npc) return null;
+    const line = farewellLine(npc, b.chapter);
+    st.pendingFarewell = { npcId: npc.id, chapter: b.chapter, line };
+    if (global.save) global.save();
+    return line;
+  }
+
+  // NPC chỉ xuất hiện đúng chương/vùng của họ: đoạn hiện tại ở vùng của chương,
+  // đã gặp rồi thì ở vùng nhà để nói chuyện/gợi ý, chưa tới chương thì không lộ diện.
   function initRegionStory(EX, regionId) {
     const st = ensureStoryState();
     const data = getStoryData();
@@ -52,38 +160,45 @@
     EX.npcs = [];
     EX.allies = [];
     EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 };
+    const farewell = expireBorrowed('region', regionId);
+    if (farewell) { EX.banner = '👋 ' + farewell; EX.bannerT = 4; }
 
+    const cur = chapterData(st.chapter);
     data.npcs.forEach((n) => {
-      // Show NPCs whose home region matches current region, OR show core story NPCs in Vùng Cây hub if not recruited yet
-      const inRegion = n.region === regionId;
-      const isStarterGuide = regionId === 'cay' && (n.id === 'npc_01_xich_diem' || n.id === 'npc_30_loi_thiet');
-      if (!inRegion && !isStarterGuide) return;
+      const chapters = appearanceChapters(n);
+      const introduced = chapters.length && Math.min(...chapters) <= st.chapter;
+      if (!introduced) return; // chưa tới đoạn của NPC này
+      const inCurrentChapter = chapters.includes(st.chapter) && cur && cur.region === regionId;
+      const ambientHome = n.region === regionId && Math.min(...chapters) < st.chapter;
+      // Địch/thủ hộ của chương sau (vd Xích Nha Ch.11) không đứng chờ sẵn ở vùng nhà.
+      const futureBoss = chapters.some((c) => c > st.chapter) && CHAPTER_BOSS[st.chapter] !== n.id
+        && Object.values(CHAPTER_BOSS).includes(n.id) && !inCurrentChapter;
+      if (!inCurrentChapter && !(ambientHome && !futureBoss)) return;
       let tx = n.pos[0], ty = n.pos[1];
-      // Adjust starter hub positions cleanly around Town (200,206) in Vùng Cây so player meets them immediately!
-      if (regionId === 'cay') {
-        if (n.id === 'npc_01_xich_diem') { tx = 197; ty = 205; }
-        else if (n.id === 'npc_30_loi_thiet') { tx = 213; ty = 206; }
+      // Đoạn Chương 1 quanh Thị Trấn Trung Tâm vùng Điện để người chơi gặp ngay.
+      if (st.chapter === 1 && regionId === 'dien') {
+        const town = {
+          npc_01_xich_diem: [197, 205], npc_07_thiet_cuong: [206, 203],
+          npc_08_ba_muc_thao: [194, 201], npc_30_loi_thiet: [212, 206],
+          npc_31_loi_hoang_ho: [208, 204], npc_05_nguoi_gac: [203, 203],
+        };
+        if (town[n.id]) { tx = town[n.id][0]; ty = town[n.id][1]; }
       }
-      EX.npcs.push({
-        ...n,
-        tx, ty,
-        x: (tx + 0.5) * T,
-        y: (ty + 0.5) * T,
-        animT: Math.random() * 4,
-      });
+      EX.npcs.push({ ...n, tx, ty, x: (tx + 0.5) * T, y: (ty + 0.5) * T, animT: Math.random() * 4 });
     });
 
     spawnActiveAllies(EX);
   }
 
-  // Spawn up to 2 Active Combat Ally NPCs (with their Partner Beasts & real combat power!)
+  // Chỉ pet mượn của đúng đoạn cốt truyện hiện tại mới ra trận cùng người chơi.
   function spawnActiveAllies(EX) {
     const st = ensureStoryState();
     if (!EX || !st) return;
     EX.allies = [];
     EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 };
 
-    const activeIds = st.activeAllies.slice(0, 2);
+    expireBorrowed('segment', EX.region && EX.region.id);
+    const activeIds = st.borrowed ? [st.borrowed.npcId] : [];
     const avgLv = Math.max(
       12,
       Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 10), 0) / Math.max(1, (global.S.team || []).length))
@@ -164,7 +279,8 @@
     const isNeutral = n.faction === 'neutral';
     const defeated = st && st.defeated.includes(n.id);
     const recruited = st && st.recruited.includes(n.id);
-    const active = st && st.activeAllies.includes(n.id);
+    const active = !!(st && st.borrowed && st.borrowed.npcId === n.id);
+    const supportNow = isSupportSegment(n, st && st.chapter);
 
     const size = 86;
     const groundY = n.y + 28;
@@ -197,7 +313,7 @@
     const badge = isEnemy
       ? (defeated ? '✅ Đã phá Ấn' : '⚔️ PHE ĐỊCH')
       : isNeutral ? '🌟 THỦ HỘ'
-      : active ? '⭐ ĐANG RA TRẬN' : recruited ? '🤝 Đồng minh' : '❗ CỐT TRUYỆN';
+      : active ? '⭐ PET MƯỢN ĐOẠN NÀY' : supportNow ? '🤝 HỖ TRỢ ĐOẠN NÀY' : recruited ? '💬 Đã gặp' : '❗ CỐT TRUYỆN';
 
     ctx.textAlign = 'center';
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.88)';
@@ -256,44 +372,46 @@
     if (global.updateExButtons) global.updateExButtons();
   }
 
-  // Called automatically when any wild/boss enemy dies in exKill!
+  // Hạ Boss của đúng chương hiện tại mới qua chương; đánh lại/tiểu boss không nhảy chương.
   function onEnemyDefeated(u) {
     if (!u || !u.storyNpcId) return;
     const st = ensureStoryState();
     const npc = getNpcById(u.storyNpcId);
     if (!st || !npc) return;
+    const firstDefeat = !st.defeated.includes(npc.id);
+    if (firstDefeat) st.defeated.push(npc.id);
 
-    if (!st.defeated.includes(npc.id)) {
-      st.defeated.push(npc.id);
+    const completedNow = CHAPTER_BOSS[st.chapter] === npc.id && !st.completedChapters.includes(st.chapter);
+    if (completedNow) {
+      const doneCh = st.chapter;
+      st.completedChapters.push(doneCh);
       st.dongTam = Math.min(100, (st.dongTam || 50) + 8);
-      const maxCh = Math.max(...(npc.chapters || [1]));
-      if (maxCh >= st.chapter && st.chapter < 12) st.chapter = Math.min(12, maxCh + 1);
-      // Auto-grant chapter ally unlock when beating early chapter bosses
-      const unlockByBoss = {
-        npc_30_loi_thiet: 'npc_01_xich_diem',
-        npc_21_viem_khoc: 'npc_02_lam_tich',
-        npc_22_xich_nha: 'npc_03_thanh_diep',
-        npc_28_thien_loi_gia: 'npc_04_tu_dien',
-        npc_25_huyen_ta: 'npc_06_kim_ly',
-      };
-      const unlockedAlly = unlockByBoss[npc.id];
-      if (unlockedAlly && !st.recruited.includes(unlockedAlly)) st.recruited.push(unlockedAlly);
-      if (global.grantRewards) {
-        global.grantRewards({ gems: 120, gold: 3000, essence: 45, orbs: 4 });
+      if (global.grantRewards) global.grantRewards({ gems: 120, gold: 3000, essence: 45, orbs: 4 });
+      // Hết đoạn: pet mượn của chương này tự trở về với NPC kèm lời chia tay.
+      if (st.borrowed && st.borrowed.chapter === doneCh) {
+        const line = farewellLine(borrowedNpc(st) || npc, doneCh);
+        const lender = borrowedNpc(st);
+        st.pendingFarewell = { npcId: lender ? lender.id : npc.id, chapter: doneCh, line };
+        st.borrowed = null;
+        st.activeAllies = [];
+        if (global.EX) { global.EX.allies = []; global.EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 }; }
       }
+      if (doneCh < 12) st.chapter = doneCh + 1;
       if (global.save) global.save();
       if (global.renderRes) global.renderRes();
+      if (global.EX) {
+        const next = chapterData(st.chapter);
+        global.EX.banner = doneCh >= 12
+          ? '🏆 ĐÃ PHÁ ẤN VÔ HỒN ĐẾ — ĐẠI KẾT CỤC!'
+          : `🏆 QUA CHƯƠNG ${doneCh}! Mở Chương ${st.chapter}: ${next ? next.title : ''}`;
+        global.EX.bannerT = 3.6;
+      }
+    } else if (global.EX) {
+      global.EX.banner = `🏆 ĐÃ PHÁ ẤN ${npc.name.toUpperCase()}!`;
+      global.EX.bannerT = 3;
+      if (global.save) global.save();
     }
-
-    if (global.EX) {
-      global.EX.banner = `🏆 ĐÃ PHÁ ẤN ${npc.name.toUpperCase()}! (+8 Đồng Tâm)`;
-      global.EX.bannerT = 3.2;
-    }
-
-    // Show Defeat Dialogue / Story Choice cutscene!
-    setTimeout(() => {
-      if (global.EX) openNpcDialogue(npc, true);
-    }, 650);
+    setTimeout(() => { if (global.EX) openNpcDialogue(npc, true); }, 650);
   }
 
   function makeStoryChoice(npcId, optIdx) {
@@ -302,6 +420,9 @@
     if (!st || !npc || !npc.storyChoice) return;
     const opt = npc.storyChoice.options[optIdx];
     if (!opt) return;
+    // Lựa chọn chỉ mở ở đúng chương của nó và chỉ chọn một lần.
+    if (CHOICE_CHAPTER[npc.storyChoice.flag] !== st.chapter) return;
+    if (st.choices[npc.storyChoice.flag] !== undefined) return;
 
     st.choices[npc.storyChoice.flag] = opt.val;
     st.dongTam = Math.max(0, Math.min(100, (st.dongTam || 50) + (opt.dongTam || 0)));
@@ -327,22 +448,39 @@
     }
   }
 
-  function toggleCompanion(npcId) {
+  // Mượn pet hỗ trợ đúng đoạn hiện tại; mượn con khác thì trả con cũ trước.
+  function borrowPet(npcId) {
     const st = ensureStoryState();
     const npc = getNpcById(npcId);
-    if (!st || !npc) return;
-    if (!st.recruited.includes(npcId)) st.recruited.push(npcId);
-    const i = st.activeAllies.indexOf(npcId);
-    if (i >= 0) {
-      st.activeAllies.splice(i, 1);
-      if (global.toast) global.toast(`📤 ${npc.name} đã tạm nghỉ tại doanh trại.`);
-    } else {
-      if (st.activeAllies.length >= 2) st.activeAllies.shift();
-      st.activeAllies.push(npcId);
-      if (global.toast) global.toast(`🤝 ${npc.name} & ${npc.partner} đã xuất trận sát cánh cùng bạn!`);
+    if (!st || !npc) return false;
+    if (!isSupportSegment(npc, st.chapter)) {
+      if (global.toast) global.toast(`💬 ${npc.name} chỉ hỗ trợ ở đoạn Chương ${supportChapters(npc).join(', ') || '—'}, giờ chỉ gợi ý thôi.`);
+      return false;
     }
+    const region = segmentRegion(npc, st.chapter);
+    if (global.EX && global.EX.region && global.EX.region.id !== region) {
+      if (global.toast) global.toast('🧭 Pet mượn chỉ theo trong vùng của đoạn cốt truyện này.');
+      return false;
+    }
+    if (st.borrowed && st.borrowed.npcId !== npcId) expireBorrowed('replace');
+    st.borrowed = { npcId, chapter: st.chapter, region };
+    st.activeAllies = [npcId];
+    if (!st.recruited.includes(npcId)) st.recruited.push(npcId);
+    if (global.toast) global.toast(`🤝 ${npc.name} cho mượn ${npc.partner} hỗ trợ Chương ${st.chapter}. Hết chương pet tự trở về!`);
     if (global.save) global.save();
     if (global.EX) spawnActiveAllies(global.EX);
+    return true;
+  }
+  function returnPet() {
+    const line = expireBorrowed('manual');
+    if (line && global.toast) global.toast('👋 ' + line);
+    if (global.EX) spawnActiveAllies(global.EX);
+    return !!line;
+  }
+  function toggleCompanion(npcId) {
+    const st = ensureStoryState();
+    if (st && st.borrowed && st.borrowed.npcId === npcId) return returnPet();
+    return borrowPet(npcId);
   }
 
   function openNpcDialogue(npc, postDefeat = false) {
@@ -360,7 +498,12 @@
     const isAlly = npc.faction === 'ally_core' || npc.faction === 'ally_support';
     const defeated = st.defeated.includes(npc.id);
     const recruited = st.recruited.includes(npc.id);
-    const active = st.activeAllies.includes(npc.id);
+    const active = !!(st.borrowed && st.borrowed.npcId === npc.id);
+    const supportNow = isSupportSegment(npc, st.chapter);
+    const inChapter = appearanceChapters(npc).includes(st.chapter);
+    const chapterDone = st.completedChapters.includes(st.chapter);
+    const farewell = st.pendingFarewell && st.pendingFarewell.npcId === npc.id ? st.pendingFarewell : null;
+    if (farewell) { st.pendingFarewell = null; if (global.save) global.save(); }
 
     const factionBadge = isEnemy
       ? '<span style="background:#dc2626;color:#fff;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:900">⚔️ PHE ĐỊCH · ĐẾ QUỐC VÔ HỒN</span>'
@@ -370,11 +513,18 @@
 
     const d = npc.dialogues || {};
     let line = d.intro || 'Chào người mang Thiên Khế.';
-    if (postDefeat || defeated) line = d.defeat || d.freed || d.climax || line;
-    else if (recruited && (d.join || d.camp)) line = d.join || d.camp;
+    if (farewell) line = farewell.line;
+    else if (postDefeat) line = d.defeat || d.freed || d.climax || line;
+    else if (!inChapter && Math.min(...(appearanceChapters(npc).length ? appearanceChapters(npc) : [99])) < st.chapter) {
+      // Đoạn của NPC đã qua: chỉ nhắc lại/gợi ý, không nói như đang ở chương của họ.
+      const cur = chapterData(st.chapter);
+      line = d.camp || `Đoạn của ta đã qua rồi. Giờ hãy lo Chương ${st.chapter}${cur ? ' — ' + cur.title : ''}: phá Ấn ${cur ? cur.boss : ''}. Khi cốt truyện lại cần, ta sẽ hỗ trợ tiếp.`;
+    } else if (active && (d.battle || d.join)) line = d.battle || d.join;
+    else if (supportNow && recruited && d.join) line = d.join;
 
     let actionHtml = '';
-    if (npc.storyChoice && (!isEnemy || defeated || postDefeat)) {
+    if (npc.storyChoice && CHOICE_CHAPTER[npc.storyChoice.flag] === st.chapter
+        && st.choices[npc.storyChoice.flag] === undefined && (!isEnemy || defeated || postDefeat)) {
       const ch = npc.storyChoice;
       actionHtml += `<div style="margin:10px 0;padding:10px;border-radius:10px;background:rgba(168,85,247,.14);border:1px solid rgba(192,132,252,.45)">
         <div style="font-size:12px;font-weight:900;color:#e9d5ff;margin-bottom:6px">${ch.prompt}</div>
@@ -382,20 +532,30 @@
       </div>`;
     }
 
-    if (isEnemy) {
-      actionHtml += `<button class="btn pink" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ ${defeated ? 'Tái đấu Phá Ấn' : 'Khiêu chiến & Phá Vô Hồn Ấn!'}</button>`;
+    const bossHere = CHAPTER_BOSS[st.chapter] === npc.id;
+    const cameoOnly = npc.id === 'npc_20_hac_khoi' && st.chapter < 12;
+    const repeatBossLater = (npc.id === 'npc_22_xich_nha' || npc.id === 'npc_25_huyen_ta') && !inChapter;
+    const canDuel = !cameoOnly && !repeatBossLater && npc.id !== 'npc_35_tu_dai_co_long'
+      && npc.id !== 'npc_36_han_linh' && (bossHere || inChapter || defeated);
+    if (isEnemy || (!isAlly && bossHere)) {
+      if (canDuel) {
+        actionHtml += `<button class="btn pink" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ ${bossHere ? 'Đối đầu Boss Chương ' + st.chapter + ' — Phá Vô Hồn Ấn!' : defeated ? 'Tái đấu Phá Ấn' : 'Khiêu chiến đoạn này'}</button>`;
+      } else {
+        actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#fda4af">👁️ Hắn chỉ lộ diện ở đoạn này, chưa tới lúc đối đầu. Hãy lo Boss Chương ${st.chapter} trước.</div>`;
+      }
     } else if (isAlly) {
-      actionHtml += `
+      if (supportNow) {
+        actionHtml += `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
-          <button class="btn" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">${active ? '📤 Tạm cất đồng hành' : '🤝 Cho ra trận cùng!'}</button>
+          <button class="btn" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">${active ? '👋 Trả pet mượn' : '🤝 Mượn pet đoạn này'}</button>
           <button class="btn ghost" onclick="StorySys.supportHeal('${npc.id}')">💚 Nhờ hỗ trợ hồi đội</button>
-        </div>`;
-    } else {
-      actionHtml += `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
-          <button class="btn" onclick="StorySys.duel('${npc.id}')">⚔️ Thử thách danh dự</button>
-          <button class="btn ghost" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">${active ? '📤 Rời trận' : '🌟 Mời trợ chiến'}</button>
-        </div>`;
+        </div>
+        <div style="font-size:11px;color:#86efac;margin-top:5px">⏳ Pet mượn chỉ hỗ trợ Chương ${st.chapter}, hết chương tự trở về với ${npc.name}.</div>`;
+      } else {
+        actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#94a3b8">💬 Ngoài đoạn của mình, ${npc.name} chỉ gợi ý — hỗ trợ mượn pet ở Chương ${supportChapters(npc).join(', ') || '—'}.</div>`;
+      }
+    } else if (canDuel) {
+      actionHtml += `<button class="btn" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ Thử thách danh dự</button>`;
     }
 
     box.innerHTML = `
@@ -412,7 +572,7 @@
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;background:rgba(255,255,255,.05);padding:8px 10px;border-radius:8px;line-height:1.5">
         🐾 <b>Linh Thú:</b> ${npc.partner} (${npc.element})<br>
-        ${npc.passive ? `✨ <b>Nội tại đồng hành:</b> ${npc.passive}<br>` : ''}
+        ${npc.passive ? `✨ <b>Hỗ trợ đoạn liên quan:</b> ${npc.passive}<br>` : ''}
         ${npc.skill ? `⚡ <b>Kỹ năng:</b> ${npc.skill}` : ''}
         ${npc.mechanic ? `🔥 <b>Cơ chế Boss:</b> ${npc.mechanic}` : ''}
       </div>
@@ -424,6 +584,10 @@
 
   function supportHeal(npcId) {
     const npc = getNpcById(npcId);
+    if (!isSupportSegment(npc)) {
+      if (global.toast) global.toast('💬 Ngoài đoạn cốt truyện của mình, NPC chỉ gợi ý thôi.');
+      return;
+    }
     if (global.EX) {
       global.EX.pets.forEach((p) => { p.dead = false; p.hp = p.maxHp; p.shield = Math.round(p.maxHp * 0.25); });
       global.EX.energy = Math.min(100, (global.EX.energy || 0) + 35);
@@ -435,15 +599,31 @@
 
   async function warpToNpc(npcId) {
     const npc = getNpcById(npcId);
-    if (!npc || !global.EX) return;
+    const st = ensureStoryState();
+    if (!npc || !global.EX || !st) return;
+    if (Math.min(...(appearanceChapters(npc).length ? appearanceChapters(npc) : [99])) > st.chapter) {
+      if (global.toast) global.toast(`🔒 Chưa tới đoạn của ${npc.name} (Chương ${Math.min(...appearanceChapters(npc))}).`);
+      return;
+    }
+    const targetRegion = appearanceChapters(npc).includes(st.chapter)
+      ? segmentRegion(npc, st.chapter) : npc.region;
+    if (typeof global.regionUnlocked === 'function' && !global.regionUnlocked(targetRegion)) {
+      if (global.toast) global.toast('🔒 Vùng đó chưa mở theo cốt truyện.');
+      return;
+    }
+    npc._warpRegion = targetRegion;
     if (global.closeModal) global.closeModal();
-    if (global.EX.region.id !== npc.region && typeof global.startExplore === 'function') {
-      await global.startExplore(npc.region, 0);
+    if (global.EX.region.id !== npc._warpRegion && typeof global.startExplore === 'function') {
+      await global.startExplore(npc._warpRegion, 0);
     }
     const T = global.EX_TILE || 64;
     const found = (global.EX.npcs || []).find((n) => n.id === npcId);
-    const tx = found ? found.tx : npc.pos[0];
-    const ty = found ? found.ty : npc.pos[1];
+    if (!found) {
+      if (global.toast) global.toast(`🧭 ${npc.name} không ở vùng này trong đoạn hiện tại.`);
+      return;
+    }
+    const tx = found.tx;
+    const ty = found.ty;
     global.EX.cave = null;
     global.EX.x = (tx + 0.5) * T;
     global.EX.y = (ty + 1.4) * T;
@@ -468,17 +648,18 @@
         <div style="padding:8px 10px;border-radius:10px;background:rgba(255,211,77,.1);border:1px solid rgba(255,211,77,.3);font-size:12px;margin-bottom:8px">
           💞 <b>Đồng Tâm:</b> <span style="color:#ffd34d">${st.dongTam}/100</span> ·
           ⚔️ <b>Tướng Địch Đã Phá Ấn:</b> ${st.defeated.length}/12 ·
-          🤝 <b>Đang Ra Trận:</b> ${st.activeAllies.map((id) => (getNpcById(id) || {}).name).filter(Boolean).join(', ') || 'Chưa chọn'}
+          🤝 <b>Pet mượn đoạn này:</b> ${st.borrowed ? (getNpcById(st.borrowed.npcId) || {}).partner + ' của ' + (getNpcById(st.borrowed.npcId) || {}).name : 'Chưa mượn'}
         </div>
         <div style="max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
           ${data.chapters.map((c) => {
-            const done = c.ch < st.chapter;
-            const cur = c.ch === st.chapter;
-            const chNpc = data.npcs.find((n) => (n.chapters || []).includes(c.ch) && n.region === c.region) || data.npcs[0];
+            const done = st.completedChapters.includes(c.ch);
+            const cur = c.ch === st.chapter && !done;
+            const locked = c.ch > st.chapter;
+            const chNpc = getNpcById(CHAPTER_BOSS[c.ch]);
             return `<div style="padding:8px 10px;border-radius:9px;background:${cur ? 'rgba(56,189,248,.14)' : 'rgba(255,255,255,.04)'};border:1px solid ${cur ? '#38bdf8' : 'rgba(255,255,255,.08)'};font-size:11.5px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#e2e8f0'}">${done ? '✅' : cur ? '🔥' : '📜'} Ch.${c.ch}: ${c.title}</b>
-                <button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Bay tới</button>
+                <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#64748b'}">${done ? '✅' : cur ? '🔥' : '🔒'} Ch.${c.ch}: ${c.title}</b>
+                ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : `<button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Tới Boss</button>`}
               </div>
               <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • ${c.mechanic}</div>
             </div>`;
@@ -487,16 +668,18 @@
     } else if (tab === 'allies') {
       body = `<div style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         ${allies.map((n) => {
-          const active = st.activeAllies.includes(n.id);
+          const active = !!(st.borrowed && st.borrowed.npcId === n.id);
+          const supportNow = isSupportSegment(n, st.chapter);
+          const introduced = Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99])) <= st.chapter;
           return `<div style="padding:8px 10px;border-radius:9px;background:${active ? 'rgba(34,197,94,.14)' : 'rgba(255,255,255,.04)'};border:1px solid ${active ? '#22c55e' : 'rgba(255,255,255,.08)'};font-size:11.5px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <div><b style="color:#fff">${n.name}</b> <span style="color:#86efac;font-size:10px">Bậc ${n.tier} • Lv.${n.level}</span></div>
+              <div><b style="color:${introduced ? '#fff' : '#64748b'}">${introduced ? n.name : '🔒 Chưa gặp'}</b> <span style="color:#86efac;font-size:10px">${introduced ? 'Bậc ' + n.tier + ' • Lv.' + n.level : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
               <div style="display:flex;gap:4px">
-                <button class="btn" style="padding:3px 7px;font-size:10px" onclick="StorySys.toggleCompanion('${n.id}');StorySys.openJournal('allies')">${active ? '⭐ Đang trận' : '🤝 Ra trận'}</button>
-                <button class="btn ghost" style="padding:3px 7px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭</button>
+                ${supportNow ? `<button class="btn" style="padding:3px 7px;font-size:10px" onclick="StorySys.toggleCompanion('${n.id}');StorySys.openJournal('allies')">${active ? '👋 Trả pet' : '🤝 Mượn đoạn này'}</button>` : ''}
+                ${introduced ? `<button class="btn ghost" style="padding:3px 7px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭</button>` : ''}
               </div>
             </div>
-            <div style="color:#94a3b8;margin-top:2px">🐾 ${n.partner} • ${n.passive || n.role}</div>
+            <div style="color:#94a3b8;margin-top:2px">${introduced ? '🐾 ' + n.partner + ' • Hỗ trợ mượn pet: Chương ' + (supportChapters(n).join(', ') || 'chỉ gợi ý') : 'Chưa tới đoạn của NPC này.'}</div>
           </div>`;
         }).join('')}
       </div>`;
@@ -505,12 +688,13 @@
         ${others.map((n) => {
           const def = st.defeated.includes(n.id);
           const isE = n.faction === 'enemy';
+          const introduced = Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99])) <= st.chapter;
           return `<div style="padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid ${isE ? 'rgba(239,68,68,.35)' : 'rgba(250,204,21,.35)'};font-size:11.5px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <div><b style="color:${isE ? '#fda4af' : '#fde047'}">${isE ? '⚔️' : '🌟'} ${n.name}</b> <span style="color:#cbd5e1;font-size:10px">Lv.${n.level} ${def ? '✅' : ''}</span></div>
-              <button class="btn ghost" style="padding:3px 8px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭 Săn tìm</button>
+              <div><b style="color:${introduced ? (isE ? '#fda4af' : '#fde047') : '#64748b'}">${introduced ? (isE ? '⚔️' : '🌟') + ' ' + n.name : '🔒 Chưa lộ diện'}</b> <span style="color:#cbd5e1;font-size:10px">${introduced ? 'Lv.' + n.level + (def ? ' ✅' : '') : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
+              ${introduced ? `<button class="btn ghost" style="padding:3px 8px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭 Săn tìm</button>` : ''}
             </div>
-            <div style="color:#94a3b8;margin-top:2px">${n.role} • 🐾 ${n.partner}</div>
+            <div style="color:#94a3b8;margin-top:2px">${introduced ? n.role + ' • 🐾 ' + n.partner : 'Chưa tới đoạn của NPC này.'}</div>
           </div>`;
         }).join('')}
       </div>`;
@@ -542,7 +726,11 @@
     onEnemyDefeated,
     makeChoice: makeStoryChoice,
     toggleCompanion,
+    borrowPet,
+    returnPet,
     supportHeal,
+    supportChapters: (id) => supportChapters(getNpcById(id)),
+    chapterBoss: () => CHAPTER_BOSS[ensureStoryState().chapter],
     warp: warpToNpc,
     openJournal: openStoryJournal,
   };
