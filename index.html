@@ -18323,7 +18323,10 @@ function studioCast(pet,skill,sx,sy,tx,ty){
 }
 function studioDraw(ctx,dt){
   if(!window.StudioVFX)return;
+  ctx.save();
   window.StudioVFX.forEach(e=>{try{e.draw(ctx,dt)}catch(err){}});
+  ctx.restore();
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
 }
 
 /* ---------- Hatch ---------- */
@@ -20649,7 +20652,7 @@ function exLoop(now){
 function drawExplore(time){
   const canvas=$('#exCanvas'),ctx=canvas.getContext('2d');
   const W=EX.W,H=EX.H;
-  ctx.setTransform(EX.dpr,0,0,EX.dpr,0,0);
+  ctx.setTransform(EX.dpr,0,0,EX.dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
   const tx=clamp(EX.x-W/2,0,Math.max(0,exMapW()*EX_TILE-W)),ty=clamp(EX.y-H/2,0,Math.max(0,exMapH()*EX_TILE-H));
   EX.cam.x+=(tx-EX.cam.x)*.12;EX.cam.y+=(ty-EX.cam.y)*.12;
   if(Math.abs(tx-EX.cam.x)>600)EX.cam.x=tx;
