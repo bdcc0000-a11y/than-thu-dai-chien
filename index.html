@@ -1148,7 +1148,7 @@ function renderHome(){
     <p>Dẫn pet khám phá thế giới mở 100×100, gặp pet hoang tự đánh, bắt pet, tiến hóa tới dạng Thần và săn đủ 86 thần thú!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
     <div class="heroBtns"><button class="btn" onclick="G.startExplore()">🧭 Vào thế giới mở</button>
-    <button class="btn pink" onclick="G.showView('dex')">📖 Đồ giám 86 pet</button></div>
+    <button class="btn pink" onclick="G.openSkillLibrary()">✨ Thư viện 100 Skill</button></div>
   </div>
   <div class="secTitle">Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
   <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
@@ -1447,8 +1447,89 @@ function castPreview(petId,skillIdx){
 }
 
 
-/* ---------- Lớp VFX nâng cấp cho pet tiến hóa 3 bậc (#01-40) ---------- */
-function isThreeStage(pet){return pet&&pet.stages.length===3}
+
+/* ---------- Khung skill 100 chiêu: 10 hệ × 10 cách ra đòn (học từ H5 VFX Sandbox) ----------
+   Mỗi chiêu chạy 4 nhịp: Tụ lực -> Ra đòn -> Trúng đích -> Dư chấn.
+   Cách ra đòn quyết định đường đi của chiêu, hệ quyết định hình dạng + màu. */
+const SKILL_ELEMENTS=[
+  {key:'Hỏa',icon:'🔥',colors:['#ff7a1a','#ffd34d'],pre:'Viêm'},
+  {key:'Thủy',icon:'🌊',colors:['#38bdf8','#bdefff'],pre:'Thương Hải'},
+  {key:'Mộc',icon:'🌿',colors:['#4ade80','#ffb7d5'],pre:'Sâm Lâm'},
+  {key:'Lôi',icon:'⚡',colors:['#facc15','#ffffff'],pre:'Thiên Lôi'},
+  {key:'Băng',icon:'❄️',colors:['#7dd3fc','#e0f7ff'],pre:'Hàn Băng'},
+  {key:'Ám',icon:'🌑',colors:['#a855f7','#e9d5ff'],pre:'U Minh'},
+  {key:'Quang',icon:'✨',colors:['#fde68a','#ffffff'],pre:'Thánh Quang'},
+  {key:'Nham',icon:'🪨',colors:['#f59e0b','#fde68a'],pre:'Địa Nham'},
+  {key:'Linh',icon:'💎',colors:['#67e8f9','#f0abfc'],pre:'Linh Quang'},
+  {key:'Đấu',icon:'⚔️',colors:['#fb7185','#ffe4e6'],pre:'Bá Vương'},
+];
+const SKILL_DELIVERIES=[
+  {key:'dash',name:'Lướt Chém Xuyên',desc:'Lao xuyên qua mục tiêu, để lại vệt chém chữ thập'},
+  {key:'orb',name:'Cầu Năng Lượng',desc:'Tụ cầu bay vòng cung, nổ tại điểm trúng'},
+  {key:'beam',name:'Chùm Tia Xuyên Phá',desc:'Bắn chùm tia thẳng xuyên mục tiêu'},
+  {key:'meteor',name:'Mưa Thiên Thạch',desc:'5 khối năng lượng giáng xuống so le quanh mục tiêu'},
+  {key:'pillar',name:'Cột Trụ Giáng Thế',desc:'Cột sáng từ trời giáng thẳng xuống đầu mục tiêu'},
+  {key:'vortex',name:'Xoáy Lốc Hút Tâm',desc:'Lốc xoáy cuốn quanh mục tiêu, hút mọi thứ vào tâm'},
+  {key:'wave',name:'Sóng Chấn Lan Tỏa',desc:'Sóng xung kích lan tròn trên mặt đất'},
+  {key:'clones',name:'Phân Thân Vây Đánh',desc:'4 phân thân năng lượng vây quanh rồi đồng loạt lao vào'},
+  {key:'barrage',name:'Loạt Đạn Tỏa Quạt',desc:'7 mũi đạn tỏa hình quạt hội tụ vào mục tiêu'},
+  {key:'nova',name:'Bùng Nổ Tân Tinh',desc:'Nổ lớn tỏa tia mọi hướng, sóng chấn kép'},
+];
+const SKILL100=[];
+SKILL_ELEMENTS.forEach((el,ei)=>SKILL_DELIVERIES.forEach((dl,di)=>{
+  SKILL100.push({id:ei*10+di,elem:el.key,icon:el.icon,delivery:dl.key,
+    name:el.pre+' '+dl.name,desc:dl.desc,colors:el.colors});
+}));
+function deliveryFor(pet,skill){
+  const slot=skill.slot||1;
+  if(skill.divine)return 'nova';
+  if(skill.ult)return ['pillar','nova','beam','meteor'][(pet.id+slot)%4];
+  return SKILL_DELIVERIES[(pet.id*3+slot*7)%10].key;
+}
+function openSkillLibrary(){
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>✨ Thư viện 100 Skill</h2>
+  <p class="sub">10 hệ × 10 cách ra đòn. Mỗi chiêu đủ 4 nhịp <b>tụ lực → ra đòn → trúng đích → dư chấn</b>. Chạm một chiêu để xem thử hiệu ứng.</p>
+  ${SKILL_ELEMENTS.map(el=>`<div class="secTitle" style="margin:12px 0 6px">${el.icon} Hệ ${el.key}</div>
+  <div class="formTabs" style="flex-wrap:wrap;overflow:visible">${SKILL100.filter(sk=>sk.elem===el.key).map(sk=>
+    `<button class="chip" onclick="G.previewSkill100(${sk.id})">${esc(sk.name)}</button>`).join('')}</div>`).join('')}`);
+}
+let skill100Raf=0,skill100Fx=[];
+function previewSkill100(id){
+  const sk=SKILL100[id];if(!sk)return;
+  cancelAnimationFrame(skill100Raf);skill100Fx=[];
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>${sk.icon} ${esc(sk.name)}</h2>
+  <p class="sub">Hệ <b>${sk.elem}</b> • Cách ra đòn: <b>${SKILL_DELIVERIES.find(d=>d.key===sk.delivery).name}</b><br>${esc(sk.desc)}</p>
+  <div class="detailCanvasWrap"><canvas id="skill100Canvas" width="440" height="240" style="width:100%;display:block"></canvas></div>
+  <div class="actionRow"><button class="btn ghost" onclick="G.openSkillLibrary()">⬅️ Thư viện 100 skill</button>
+  <button class="btn" onclick="G.previewSkill100(${id})">▶️ Tung lại</button></div>`);
+  const cv=$('#skill100Canvas');if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const fakePet={stages:[1,2,3],_elem:sk.elem,auraColors:sk.colors,id:1};
+  const cast=()=>spawnSkillFx(skill100Fx,{x:92,y:150},{x:322,y:150},
+    {slot:sk.delivery==='nova'||sk.delivery==='pillar'?5:4},fakePet,sk.delivery);
+  cast();let last=performance.now(),again=0;
+  const loop=t=>{
+    if(!document.body.contains(cv)){cancelAnimationFrame(skill100Raf);return}
+    skill100Raf=requestAnimationFrame(loop);
+    const dt=Math.min(.05,(t-last)/1000);last=t;again+=dt;
+    if(again>1.7){again=0;cast()}
+    const g=ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,'#16225c');g.addColorStop(1,'#0a2b4d');
+    ctx.fillStyle=g;ctx.fillRect(0,0,440,240);
+    ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<36;i++)ctx.fillRect((i*67)%440,(i*41)%110,2,2);
+    ctx.fillStyle='#0d3b2e';ctx.beginPath();ctx.ellipse(220,216,273,42,0,0,7);ctx.fill();
+    ctx.save();ctx.translate(322,158);ctx.fillStyle='#f43f5e';ctx.strokeStyle='#fda4af';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(24,0);ctx.lineTo(0,42);ctx.lineTo(-24,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';
+    ctx.fillText(sk.icon+' PET',92,196);
+    updateSkillFx(skill100Fx,dt);drawSkillFx(ctx,skill100Fx);
+  };
+  skill100Raf=requestAnimationFrame(loop);
+}
+
+/* ---------- Lớp VFX skill: khung 100 chiêu cho mọi pet ---------- */
+function isThreeStage(pet){return !!pet}
 function boostSkillVfx(pet,skill){
   if(!isThreeStage(pet))return skill;
   const slot=skill.slot||1;
@@ -1458,7 +1539,7 @@ function boostSkillVfx(pet,skill){
     duration:(skill.vfx.duration||.72)*1.25,
     shake:(skill.vfx.shake||2)+slot}};
 }
-function spawnSkillFx(list,caster,target,skill,pet){
+function spawnSkillFx(list,caster,target,skill,pet,deliveryOverride){
   if(!isThreeStage(pet))return;
   const slot=skill.slot||1;
   const colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#ffffff'];
@@ -1480,7 +1561,7 @@ function spawnSkillFx(list,caster,target,skill,pet){
     bolts.push(pts);
   }
   list.push({t:0,dur:.78+slot*.15,slot,power,colors,shards,bolts,
-    elem:pet._elem||'Linh',cx:caster.x,cy:caster.y,tx:target.x,ty:target.y,
+    elem:pet._elem||'Linh',delivery:deliveryOverride||deliveryFor(pet,skill),cx:caster.x,cy:caster.y,tx:target.x,ty:target.y,
     seed:rand(0,7),ult:!!skill.ult});
 }
 function updateSkillFx(list,dt){
@@ -1517,7 +1598,7 @@ function drawSkillFx(ctx,list){
     const k=f.t/f.dur,fade=Math.pow(1-k,1.25),c0=f.colors[0],c1=f.colors[1]||'#ffffff';
     const gy=f.ty+30,impact=clamp((k-.12)/.2,0,1);
     // --- quả cầu năng lượng bay từ người tung tới mục tiêu, có vệt đuôi ---
-    if(k<.34){
+    if(f.delivery==='orb'&&k<.34){
       const pk=k/.34,ease=1-Math.pow(1-pk,2);
       const px=f.cx+(f.tx-f.cx)*ease,py=(f.cy-18)+(f.ty-14-(f.cy-18))*ease-Math.sin(pk*Math.PI)*26;
       for(let i=7;i>=0;i--){
@@ -1530,6 +1611,101 @@ function drawSkillFx(ctx,list){
       og.addColorStop(0,'#ffffff');og.addColorStop(.35,c1);og.addColorStop(1,'rgba(0,0,0,0)');
       ctx.globalAlpha=.95;ctx.fillStyle=og;
       ctx.beginPath();ctx.arc(px,py,17*f.power,0,7);ctx.fill();
+    }
+
+    // --- cách ra đòn riêng từng chiêu ---
+    const angCT=Math.atan2(f.ty-f.cy,f.tx-f.cx);
+    if(f.delivery==='dash'&&k<.55){
+      const pk=clamp(k/.3,0,1),ex=f.cx+(f.tx+Math.cos(angCT)*46-f.cx)*pk,ey=f.cy+(f.ty+Math.sin(angCT)*30-f.cy)*pk;
+      for(let i=0;i<5;i++){
+        const q=clamp(pk-i*.07,0,1);
+        ctx.globalAlpha=.34*(1-i/5)*fade;ctx.fillStyle=c0;
+        ctx.beginPath();ctx.ellipse(f.cx+(ex-f.cx)*q,f.cy-16+(ey-f.cy)*q,17*f.power,23*f.power,0,0,7);ctx.fill();
+      }
+      if(k>.24){
+        const sk2=clamp((k-.24)/.16,0,1),len=64*f.power;
+        [[angCT+.7],[angCT-.7]].forEach(([a])=>{
+          ctx.globalAlpha=.95*fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=7*(1-sk2*.6);
+          ctx.beginPath();ctx.moveTo(f.tx-Math.cos(a)*len,f.ty-14-Math.sin(a)*len);
+          ctx.lineTo(f.tx+Math.cos(a)*len,f.ty-14+Math.sin(a)*len);ctx.stroke();
+          ctx.globalAlpha=.55*fade;ctx.strokeStyle=c0;ctx.lineWidth=13*(1-sk2*.6);
+          ctx.beginPath();ctx.moveTo(f.tx-Math.cos(a)*len,f.ty-14-Math.sin(a)*len);
+          ctx.lineTo(f.tx+Math.cos(a)*len,f.ty-14+Math.sin(a)*len);ctx.stroke();
+        });
+      }
+    }else if(f.delivery==='beam'&&k>.14&&k<.72){
+      const bk=clamp((k-.14)/.12,0,1),fadeB=fade*bk;
+      const x2=f.cx+(f.tx+Math.cos(angCT)*70-f.cx)*bk,y2=(f.cy-18)+(f.ty-14+Math.sin(angCT)*44-(f.cy-18))*bk;
+      [[26,c0,.3],[14,c1,.55],[6,'#ffffff',.95]].forEach(([w,c,a])=>{
+        ctx.globalAlpha=a*fadeB;ctx.strokeStyle=c;ctx.lineWidth=w*f.power;
+        ctx.beginPath();ctx.moveTo(f.cx,f.cy-18);ctx.lineTo(x2,y2);ctx.stroke();
+      });
+      ctx.globalAlpha=.9*fadeB;ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(f.cx,f.cy-18,11*f.power,0,7);ctx.fill();
+    }else if(f.delivery==='meteor'){
+      for(let i=0;i<5;i++){
+        const mk=clamp((k-i*.09)/.34,0,1);if(mk<=0||mk>=1)continue;
+        const tx2=f.tx+((i*37)%71-35)*f.power,ty2=gy-8+((i*23)%25-8);
+        const mx=tx2+(1-mk)*-120,my=ty2-190*(1-mk)*(1-mk)-30*(1-mk);
+        for(let j=5;j>=0;j--){
+          ctx.globalAlpha=.2*(1-j/6)*fade;ctx.fillStyle=c0;
+          ctx.beginPath();ctx.arc(mx+j*13,my-j*17,(13-j*1.6)*f.power,0,7);ctx.fill();
+        }
+        const mg=ctx.createRadialGradient(mx,my,1,mx,my,17*f.power);
+        mg.addColorStop(0,'#ffffff');mg.addColorStop(.4,c1);mg.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.globalAlpha=.95*fade;ctx.fillStyle=mg;
+        ctx.beginPath();ctx.arc(mx,my,17*f.power,0,7);ctx.fill();
+      }
+    }else if(f.delivery==='vortex'){
+      for(let i=0;i<3;i++){
+        ctx.globalAlpha=(.8-i*.2)*fade;ctx.strokeStyle=i?c1:c0;ctx.lineWidth=6-i*1.5;
+        ctx.beginPath();
+        for(let a=0;a<Math.PI*3.6;a+=.2){
+          const rad=(8+a*12)*f.power*impact,ang=a+f.seed+f.t*6+i*2.1;
+          const x=f.tx+Math.cos(ang)*rad,y=f.ty-18+Math.sin(ang)*rad*.58;
+          a?ctx.lineTo(x,y):ctx.moveTo(x,y);
+        }
+        ctx.stroke();
+      }
+    }else if(f.delivery==='wave'){
+      for(let i=0;i<4;i++){
+        const wk=clamp(k*1.5-i*.16,0,1);if(wk<=0)continue;
+        ctx.globalAlpha=.75*(1-wk)*fade+ .2*fade;ctx.strokeStyle=i%2?c1:'#ffffff';
+        ctx.lineWidth=6-i;
+        ctx.beginPath();ctx.ellipse(f.tx,gy,(24+wk*118)*f.power,(24+wk*118)*.34*f.power,0,0,7);ctx.stroke();
+      }
+    }else if(f.delivery==='clones'&&k<.8){
+      for(let i=0;i<4;i++){
+        const a=f.seed+f.t*4.6+i*Math.PI/2;
+        const converge=clamp((k-.45)/.25,0,1);
+        const rad=(66*(1-converge)+8)*f.power;
+        const x=f.tx+Math.cos(a)*rad,y=f.ty-16+Math.sin(a)*rad*.55;
+        ctx.globalAlpha=.55*fade;ctx.fillStyle=c0;
+        ctx.beginPath();ctx.ellipse(x,y,15*f.power,21*f.power,0,0,7);ctx.fill();
+        ctx.globalAlpha=.85*fade;ctx.fillStyle='#ffffff';
+        ctx.beginPath();ctx.arc(x,y-12*f.power,5.5*f.power,0,7);ctx.fill();
+        ctx.globalAlpha=.5*fade;ctx.strokeStyle=c1;ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(x,y+22*f.power,15*f.power,6*f.power,0,0,7);ctx.stroke();
+      }
+    }else if(f.delivery==='barrage'&&k<.6){
+      for(let i=0;i<7;i++){
+        const pk=clamp((k-i*.035)/.3,0,1);if(pk<=0||pk>=1)continue;
+        const spread=(i-3)*.16,dir=angCT+spread*(1-pk);
+        const dist=Math.hypot(f.tx-f.cx,f.ty-f.cy)*pk;
+        const x=f.cx+Math.cos(dir)*dist,y=f.cy-18+Math.sin(dir)*dist-Math.sin(pk*Math.PI)*18;
+        ctx.globalAlpha=.9*fade;ctx.strokeStyle=i%2?c1:'#ffffff';ctx.lineWidth=3.4;
+        ctx.beginPath();ctx.moveTo(x-Math.cos(dir)*24,y-Math.sin(dir)*24);ctx.lineTo(x,y);ctx.stroke();
+        ctx.fillStyle=c0;ctx.beginPath();ctx.arc(x,y,5*f.power,0,7);ctx.fill();
+      }
+    }else if(f.delivery==='nova'&&k>.12){
+      for(let i=0;i<14;i++){
+        const a=f.seed+i*Math.PI/7,len=(46+((i*29)%58))*f.power*impact;
+        ctx.globalAlpha=.8*fade;ctx.strokeStyle=i%2?c1:'#ffffff';ctx.lineWidth=4.5;
+        ctx.beginPath();ctx.moveTo(f.tx+Math.cos(a)*16,f.ty-14+Math.sin(a)*16);
+        ctx.lineTo(f.tx+Math.cos(a)*len,f.ty-14+Math.sin(a)*len*.82);ctx.stroke();
+      }
+      ctx.globalAlpha=.6*fade;ctx.strokeStyle=c0;ctx.lineWidth=5;
+      ctx.beginPath();ctx.ellipse(f.tx,gy,rr*(.7+k*2.1),rr*.34*(.7+k*2.1),0,0,7);ctx.stroke();
     }
     // --- pháp trận 2 lớp xoay ngược nhau ---
     const rr=(36+f.slot*10)*(.5+.5*impact);
@@ -1633,7 +1809,7 @@ function drawSkillFx(ctx,list){
       }
     }
     // --- cột sáng cho skill mạnh / tuyệt kỹ ---
-    if(f.slot>=4){
+    if(f.slot>=4||f.delivery==='pillar'){
       const bw=(13+f.slot*4)*impact,grad=ctx.createLinearGradient(0,f.ty-215,0,gy);
       grad.addColorStop(0,'rgba(255,255,255,0)');grad.addColorStop(.5,c0);grad.addColorStop(1,'#ffffff');
       ctx.globalAlpha=.4*fade;ctx.fillStyle=grad;ctx.beginPath();
@@ -3805,6 +3981,7 @@ function setupDemo(kind){
     setTimeout(()=>{for(let i=0;i<9;i++){previewVfx.update(1/30);updateSkillFx(previewFx,1/30)}
       window.__fxFreeze=true;},430)},300)}
   else if(kind.startsWith('skill')){const pid=parseInt(kind.slice(5))||41;setTimeout(()=>previewSkill(pid,5),300)}
+  else if(kind.startsWith('lib')){const lid=parseInt(kind.slice(3));setTimeout(()=>isNaN(lid)?openSkillLibrary():previewSkill100(lid),300)}
   else if(kind==='hatch')showView('hatch');
   else if(kind==='team')showView('team');
   else if(kind==='tower')setTimeout(()=>startTower(),300);
@@ -3859,7 +4036,7 @@ function runAutotest(){
 window.G={showView,closeModal,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
