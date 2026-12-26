@@ -19454,7 +19454,7 @@ function exLoop(now){
 }
 function drawExplore(time){
   const canvas=$('#exCanvas'),ctx=canvas.getContext('2d');
-  const W=EX.W,H=EX.H,Z=.62,VW=W/Z,VH=H/Z;EX.zoom=Z;
+  const W=EX.W,H=EX.H,Z=.5,VW=W/Z,VH=H/Z;EX.zoom=Z;
   ctx.setTransform(EX.dpr,0,0,EX.dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
   const tx=clamp(EX.x-VW/2,0,Math.max(0,exMapW()*EX_TILE-VW)),ty=clamp(EX.y-VH/2,0,Math.max(0,exMapH()*EX_TILE-VH));
   EX.cam.x+=(tx-EX.cam.x)*.12;EX.cam.y+=(ty-EX.cam.y)*.12;
@@ -19713,7 +19713,7 @@ function drawExUnit(ctx,u,time){
     if(!EX||!EX.joy)return;
     const joy=EX.joy;EX.joy=null;
     if(e&&performance.now()-joy.t0<350&&Math.hypot(joy.dx,joy.dy)<14){
-      const Z=EX.zoom||.62,wx=EX.cam.x+joy.sx/Z,wy=EX.cam.y+joy.sy/Z;
+      const Z=EX.zoom||.5,wx=EX.cam.x+joy.sx/Z,wy=EX.cam.y+joy.sy/Z;
       const act=exActive();
       if(act&&!act.dead&&Math.hypot(wx-act.x,wy-(act.y-10))<95){
         if(EX.energy>=70&&EX.engagedPack)exCastUlt();
