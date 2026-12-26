@@ -885,7 +885,7 @@ const PIXEL_PAL={
 function pxHash(x,y){let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
 function pxRect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
-  const T=48,MW=cave?30:100,MH=cave?30:100,pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
+  const T=window.EX_TILE||72,MW=cave?30:100,MH=cave?30:100,pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
   const x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(MW-1,Math.floor((camX+W)/T));
   const y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(MH-1,Math.floor((camY+H)/T));
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
@@ -899,8 +899,9 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
       continue;
     }
     // nền cỏ pixel 2 tông + chấm hoa/cỏ
-    pxRect(ctx,x,y,T,T,pal.ground[(tx+ty)%2?0:1]);
-    if(h<.5)pxRect(ctx,x+6+h*70,y+8+h*50,12,6,pal.ground[2]);
+    pxRect(ctx,x,y,T,T,pal.ground[h<.42?0:h<.8?1:2]);
+    if(h<.65){pxRect(ctx,x+8+h*80,y+12+h*60,16,7,pal.ground[2]);
+      pxRect(ctx,x+34-h*30,y+40+h*24,12,6,'rgba(255,255,255,.20)')}
     if(v===1){ // cỏ cao gặp pet
       pxRect(ctx,x,y,T,T,pal.grass);
       for(let i=0;i<7;i++){const gx=x+4+pxHash(tx*7+i,ty)*40,gy=y+10+pxHash(tx,ty*7+i)*30;
@@ -911,8 +912,8 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
     }else if(v===3){ // nước / dung nham
       pxRect(ctx,x,y,T,T,pal.water[1]);
       const wob=Math.sin(time*2+tx+ty)*3;
-      pxRect(ctx,x+4,y+10+wob,20,5,pal.water[0]);pxRect(ctx,x+24,y+30-wob,18,5,pal.water[2]);
-      pxRect(ctx,x,y,T,4,pal.water[2]);
+      pxRect(ctx,x+6,y+14+wob,26,6,pal.water[0]);pxRect(ctx,x+34,y+44-wob,24,6,pal.water[2]);
+      if(h>.6)pxRect(ctx,x+16,y+56,18,5,'rgba(255,255,255,.5)');
     }else if(v===4){ // đồi đá / đất khô
       pxRect(ctx,x,y,T,T,regionId==='bang'?'#cbd5e1':regionId==='hoa'?'#c47a45':'#b7a37e');
       pxRect(ctx,x+8,y+26,26,8,'rgba(0,0,0,.18)');pxRect(ctx,x+14,y+14,16,7,'rgba(255,255,255,.25)');
@@ -953,7 +954,7 @@ function drawPixelHouse(ctx,x,y,s,pal,roof){
 }
 function drawPixelProp(ctx,p,regionId,cave,time){
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
-  const x=(p.tx+.5)*48,y=(p.ty+.92)*48,s=(p.scale||1)*.92,t=p.type;
+  const T=window.EX_TILE||72;const x=(p.tx+.5)*T,y=(p.ty+.92)*T,s=(p.scale||1)*.92,t=p.type;
   ctx.save();if(p.flipX){ctx.translate(x*2,0);ctx.scale(-1,1)}
   if(['pine','snow_pine'].includes(t))drawPixelTree(ctx,x,y,s,pal,true);
   else if(['bamboo_grove'].includes(t)){for(let i=-2;i<=2;i++){pxRect(ctx,x+i*11*s-3*s,y-58*s,6*s,58*s,'#2fae6b');
@@ -9258,7 +9259,7 @@ function openRegionMap(){
 }
 
 /* ---------- Khám Phá Thế Giới Mở 100×100 (vật liệu map Lang Chiến) ---------- */
-const EX_TILE=48,EX_W=100,EX_H=100;
+const EX_TILE=72,EX_W=100,EX_H=100;window.EX_TILE=EX_TILE;
 let EX=null,exRenderer=null,exRendererReady=null;
 function exZoneAt(tx,ty){
   if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd+3};
@@ -9282,91 +9283,95 @@ function buildWorldMap(region){
   const get=(x,y)=>(x<0||y<0||x>=EX_W||y>=EX_H)?0:terrain[y*EX_W+x];
   const prop=(type,tx,ty,scale=1,block=0)=>{props.push({type,tx,ty,scale,flipX:rng()<.5});
     if(block)blockers.push({x:(tx+.5)*EX_TILE,y:(ty+.88)*EX_TILE,r:block})};
-  // rừng + đồi theo vùng
-  for(let i=0;i<260;i++){const x=Math.floor(rng()*EX_W),y=Math.floor(rng()*EX_H);
-    const z=exZoneAt(x,y);
-    if(z.elem==='Mộc'||rng()<.35){for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(rng()<.7)set(x+a,y+b,1)}}
-  for(let i=0;i<90;i++){const x=Math.floor(rng()*EX_W),y=Math.floor(rng()*EX_H);
-    if(exZoneAt(x,y).elem==='Lôi'||exZoneAt(x,y).elem==='Hỏa'||rng()<.3)
-      for(let a=0;a<3;a++)for(let b=0;b<2;b++)if(rng()<.75)set(x+a,y+b,4)}
-  // sông dọc phía đông + hồ tây nam
-  const riverX=y=>Math.round(70+Math.sin(y/9)*4);
-  for(let y=0;y<EX_H;y++){const x=riverX(y);set(x,y,3);set(x+1,y,3);if(rng()<.5)set(x-1,y,3)}
-  for(let y=66;y<86;y++)for(let x=8;x<30;x++){const d=((x-19)/11)**2+((y-76)/10)**2;if(d<1)set(x,y,3)}
-  // đường đất chữ thập + vòng quanh thành
-  for(let x=2;x<98;x++){set(x,49,2);set(x,50,2)}
-  for(let y=2;y<98;y++){set(49,y,2);set(50,y,2)}
-  for(let i=0;i<EX_W;i++){if(rng()<.8)set(i,24,2);if(rng()<.8)set(i,75,2)}
-  // kinh thành trung tâm: sân đá
-  for(let y=42;y<58;y++)for(let x=42;x<58;x++)set(x,y,5);
-  for(let y=44;y<56;y++)for(let x=44;x<56;x++)set(x,y,5);
-  // cầu qua sông tại đường chính
-  [49,50,24,75].forEach(y=>{const x=riverX(y);
-    for(let dx=-2;dx<4;dx++)set(x+dx,y,2);
-    prop(y===49||y===50?'stone_bridge':'bridge',x,y,1.5)});
-  prop('small_boat',riverX(38),38,1);prop('warship',riverX(62),62,1.2);prop('river_dock',riverX(50)-3,52,1);
-  // kinh thành hoành tráng
-  prop('palace_hall',50,44,2.6,70);
-  for(let x=43;x<=57;x+=2){if(x!==49&&x!==51){prop('castle_wall',x,42,1.25,26);prop('castle_wall',x,57,1.25,26)}}
-  for(let y=44;y<=55;y+=2){prop('castle_wall_v',42,y,1.25,26);prop('castle_wall_v',57,y,1.25,26)}
-  prop('castle_corner',42,42,1.3,30);prop('castle_corner',57,42,1.3,30);
-  prop('castle_corner',42,57,1.3,30);prop('castle_corner',57,57,1.3,30);
-  prop('fortress_gate',50,57,1.7,0);prop('fortress_gate',50,42,1.7,0);
-  prop('stone_lion',47,56,1.1);prop('stone_lion',53,56,1.1);
-  prop('inn_tavern',45,47,1.3,34);prop('blacksmith',55,47,1.3,34);
-  prop('market_stall',45,52,1.2);prop('market_stall',55,52,1.2);
-  prop('granary',44,45,1.2,30);prop('horse_stable',56,45,1.2,30);
-  prop('stone_well',50,52,1);prop('shrine_altar',50,47,1.2);
-  prop('banner_camp',46,54,1.1);prop('banner_camp',54,54,1.1);
-  prop('brazier_fire',48,55,1);prop('brazier_fire',52,55,1);
-  prop('peach_tree',44,50,1.2);prop('peach_tree',56,50,1.2);
-  prop('stone_lantern',48,49,1);prop('stone_lantern',52,49,1);
-  // 4 làng góc vùng
-  const villages=[[18,18,'🌿'],[82,16,'⚡'],[18,58,'💧'],[84,82,'🔥']];
-  villages.forEach(([vx,vy])=>{
-    for(let y=vy-2;y<vy+3;y++)for(let x=vx-2;x<vx+3;x++)set(x,y,5);
-    prop('cottage',vx-2,vy-1,1.25,32);prop('cottage',vx+2,vy-1,1.25,32);
-    prop('inn_tavern',vx,vy-2,1.2,32);prop('stone_well',vx,vy+1,1);
-    prop('watchtower',vx+3,vy+2,1.2,26);prop('torch_post',vx-3,vy+2,1);
-    prop('supply_cart',vx-2,vy+2,1);prop('market_stall',vx+2,vy+2,1);
-  });
-  // đền tháp + điểm hồi máu
-  const shrines=[[50,12],[12,50],[88,50],[50,88]];
-  shrines.forEach(([sx,sy])=>{prop('stone_pagoda',sx,sy,1.6,34);prop('shrine_altar',sx,sy+2,1.2);
-    prop('stone_lantern',sx-2,sy+2,1);prop('stone_lantern',sx+2,sy+2,1);prop('peach_tree',sx-3,sy,1.2);prop('peach_tree',sx+3,sy,1.2)});
-  // props rải khắp bản đồ theo vùng
-  const treeByElem={'Mộc':['pine','bamboo_grove','peach_tree','willow_tree'],'Lôi':['pine','dead_tree','mountain','rocks'],
-    'Thủy':['willow_tree','palm_jungle','bamboo_grove'],'Hỏa':['desert_rock','dead_tree','rocks','ruined_char'],
-    'Băng':['snow_pine','pine','mountain'],'Phong':['maple','pine','wheat_field'],'Quang':['peach_tree','maple']};
-  for(let i=0;i<780;i++){
-    const x=1+Math.floor(rng()*98),y=1+Math.floor(rng()*98);
-    if(get(x,y)===3||get(x,y)===2||get(x,y)===5)continue;
-    if(Math.hypot(x-50,y-50)<10)continue;
-    const list=region.props;
-    const type=list[Math.floor(rng()*list.length)];
-    const big=type==='mountain';
-    prop(type,x,y,big?1.7+rng()*.8:.95+rng()*.55,big?44:type==='rocks'||type==='desert_rock'?22:0);
+  // nhiễu tự nhiên: lưới thô nội suy mượt -> mảng rừng/cỏ/đồi cong mềm, không ô vuông
+  const noise=(cell)=>{const g=[];const n=Math.ceil(EX_W/cell)+2;
+    for(let i=0;i<n*n;i++)g.push(rng());
+    return(x,y)=>{const fx=x/cell,fy=y/cell,x0=Math.floor(fx),y0=Math.floor(fy);
+      const sx=fx-x0,sy=fy-y0,sm=t=>t*t*(3-2*t);
+      const a=g[y0*n+x0],b=g[y0*n+x0+1],c=g[(y0+1)*n+x0],d=g[(y0+1)*n+x0+1];
+      return a+(b-a)*sm(sx)+(c-a)*sm(sy)+(a-b-c+d)*sm(sx)*sm(sy)}};
+  const nForest=noise(14),nGrass=noise(9),nHill=noise(17),nDetail=noise(5);
+  for(let y=0;y<EX_H;y++)for(let x=0;x<EX_W;x++){
+    const edge=Math.min(x,y,EX_W-1-x,EX_H-1-y);
+    if(edge<2){set(x,y,4);continue} // vành núi bao quanh thế giới
+    if(nHill(x,y)>.72&&edge<14)set(x,y,4);
+    else if(nGrass(x,y)>.58)set(x,y,1); // cỏ cao từng mảng
   }
-  // trại quân + công thành rải rác cho hoành tráng
-  for(let i=0;i<16;i++){const x=4+Math.floor(rng()*92),y=4+Math.floor(rng()*92);
-    if(get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<11)continue;
-    prop(pick(['tent','command_tent','banner_camp','war_drum','weapon_rack','palisade_h','ballista','siege_tower','beacon_tower','archery_target','stone_stele']),x,y,1.05+rng()*.4)}
-  // rương kho báu
+  // sông uốn lượn chéo + hồ tròn mềm
+  let rx=78,ry=0;
+  while(ry<EX_H){for(let dx=-1;dx<=1;dx++)set(Math.round(rx)+dx,ry,3);
+    rx+=Math.sin(ry/11)*.55+(rng()-.5)*.8;rx=Math.max(62,Math.min(90,rx));ry++}
+  const lake=(cx,cy,r)=>{for(let y=cy-r;y<cy+r;y++)for(let x=cx-r;x<cx+r;x++){
+    const d=Math.hypot(x-cx,(y-cy)*1.25);if(d<r*(0.82+nDetail(x,y)*.35))set(x,y,3)}};
+  lake(18,76,11);lake(24,20,7);lake(84,84,6);
+  // đường mòn uốn cong từ thị trấn tỏa ra làng/hang (random walk có hướng)
+  const trail=(x0,y0,x1,y1,w=1)=>{let x=x0,y=y0,guard=0;
+    while((Math.abs(x-x1)+Math.abs(y-y1))>1&&guard++<420){
+      for(let a=0;a<w;a++)for(let b=0;b<w;b++)if(get(x+a,y+b)!==3)set(x+a,y+b,2);
+      const dx=Math.sign(x1-x),dy=Math.sign(y1-y);
+      if(rng()<.62){if(Math.abs(x1-x)>Math.abs(y1-y))x+=dx;else y+=dy}
+      else if(rng()<.5)x+=dx||(rng()<.5?1:-1);else y+=dy||(rng()<.5?1:-1);
+      x=Math.max(2,Math.min(97,x));y=Math.max(2,Math.min(97,y));}
+    for(let a=0;a<w;a++)for(let b=0;b<w;b++)set(x1+a,y1+b,2)};
+  // thị trấn trung tâm: sân tròn mềm, nhà mái màu quanh quảng trường
+  for(let y=41;y<60;y++)for(let x=41;x<60;x++){
+    if(Math.hypot(x-50,(y-50)*1.15)<8.6)set(x,y,5)}
+  prop('palace_hall',50,44,2.2,64);
+  prop('inn_tavern',44,47,1.5,40);prop('blacksmith',56,47,1.5,40);
+  prop('cottage',44,53,1.45,38);prop('cottage',56,53,1.45,38);
+  prop('market_stall',47,51,1.3);prop('market_stall',53,51,1.3);
+  prop('stone_well',50,52,1.2);prop('shrine_altar',50,48,1.3);
+  prop('peach_tree',43,50,1.5);prop('peach_tree',57,50,1.5);
+  prop('torch_post',47,55,1.1);prop('torch_post',53,55,1.1);
+  prop('banner_camp',46,45,1.2);prop('banner_camp',54,45,1.2);
+  // 4 làng nhỏ tự nhiên
+  const villages=[[17,17],[83,15],[16,57],[85,70]];
+  villages.forEach(([vx,vy])=>{
+    for(let y=vy-3;y<vy+4;y++)for(let x=vx-3;x<vx+4;x++)
+      if(Math.hypot(x-vx,y-vy)<3.4&&get(x,y)!==3)set(x,y,5);
+    prop('cottage',vx-2,vy-1,1.4,38);prop('cottage',vx+2,vy-1,1.4,38);
+    prop('inn_tavern',vx,vy-3,1.35,38);prop('stone_well',vx,vy+1,1.1);
+    prop('peach_tree',vx+3,vy+2,1.4);prop('torch_post',vx-3,vy+2,1.1);
+    trail(50,52,vx,vy+3,2);
+  });
+  // cầu gỗ nơi đường mòn cắt sông
+  for(let y=4;y<96;y++)for(let x=58;x<94;x++)
+    if(get(x,y)===3&&(get(x-1,y)===2||get(x+1,y)===2)&&rng()<.5)prop('bridge',x,y,1.6);
+  prop('small_boat',Math.round(78+Math.sin(38/11)*4),38,1.3);
+  // rừng cây dày theo mảng nhiễu, thưa dần ra bãi cỏ; đá/đồi theo vùng
+  const treeList=region.props.filter(t=>/pine|bamboo|peach|willow|maple|palm/.test(t));
+  const rockList=region.props.filter(t=>/mountain|rocks|desert|dead/.test(t));
+  for(let y=2;y<98;y++)for(let x=2;x<98;x++){
+    const v=get(x,y);if(v===3||v===2||v===5)continue;
+    if(Math.hypot(x-50,y-50)<10)continue;
+    const f=nForest(x,y);
+    if(f>.55&&rng()<(f-.5)*1.5&&treeList.length)
+      prop(treeList[Math.floor(rng()*treeList.length)],x,y,1.25+rng()*.7,rng()<.35?20:0);
+    else if(v===4&&rng()<.4&&rockList.length)
+      prop(rockList[Math.floor(rng()*rockList.length)],x,y,1.3+rng()*.8,30);
+    else if(rng()<.012&&rockList.length)
+      prop(rockList[Math.floor(rng()*rockList.length)],x,y,1.1+rng()*.5,22);
+  }
+  // vành núi biên giới
+  for(let i=0;i<EX_W;i+=2){prop('mountain',i,0,1.9,40);prop('mountain',i,99,1.9,40);
+    prop('mountain',0,i,1.9,40);prop('mountain',99,i,1.9,40)}
+  // rương kho báu giấu trong cỏ/rừng
   const chests=[];
   for(let i=0;i<18;i++){let x,y,tries=0;
     do{x=3+Math.floor(rng()*94);y=3+Math.floor(rng()*94);tries++}
     while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<10)&&tries<40);
     chests.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,taken:false});
-    props.push({type:'treasure_chest',tx:x,ty:y,scale:1.05})}
-  // 8 hang động 30×30 trong vùng
+    props.push({type:'treasure_chest',tx:x,ty:y,scale:1.2})}
+  // 8 hang động 30x30, đường mòn dẫn tới cửa hang
   const caves=[];
   for(let i=0;i<8;i++){let x,y,tries=0;
-    do{x=6+Math.floor(rng()*88);y=6+Math.floor(rng()*88);tries++}
-    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<13||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<16))&&tries<80);
+    do{x=7+Math.floor(rng()*86);y=7+Math.floor(rng()*86);tries++}
+    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-50,y-50)<15||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<17))&&tries<90);
     caves.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,
       name:'Hang '+region.name.replace(/^\S+\sVùng\s/,'')+' '+(i+1)});
-    prop('mountain',x,y-1,1.9,0);prop('rocks',x-1,y,1.3);prop('rocks',x+1,y,1.3);
-    prop('torch_post',x-1,y+1,1);prop('torch_post',x+1,y+1,1);}
+    trail(50,52,x,y+2,1);
+    prop('mountain',x,y-1,2.1,0);prop('rocks',x-1,y,1.5);prop('rocks',x+1,y,1.5);
+    prop('torch_post',x-1,y+1,1.1);prop('torch_post',x+1,y+1,1.1);}
   return{terrain,props,blockers,chests,caves,region};
 }
 const exRendererCache={};
@@ -9733,9 +9738,14 @@ function exUpdateFighter(u,dt,foes,anchor){
     }
   }else if(anchor){
     const d=Math.hypot(anchor.x-u.x,anchor.y-u.y);
-    if(d>26){
-      const sp=(118+u.spd*.55)*(S.tamer==='loi'?1.18:1)*(d>320?1.55:1);
-      exTryMove(u,(anchor.x-u.x)/d*Math.min(d,sp*dt),(anchor.y-u.y)/d*Math.min(d,sp*dt));
+    if(d>1350){ // lạc quá xa: triệu hồi về cạnh chủ
+      u.x=anchor.x;u.y=anchor.y;u.moving=false;u.animRow=0;
+      if(EX.vfx)EX.vfx.spawnSparks(u.x,u.y-24,u.pet.auraColors||['#fff'],22,170);
+    }else if(d>30){
+      const sp=Math.max(300+u.spd*.6,d*2.6)*(S.tamer==='loi'?1.15:1);
+      const mx=(anchor.x-u.x)/d*Math.min(d,sp*dt),my=(anchor.y-u.y)/d*Math.min(d,sp*dt);
+      if(d>420){u.x+=mx;u.y+=my} // xa chủ thì lướt qua vật cản, không kẹt
+      else exTryMove(u,mx,my);
       u.moving=true;if(Math.abs(anchor.x-u.x)>8)u.face=anchor.x>=u.x?1:-1;
     }else u.moving=false;
     if(u.lunge<=0)u.animRow=u.moving?1:0;
@@ -9761,7 +9771,7 @@ function exLoop(now){
     }else if(EX.joy){
       const m=Math.hypot(EX.joy.dx,EX.joy.dy);
       if(m>8){
-        const sp=238*(S.tamer==='loi'?1.18:1)*clamp(m/55,0,1);
+        const sp=305*(S.tamer==='loi'?1.18:1)*clamp(m/55,0,1);
         exTryMove(EX,EX.joy.dx/m*sp*dt,EX.joy.dy/m*sp*dt);
         EX.moving=true;if(Math.abs(EX.joy.dx)>6)EX.face=EX.joy.dx>0?1:-1;
       }
