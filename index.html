@@ -288,7 +288,8 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
   <div class="battleInner">
     <div class="battleTop">
       <button class="ctlBtn" id="exExit">✕</button>
-      <b id="exTitle">🌍 Thế Giới Mở 100×100</b>
+      <b id="exTitle">🌍 Thế Giới Mở 400×400</b>
+      <button class="btn ghost" id="exStory" style="padding:4px 9px;font-size:11px">📖 Truyện</button>
       <div class="sp"></div>
       <span id="exZone" style="font-size:11px;font-weight:900;color:#ffd34d;white-space:nowrap"></span>
     </div>
@@ -298,17 +299,20 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
       <div class="battleBtns">
         <button class="btn pink" id="exCapture">🔮 Bắt pet</button>
         <button class="btn" id="exUlt">⚡ Tuyệt kỹ</button>
+        <button class="btn" id="exTalk" disabled>💬 Nói chuyện</button>
         <button class="btn ghost" id="exHeal">🍖 Hồi máu</button>
         <button class="btn ghost" id="exCave">🕳️ Hang động</button>
         <button class="btn ghost" id="exHome">🏰 Về thành</button>
       </div>
-      <p class="smallMuted center" style="margin:7px 0 0">🕹️ Kéo màn hình hoặc WASD/phím mũi tên để chạy • 1 pet ra trận tự đánh • chạm bảng đội/phím 1–5 để đổi pet</p>
+      <p class="smallMuted center" style="margin:7px 0 0">🕹️ WASD/mũi tên để chạy • phím E nói chuyện NPC • phím 1–5 đổi pet • 📖 Truyện để xem 12 Chương & 36 NPC</p>
     </div>
   </div>
 </div>
 
 <div class="modalWrap" id="modalWrap"><div class="modal" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
+<script src="assets/story/van_linh_gioi_story.js"></script>
+<script src="assets/story/van_linh_story_engine.js"></script>
 
 <script>/*!
  * GBA Pet Studio — Crisp Precision VFX & SFX Engine (70 Pets / 380 Skills)
@@ -891,36 +895,214 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
    Học bố cục game bắt pet: cỏ cao, rừng cây, hồ sông, đường mòn, thị trấn, hang động.
    Mọi vật thể vẽ bằng ô pixel trên canvas, không dùng vật liệu game khác. */
 const PIXEL_PAL={
- bang:{ground:['#e8f4ff','#d7ecff','#c3e2fb'],grass:'#9fd8f5',path:'#c9b18c',water:['#38bdf8','#0ea5e9','#bae6fd'],tree:'#2f7f9f',tree2:'#7dd3fc',trunk:'#6b4a2f',rock:'#94a3b8',accent:'#38bdf8'},
- dien:{ground:['#f7e8a0','#f3dc82','#ecd06a'],grass:'#d9b93a',path:'#b08954',water:['#38bdf8','#0284c7','#bae6fd'],tree:'#7a7a2e',tree2:'#eab308',trunk:'#5b4630',rock:'#8a7a5c',accent:'#facc15'},
- nuoc:{ground:['#8fe3b0','#74d69c','#5fc98a'],grass:'#2fae6b',path:'#d9c08a',water:['#22b8f0','#0891d6','#a5f3fc'],tree:'#1e8f5a',tree2:'#34d399',trunk:'#6b4a2f',rock:'#7d9b8a',accent:'#22b8f0'},
- hoa:{ground:['#f2c48d','#eab078','#e09a5f'],grass:'#c96a2e',path:'#a97a4e',water:['#f97316','#ea580c','#fdba74'],tree:'#8a4a22',tree2:'#f97316',trunk:'#4a2c18',rock:'#9a6a4a',accent:'#f97316'},
- tho:{ground:['#e8cf9a','#dec084','#d3ae68'],grass:'#b98d4a',path:'#c9a86a',water:['#38bdf8','#0ea5e9','#bae6fd'],tree:'#8a6a3a',tree2:'#d6b26a',trunk:'#5b4630',rock:'#a8895c',accent:'#e7c98a'},
- am:{ground:['#4a3a63','#403254','#352a47'],grass:'#6d4fa1',path:'#5c4a78',water:['#7c3aed','#5b21b6','#c4b5fd'],tree:'#2e2144',tree2:'#7c3aed',trunk:'#241a33',rock:'#5c4a78',accent:'#c4b5fd'},
- cay:{ground:['#93dd7a','#7fd166','#68c253'],grass:'#2e9e4f',path:'#d9c08a',water:['#38bdf8','#0ea5e9','#bae6fd'],tree:'#1e7a3c',tree2:'#4ade80',trunk:'#6b4a2f',rock:'#8a9a7a',accent:'#4ade80'},
+ bang:{ground:['#dceef9','#cce3f3','#b8d4ea'],grass:'#8abce0',grassEdge:'#6a9ec4',path:'#c5d0dc',pathHi:'#e2ebf4',mortar:'#6e7f91',water:['#52b8e8','#349ad4','#ccf2ff'],bank:'#526b82',bankHi:'#829cb4',rock:'#849bb0',rockDark:'#4d6378',soil:'#6c7a8e',berry:'#74e8ff',accent:'#74e8ff',tree:'#2f7f9f',tree2:'#7dd3fc',trunk:'#6b4a2f'},
+ dien:{ground:['#7aa050','#6b8f44','#5b7d38'],grass:'#5b823c',grassEdge:'#47682e',path:'#d4be8e',pathHi:'#ecdcb4',mortar:'#6e644c',water:['#38b4c8','#2096b0','#b8f4ff'],bank:'#5c5244',bankHi:'#8c806c',rock:'#7a7866',rockDark:'#4b493d',soil:'#7a5a3a',berry:'#ffe648',accent:'#facc15',tree:'#7a7a2e',tree2:'#eab308',trunk:'#5b4630'},
+ nuoc:{ground:['#78ca5c','#67b94e','#55a440'],grass:'#429c64',grassEdge:'#317d50',path:'#ecd6a6',pathHi:'#faf0d2',mortar:'#847052',water:['#2ab8cc','#189ab4','#a4f4fc'],bank:'#6e5846',bankHi:'#9e856d',rock:'#728f84',rockDark:'#465f56',soil:'#8a6442',berry:'#5ce0ff',accent:'#22d3ee',tree:'#1e8f5a',tree2:'#34d399',trunk:'#6b4a2f'},
+ hoa:{ground:['#5d464c','#4f3a40','#423035'],grass:'#7c3c30',grassEdge:'#5c2820',path:'#9a7a68',pathHi:'#bfa08e',mortar:'#3d2a26',water:['#e85218','#c4340e','#ffd048'],bank:'#342428',bankHi:'#5e454b',rock:'#4e3c42',rockDark:'#2b1f24',soil:'#52352c',berry:'#ff9430',accent:'#f97316',tree:'#8a4a22',tree2:'#f97316',trunk:'#4a2c18'},
+ tho:{ground:['#dcb876','#cca564','#ba9252'],grass:'#b08546',grassEdge:'#8a6430',path:'#e6cda0',pathHi:'#f5e4c2',mortar:'#7c603e',water:['#38b2b8','#249098','#a8f2ee'],bank:'#7a5838',bankHi:'#a8825a',rock:'#9a7c52',rockDark:'#5e492e',soil:'#8c5e38',berry:'#ffd84d',accent:'#fbbf24',tree:'#8a6a3a',tree2:'#d6b26a',trunk:'#5b4630'},
+ am:{ground:['#403a5e','#363050','#2c2642'],grass:'#583a76',grassEdge:'#402659',path:'#726688',pathHi:'#968aae',mortar:'#262038',water:['#7632a8','#581e85','#e09cff'],bank:'#2a223e',bankHi:'#4e426c',rock:'#4d4266',rockDark:'#29213c',soil:'#3c2d52',berry:'#d868ff',accent:'#c084fc',tree:'#2e2144',tree2:'#7c3aed',trunk:'#241a33'},
+ cay:{ground:['#6ec442','#5fb438','#52a330'],grass:'#44985e',grassEdge:'#347b4c',path:'#e2c394',pathHi:'#f5e1bd',mortar:'#725a44',water:['#3cb8c8','#2aa0b4','#a4f2f8'],bank:'#594238',bankHi:'#886c5e',rock:'#788874',rockDark:'#485646',soil:'#8c5c3c',berry:'#48d4f0',accent:'#ffe048',tree:'#1e7a3c',tree2:'#4ade80',trunk:'#6b4a2f'},
 };
 function pxHash(x,y){let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
 function pxRect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 const CHUNK_CACHE=new Map();
 function terrainChunk(world,regionId,cx,cy){
-  const key=regionId+':'+cx+','+cy+':'+(world.seedTag||'');
+  const key=regionId+':'+cx+','+cy+':'+(world.seedTag||'v3');
   if(CHUNK_CACHE.has(key))return CHUNK_CACHE.get(key);
-  const T=window.EX_TILE||64,CS=16,MW=world.w||300;
+  const T=window.EX_TILE||64,CS=16,MW=world.w||300,MH=world.h||300;
   const cv=document.createElement('canvas');cv.width=CS*T;cv.height=CS*T;
   const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  const tiles=biomeImg(regionId,'tileset.png');
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
+  const at=(gx,gy)=>(gx<0||gy<0||gx>=MW||gy>=MH)?4:world.terrain[gy*MW+gx];
+  const rrect=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
   for(let ty=0;ty<CS;ty++)for(let tx=0;tx<CS;tx++){
     const gx=cx*CS+tx,gy=cy*CS+ty;
-    if(gx>=MW||gy>=(world.h||300))continue;
-    const v=world.terrain[gy*MW+gx],x=tx*T,y=ty*T;
-    if(tiles){
-      const ti=v===1?1:v===2?2:v===3?3:v===4?5:v===5?2:0;
-      c.drawImage(tiles,(ti%8)*32,Math.floor(ti/8)*32,32,32,x,y,T,T);
-      if(v===0&&pxHash(gx,gy)>.55)c.drawImage(tiles,0,0,32,32,x,y,T,T);
-    }else{
-      c.fillStyle=v===3?pal.water[1]:v===1?pal.grass:v===2?pal.path:pal.ground[0];
-      c.fillRect(x,y,T,T);
+    if(gx>=MW||gy>=MH)continue;
+    const v=world.terrain[gy*MW+gx],x=tx*T,y=ty*T,h=pxHash(gx,gy),h2=pxHash(gx+71,gy+37);
+    // 1. Always paint lush Sun Haven base meadow underneath
+    c.fillStyle=pal.ground[0];c.fillRect(x,y,T,T);
+    // Soft subtle grass tufts
+    if(v===0||v===2||v===8||v===9){
+      for(let i=0;i<3;i++){
+        const bx=x+6+Math.floor(pxHash(gx*13+i,gy*7)*50),by=y+8+Math.floor(pxHash(gx*5,gy*11+i)*48);
+        c.fillStyle=i%2?pal.ground[1]:pal.ground[2];
+        c.fillRect(bx,by,6,2);c.fillRect(bx+2,by-2,2,2);
+      }
+    }
+    if(v===0){
+      // Wildflowers & tiny red mushrooms (Sun Haven micro-detail!)
+      if(h>.91&&h<=.955){
+        const fx=x+14+Math.floor(h2*32),fy=y+18+Math.floor(h*26);
+        c.fillStyle='#f6ebd2';c.fillRect(fx+2,fy+6,4,6);
+        c.fillStyle=regionId==='am'?'#c084fc':regionId==='bang'?'#60a5fa':'#e63e3e';
+        c.fillRect(fx,fy,8,6);c.fillStyle='#fff';c.fillRect(fx+2,fy+2,2,2);
+      }else if(h>.955){
+        const fx=x+12+Math.floor(h2*36),fy=y+14+Math.floor(h*32);
+        const fc=['#ffe44d','#ffffff','#68c8ff','#ff7aa2'][Math.floor(h2*4)];
+        c.fillStyle=pal.grassEdge;c.fillRect(fx+2,fy+6,8,6);
+        c.fillStyle=fc;c.fillRect(fx,fy+2,4,4);c.fillRect(fx+6,fy,4,4);c.fillRect(fx+8,fy+5,4,4);
+      }
+    }else if(v===1){
+      // Darker tufted meadow patch with organic scalloped borders
+      c.fillStyle=pal.grass;c.fillRect(x,y,T,T);
+      const tN=at(gx,gy-1)!==1,tS=at(gx,gy+1)!==1,tW=at(gx-1,gy)!==1,tE=at(gx+1,gy)!==1;
+      if(tN){c.fillStyle=pal.ground[0];for(let i=0;i<T;i+=8)c.fillRect(x+i,y,4,4);c.fillStyle=pal.ground[2];for(let i=4;i<T;i+=8)c.fillRect(x+i,y+2,4,4)}
+      if(tS){c.fillStyle=pal.grassEdge;c.fillRect(x,y+T-8,T,6);c.fillStyle=pal.ground[0];for(let i=2;i<T;i+=8)c.fillRect(x+i,y+T-4,4,4)}
+      if(tW){c.fillStyle=pal.ground[0];for(let i=0;i<T;i+=8)c.fillRect(x,y+i,4,4)}
+      if(tE){c.fillStyle=pal.ground[0];for(let i=4;i<T;i+=8)c.fillRect(x+T-4,y+i,4,4)}
+      // Crisp wild-grass tuft blades
+      for(let i=0;i<4;i++){
+        const bx=x+8+Math.floor(pxHash(gx*19+i,gy)*42),by=y+12+Math.floor(pxHash(gx,gy*17+i)*38);
+        c.fillStyle=pal.grassEdge;c.fillRect(bx,by+4,8,4);
+        c.fillStyle=pal.ground[1];c.fillRect(bx+2,by,2,6);c.fillRect(bx+5,by+1,2,5);
+      }
+    }else if(v===2){
+      // Hand-laid warm rounded cobblestones blending organically into grass!
+      const stones=[[4,4,18,14],[25,3,17,13],[45,5,15,13],[3,21,15,15],[21,19,20,15],[44,21,16,14],[5,39,18,15],[26,37,16,16],[45,38,15,15],[12,55,18,7],[34,54,19,8]];
+      const tN=at(gx,gy-1)!==2&&at(gx,gy-1)!==5,tS=at(gx,gy+1)!==2&&at(gx,gy+1)!==5;
+      const tW=at(gx-1,gy)!==2&&at(gx-1,gy)!==5,tE=at(gx+1,gy)!==2&&at(gx+1,gy)!==5;
+      stones.forEach(([sx,sy,sw,sh],idx)=>{
+        if((tN&&sy<8)||(tS&&sy>48)||(tW&&sx<8)||(tE&&sx>44))if((idx+gx+gy)%2===0)return;
+        rrect(x+sx-1,y+sy-1,sw+2,sh+2,5,pal.mortar);
+        rrect(x+sx,y+sy,sw,sh,4,(idx+gx+gy)%3===0?pal.pathHi:pal.path);
+        c.fillStyle='rgba(255,255,255,.32)';c.fillRect(x+sx+3,y+sy+2,Math.max(4,sw-6),3);
+      });
+    }else if(v===3){
+      // Shimmering Turquoise Pond / Lava with organic rocky brown shoreline banks!
+      c.fillStyle=pal.water[0];c.fillRect(x,y,T,T);
+      c.fillStyle=pal.water[1];c.fillRect(x+4,y+10,20,4);c.fillRect(x+34,y+40,22,4);
+      const tN=at(gx,gy-1)!==3&&at(gx,gy-1)!==6,tS=at(gx,gy+1)!==3&&at(gx,gy+1)!==6;
+      const tW=at(gx-1,gy)!==3&&at(gx-1,gy)!==6,tE=at(gx+1,gy)!==3&&at(gx+1,gy)!==6;
+      if(tN){
+        c.fillStyle='rgba(10,35,55,.28)';c.fillRect(x,y+10,T,7);
+        c.fillStyle=pal.bank;c.fillRect(x,y,T,11);
+        for(let i=2;i<T-6;i+=14)rrect(x+i,y+1,12,8,4,pal.bankHi);
+      }
+      if(tS){
+        c.fillStyle=pal.bank;c.fillRect(x,y+T-10,T,10);
+        for(let i=4;i<T-6;i+=14)rrect(x+i,y+T-8,11,7,3,pal.bankHi);
+      }
+      if(tW){
+        c.fillStyle=pal.bank;c.fillRect(x,y,10,T);
+        for(let i=4;i<T-6;i+=14)rrect(x+1,y+i,8,11,3,pal.bankHi);
+      }
+      if(tE){
+        c.fillStyle=pal.bank;c.fillRect(x+T-10,y,10,T);
+        for(let i=2;i<T-6;i+=14)rrect(x+T-9,y+i,8,11,3,pal.bankHi);
+      }
+    }else if(v===4){
+      // Rocky Highland Plateau with 2.5D cliff drop shadow
+      c.fillStyle=pal.rock;c.fillRect(x,y,T,T);
+      rrect(x+6,y+8,22,14,5,pal.rockDark);rrect(x+8,y+10,18,10,4,pal.rock);
+      rrect(x+34,y+32,22,16,5,pal.rockDark);rrect(x+36,y+34,18,12,4,pal.rock);
+      if(at(gx,gy+1)!==4){c.fillStyle=pal.rockDark;c.fillRect(x,y+T-14,T,14);c.fillStyle='rgba(0,0,0,.28)';c.fillRect(x,y+T-6,T,6)}
+      if(at(gx,gy-1)!==4){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(x,y,T,5)}
+    }else if(v===5){
+      // Warm Fitted Courtyard Plaza Flagstones
+      c.fillStyle=pal.mortar;c.fillRect(x,y,T,T);
+      rrect(x+2,y+2,28,28,4,pal.path);rrect(x+34,y+2,28,28,4,pal.pathHi);
+      rrect(x+2,y+34,28,28,4,pal.pathHi);rrect(x+34,y+34,28,28,4,pal.path);
+      c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x+5,y+4,22,3);c.fillRect(x+37,y+4,22,3);
+    }else if(v===6){
+      // Wooden Plank Bridge over water
+      c.fillStyle=pal.water[0];c.fillRect(x,y,T,T);
+      c.fillStyle='#5c3a22';c.fillRect(x,y+4,T,T-8);
+      for(let px=2;px<T;px+=10){
+        c.fillStyle='#9c6a3e';c.fillRect(x+px,y+7,8,T-14);
+        c.fillStyle='#bd8a58';c.fillRect(x+px+1,y+8,6,4);
+      }
+      c.fillStyle='#6e4426';c.fillRect(x,y+4,T,5);c.fillRect(x,y+T-9,T,5);
+    }else if(v===7){
+      // Seamless Tilled Berry Farm Bed (merges smoothly with adjacent farm tiles!)
+      const fN=at(gx,gy-1)!==7,fS=at(gx,gy+1)!==7,fW=at(gx-1,gy)!==7,fE=at(gx+1,gy)!==7;
+      c.fillStyle=pal.soil;c.fillRect(x,y,T,T);
+      // Warm tilled furrow dots
+      c.fillStyle='rgba(55,30,15,.28)';
+      for(let dy=10;dy<T;dy+=14)for(let dx=8;dx<T;dx+=16)c.fillRect(x+dx,y+dy,6,3);
+      // Outer border only on outer edges of the garden bed
+      c.fillStyle='#5c3a22';
+      if(fN)c.fillRect(x,y,T,5);if(fS)c.fillRect(x,y+T-5,T,5);
+      if(fW)c.fillRect(x,y,5,T);if(fE)c.fillRect(x+T-5,y,5,T);
+      // Lush multi-leaf berry plant + glowing elemental monster-fruit
+      rrect(x+12,y+30,40,18,9,'#1f6137');
+      rrect(x+16,y+26,32,16,8,'#2e8b4c');
+      rrect(x+19,y+16,26,24,11,'rgba(15,35,45,.45)');
+      rrect(x+21,y+15,22,22,10,pal.berry);
+      rrect(x+24,y+18,9,7,4,'rgba(255,255,255,.78)');
+      c.fillStyle='#1b5430';c.fillRect(x+29,y+10,6,7);
+    }else if(v===8){
+      // Crisp Wooden Picket Fence on grass
+      c.fillStyle='#4a2e1a';c.fillRect(x,y+24,T,6);c.fillRect(x,y+40,T,6);
+      for(let fx=4;fx<T;fx+=16){
+        rrect(x+fx,y+14,10,38,3,'#5c3a22');
+        rrect(x+fx+2,y+16,6,34,2,'#9c6a42');
+        c.fillStyle='#be8c5e';c.fillRect(x+fx+2,y+16,6,6);
+      }
+    }else if(v===9){
+      // Rounded Grey Stepping Stones on grass
+      rrect(x+8,y+12,30,20,9,'#586068');rrect(x+10,y+13,26,16,7,'#9aa4ae');
+      rrect(x+14,y+15,16,5,3,'#c4ced8');
+      rrect(x+28,y+36,28,18,8,'#586068');rrect(x+30,y+37,24,14,6,'#8d97a2');
+    }else if(v===10){
+      // CẤM ĐỊA CỔ XƯA (Outer Ring 122+): Deep twilight obsidian-moss ground with glowing arcane cracks
+      const darkBase=regionId==='bang'?'#425a78':regionId==='hoa'?'#331e24':regionId==='tho'?'#5c432e':regionId==='dien'?'#343d32':'#27333e';
+      const darkSub=regionId==='bang'?'#364d68':regionId==='hoa'?'#28161b':regionId==='tho'?'#4a3422':regionId==='dien'?'#283026':'#1f2933';
+      c.fillStyle=darkBase;c.fillRect(x,y,T,T);
+      for(let i=0;i<4;i++){
+        const bx=x+6+Math.floor(pxHash(gx*17+i,gy*13)*48),by=y+6+Math.floor(pxHash(gx*9,gy*19+i)*48);
+        c.fillStyle=darkSub;c.fillRect(bx,by,8,4);
+      }
+      if(h>.88){
+        // Glowing mystic spore / arcane crystal sprout in outer wilds
+        const fx=x+16+Math.floor(h2*30),fy=y+16+Math.floor(h*28);
+        c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.arc(fx+4,fy+4,11,0,7);c.fill();
+        c.fillStyle=pal.accent;c.fillRect(fx,fy,8,6);c.fillStyle='#fff';c.fillRect(fx+2,fy+1,3,2);
+      }else if(h<.14){
+        // Ancient glowing fissure crack
+        c.fillStyle='rgba(0,0,0,.4)';c.fillRect(x+14,y+24,28,3);
+        c.fillStyle=pal.accent;c.fillRect(x+18,y+25,18,1);
+      }
+    }else if(v===11){
+      // CỎ HUYỄN ẢNH PHÁT SÁNG (Rare Pet Tall Grass in Forbidden Outer Wilds!)
+      const glowGrass=regionId==='hoa'?'#5a2028':regionId==='bang'?'#3b6992':regionId==='tho'?'#6e4d26':'#1c4f58';
+      const glowTip=regionId==='hoa'?'#ff7838':regionId==='bang'?'#a8f0ff':regionId==='tho'?'#ffd858':'#45f2d8';
+      c.fillStyle=glowGrass;c.fillRect(x,y,T,T);
+      const tN=at(gx,gy-1)!==11,tS=at(gx,gy+1)!==11;
+      if(tN){c.fillStyle='rgba(0,0,0,.28)';for(let i=0;i<T;i+=8)c.fillRect(x+i,y,4,4)}
+      if(tS){c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x,y+T-6,T,6)}
+      for(let i=0;i<5;i++){
+        const bx=x+6+Math.floor(pxHash(gx*23+i,gy)*46),by=y+10+Math.floor(pxHash(gx,gy*29+i)*40);
+        c.fillStyle='#0f2832';c.fillRect(bx,by+6,8,5);
+        c.fillStyle=glowTip;c.fillRect(bx+2,by,2,8);c.fillRect(bx+5,by+2,2,6);
+      }
+    }else if(v===12){
+      // SÀN DI TÍCH CỔ ĐẠI (Carved Ancient Temple Ruins & Sanctuaries!)
+      c.fillStyle='#242836';c.fillRect(x,y,T,T);
+      rrect(x+2,y+2,28,28,3,'#4a5268');rrect(x+34,y+2,28,28,3,'#565f78');
+      rrect(x+2,y+34,28,28,3,'#525b72');rrect(x+34,y+34,28,28,3,'#464e64');
+      c.fillStyle='rgba(255,255,255,.15)';c.fillRect(x+4,y+4,24,2);c.fillRect(x+36,y+4,24,2);
+      if(h>.72){c.fillStyle='#2d6e52';c.fillRect(x+26,y+28,12,6)} // ancient moss in cracks
+      if(h<.18){c.fillStyle=pal.accent;c.fillRect(x+30,y+4,2,56)} // glowing rune seam
+    }else if(v===13){
+      // HỒ HUYỄN LINH / DÒNG NĂNG LƯỢNG CỔ ĐẠI (Arcane Leyline Water in Outer Ring!)
+      const lw1=regionId==='hoa'?'#ff4d1a':regionId==='bang'?'#38d8ff':regionId==='am'?'#a838ff':'#18c8d8';
+      const lw2=regionId==='hoa'?'#ffdf68':regionId==='bang'?'#e0fcff':regionId==='am'?'#f0abfc':'#9cfcff';
+      c.fillStyle=lw1;c.fillRect(x,y,T,T);
+      c.fillStyle=lw2;c.fillRect(x+8,y+16,22,3);c.fillRect(x+32,y+44,20,3);
+      const tN=at(gx,gy-1)!==13&&at(gx,gy-1)!==6,tS=at(gx,gy+1)!==13&&at(gx,gy+1)!==6;
+      const tW=at(gx-1,gy)!==13&&at(gx-1,gy)!==6,tE=at(gx+1,gy)!==13&&at(gx+1,gy)!==6;
+      if(tN){c.fillStyle='#1d1b2e';c.fillRect(x,y,T,10);c.fillStyle=pal.accent;c.fillRect(x,y+9,T,2)}
+      if(tS){c.fillStyle='#1d1b2e';c.fillRect(x,y+T-9,T,9)}
+      if(tW){c.fillStyle='#1d1b2e';c.fillRect(x,y,9,T)}
+      if(tE){c.fillStyle='#1d1b2e';c.fillRect(x+T-9,y,9,T)}
+    }else if(v===14){
+      // VÒNG TRÒN CỔ NGỮ PHÁT SÁNG (Secret Altar / Sanctuary Core!)
+      c.fillStyle='#2b2f45';c.fillRect(x,y,T,T);
+      c.strokeStyle=pal.accent;c.lineWidth=3;
+      c.beginPath();c.arc(x+T/2,y+T/2,24,0,7);c.stroke();
+      c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1.5;
+      c.beginPath();c.arc(x+T/2,y+T/2,15,0,7);c.stroke();
+      c.fillStyle=pal.accent;c.fillRect(x+T/2-5,y+T/2-5,10,10);
     }
   }
   if(CHUNK_CACHE.size>90)CHUNK_CACHE.delete(CHUNK_CACHE.keys().next().value);
@@ -934,15 +1116,23 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
     const cy0=Math.max(0,Math.floor(camY/(CS*T))),cy1=Math.floor((camY+H)/(CS*T));
     for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++)
       ctx.drawImage(terrainChunk(world,regionId,cx,cy),cx*CS*T,cy*CS*T);
-    // sóng nước động nhẹ trên mặt nước trong khung hình
+    // Animated water & glowing arcane leyline sparkles
     const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay,MW=world.w;
     const x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(MW-1,Math.floor((camX+W)/T));
     const y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(world.h-1,Math.floor((camY+H)/T));
-    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)
-      if(world.terrain[ty*MW+tx]===3){
-        const wob=Math.sin(time*2+tx+ty)*3;
-        pxRect(ctx,tx*T+8,ty*T+16+wob,24,5,'rgba(255,255,255,.45)');
+    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+      const tv=world.terrain[ty*MW+tx];
+      if(tv===3||tv===13){
+        const wob=Math.sin(time*2.4+tx*.7+ty*.5)*3;
+        pxRect(ctx,tx*T+12,ty*T+20+wob,18,3,tv===13?'#ffffff':pal.water[2]);
+        pxRect(ctx,tx*T+34,ty*T+42-wob,14,3,tv===13?pal.accent:'rgba(255,255,255,.5)');
+      }else if(tv===14){
+        const gl=.25+.25*Math.sin(time*4+tx+ty);
+        ctx.fillStyle=pal.accent;ctx.globalAlpha=gl;
+        ctx.beginPath();ctx.arc(tx*T+T/2,ty*T+T/2,26,0,7);ctx.fill();
+        ctx.globalAlpha=1;
       }
+    }
     return;
   }
   const T=window.EX_TILE||72,MW=cave?30:(world.w||200),MH=cave?30:(world.h||200),pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
@@ -1051,8 +1241,38 @@ function biomeImg(regionId,name){
 function drawBiomeSprite(ctx,regionId,name,x,y,w){
   const img=biomeImg(regionId,name);if(!img)return false;
   const h=w*img.naturalHeight/img.naturalWidth;
-  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y-2,w*.36,7,0,0,7);ctx.fill();
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(img,x-w/2,y-h,w,h);return true;
+  const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
+  const isFlatBuilding=name==='cottage.webp'||name==='guild.webp'||name==='stall.webp';
+  const isBench=name==='bench.webp';
+  const isCaveOrRock=name==='cave.webp'||name==='rocks.webp';
+  // True ground contact shadow (no floating!)
+  if(isFlatBuilding){
+    ctx.fillStyle='rgba(15,24,18,.34)';
+    ctx.beginPath();ctx.roundRect(x-w*.49,y-10,w*.98,16,8);ctx.fill();
+    ctx.fillStyle='rgba(10,16,12,.22)';
+    ctx.beginPath();ctx.roundRect(x-w*.46,y-5,w*.92,12,6);ctx.fill();
+  }else if(isBench){
+    ctx.fillStyle='rgba(15,24,18,.30)';
+    ctx.beginPath();ctx.roundRect(x-w*.44,y-7,w*.88,10,5);ctx.fill();
+  }else if(isCaveOrRock){
+    ctx.fillStyle='rgba(15,24,18,.34)';
+    ctx.beginPath();ctx.ellipse(x,y-2,w*.46,11,0,0,7);ctx.fill();
+  }else{
+    ctx.fillStyle='rgba(14,28,16,.28)';
+    ctx.beginPath();ctx.ellipse(x,y-3,w*.38,10,0,0,7);ctx.fill();
+  }
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(img,Math.round(x-w/2),Math.round(y-h+2),Math.round(w),Math.round(h));
+  // Subtle grass tufts overlapping bottom corners of buildings & caves so they sit firmly IN the earth
+  if(isFlatBuilding||isCaveOrRock){
+    const gx1=Math.round(x-w*.44),gx2=Math.round(x+w*.36),gy=Math.round(y-3);
+    ctx.fillStyle=pal.grassEdge||'#347b4c';
+    ctx.fillRect(gx1,gy,10,4);ctx.fillRect(gx1+2,gy-3,4,4);
+    ctx.fillRect(gx2,gy,10,4);ctx.fillRect(gx2+4,gy-3,4,4);
+    ctx.fillStyle=pal.ground[1]||'#5fb438';
+    ctx.fillRect(gx1+3,gy-2,4,3);ctx.fillRect(gx2+2,gy-2,4,3);
+  }
+  return true;
 }
 const MAP_SPRITES={};
 ['tree','pine_snow','house','rocks','bamboo','willow','cave','bridge'].forEach(n=>{
@@ -1065,13 +1285,20 @@ function drawMapSprite(ctx,name,x,y,w){
 }
 function drawPixelProp(ctx,p,regionId,cave,time){
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay;
-  const T=window.EX_TILE||72;const x=(p.tx+.5)*T,y=(p.ty+.92)*T,s=(p.scale||1)*.92,t=p.type;
-  ctx.save();if(p.flipX){ctx.translate(x*2,0);ctx.scale(-1,1)}
-  const BIO={'pine':'pine.webp','snow_pine':'pine.webp','peach_tree':'autumn.webp','maple':'autumn.webp',
-    'bamboo_grove':'bush.webp','willow_tree':'oak.webp','palm_jungle':'oak.webp','dead_tree':'autumn.webp',
-    'cottage':'cottage.webp','inn_tavern':'cottage.webp','blacksmith':'cottage.webp','palace_hall':'cottage.webp',
-    'market_stall':'bench.webp','stone_well':'shrine.webp','shrine_altar':'shrine.webp','stone_stele':'shrine.webp'};
-  if(BIO[t]&&drawBiomeSprite(ctx,regionId,BIO[t],x,y,(t==='palace_hall'?300:t.includes('cottage')||t==='inn_tavern'||t==='blacksmith'?190:150)*s)){
+  const T=window.EX_TILE||64;const x=(p.tx+.5)*T,y=(p.ty+.92)*T,s=p.scale||1,t=p.type;
+  ctx.save();if(p.flipX&&!['cottage','inn_tavern','blacksmith','palace_hall','market_stall','bench','shrine_altar','stone_well'].includes(t)){ctx.translate(x*2,0);ctx.scale(-1,1)}
+  const BIO={
+    'pine':['pine.webp',114],'snow_pine':['pine.webp',114],
+    'peach_tree':['autumn.webp',132],'maple':['autumn.webp',132],'dead_tree':['autumn.webp',126],
+    'willow_tree':['oak.webp',136],'palm_jungle':['oak.webp',132],'oak':['oak.webp',136],
+    'bamboo_grove':['bush.webp',74],'bush':['bush.webp',74],
+    'cottage':['cottage.webp',196],'blacksmith':['cottage.webp',192],
+    'inn_tavern':['guild.webp',208],'palace_hall':['guild.webp',232],
+    'market_stall':['stall.webp',116],'bench':['bench.webp',92],
+    'stone_well':['shrine.webp',74],'shrine_altar':['shrine.webp',78],'stone_stele':['shrine.webp',70],
+    'rocks':['rocks.webp',104],'mountain':['rocks.webp',148],'desert_rock':['rocks.webp',118],'ruined_char':['rocks.webp',108]
+  };
+  if(BIO[t]&&drawBiomeSprite(ctx,regionId,BIO[t][0],x,y,BIO[t][1]*s)){
     ctx.restore();return;
   }
   if(t==='snow_pine'){if(!drawMapSprite(ctx,'pine_snow',x,y,86*s))drawPixelTree(ctx,x,y,s,pal,true)}
@@ -1130,6 +1357,7 @@ function drawPixelProp(ctx,p,regionId,cave,time){
   ctx.restore();
 }
 function drawPixelCaveMouth(ctx,c,regionId,time){
+  if(drawBiomeSprite(ctx,regionId,'cave.webp',c.x,c.y+24,152))return;
   if(drawMapSprite(ctx,'cave',c.x,c.y+26,150))return;
   const pal=PIXEL_PAL[regionId]||PIXEL_PAL.cay,x=c.x,y=c.y+16;
   pxRect(ctx,x-52,y-6,104,14,'rgba(0,0,0,.3)');
@@ -11967,13 +12195,13 @@ function renderHome(){
   <div class="hero">
     <div class="heroText"><div class="kicker">${TOTAL_PETS} PET • ${TOTAL_STAGES} DẠNG • ${TOTAL_SKILLS} SKILL</div>
     <h1>Thần Thú<br>Đại Chiến</h1>
-    <p>Khám phá 7 đại lục nguyên tố 300×300, dẫn pet tự chiến đấu, quăng hồ lô thu phục thần thú tier N/R/S/SR!</p></div>
+    <p>Khám phá 7 đại lục nguyên tố 400×400, dẫn pet tự chiến đấu, quăng hồ lô thu phục thần thú tier N/R/S/SR!</p></div>
     ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
     <div class="heroBtns"><button class="btn" style="font-size:16px;padding:14px" onclick="G.openRegionMap()">🧭 KHÁM PHÁ THẾ GIỚI MỞ</button></div>
   </div>
   <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
     <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838)" onclick="G.startExplore('${id}')">
-    <span>${ic}</span>${nm}<small>300×300</small></button>`).join('')}</div>
+    <span>${ic}</span>${nm}<small>400×400</small></button>`).join('')}</div>
   ${S.tamer?`<button class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px" onclick="G.showTamerSelect(false)">
     <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
     <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
@@ -14083,7 +14311,7 @@ function showTamerSelect(first=false){
   if(!tamerPick)tamerPick=S.tamer||'hoa';
   const st=tamerStage();
   openModal(`<h2 class="center">🧑‍🎤 Chọn nhân vật huấn luyện</h2>
-  <p class="sub center">Nhân vật sẽ dẫn <b>1 pet ra trận</b> (bảng đem theo 5 pet để đổi) khám phá Thế Giới Mở 300×300. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
+  <p class="sub center">Nhân vật sẽ dẫn <b>1 pet ra trận</b> (bảng đem theo 5 pet để đổi) khám phá Thế Giới Mở 400×400. Mỗi nhân vật có <b>nội tại khiển pet riêng</b> và thăng cấp 4 dạng theo cấp huấn luyện viên (hiện dạng ${st+1}).</p>
   <div class="tamerGrid">${TAMERS.map(t=>`
     <button class="tamerCard ${tamerPick===t.id?'sel':''}" style="--tc:${t.color}" onclick="G.pickTamer('${t.id}',${first})">
       <div class="tamerSpr" style="background-image:url('${assetUrl(tamerSprite(t,st))}')"></div>
@@ -14112,7 +14340,7 @@ function applyTamerPassive(mods){
 }
 
 
-/* Bản đồ vùng lớn: 5 vùng nhỏ, mỗi vùng 300×300, nhiều hang động 30×30 */
+/* Bản đồ vùng lớn: 5 vùng nhỏ, mỗi vùng 400×400, nhiều hang động 30×30 */
 const REGIONS=[
  {id:'bang',name:'❄️ Vùng Băng',elem:'Băng',lvAdd:2,tint:'rgba(125,211,252,.20)',mini:'#bae6fd',desc:'Băng Phong Lĩnh tuyết phủ, pet hệ Băng, hang Băng Tinh sâu lạnh.',props:['snow_pine','pine','mountain','rocks']},
  {id:'dien',name:'⚡ Vùng Điện',elem:'Lôi',lvAdd:3,tint:'rgba(250,204,21,.13)',mini:'#fde68a',desc:'Tử Lôi Sơn sấm chớp, pet hệ Lôi, hang Lôi Thạch tích điện.',props:['pine','dead_tree','mountain','rocks']},
@@ -14137,7 +14365,7 @@ function openRegionMap(){
   if(!S.tamer){showTamerSelect(false);return}
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h3>🗺️ Bản Đồ Đại Lục Thần Thú</h3>
-  <p class="sub">Một đại lục rộng lớn gồm <b>7 đại lục nguyên tố</b>, mỗi vùng có <b>4 khu vực</b> để lựa vào khám phá — càng xa Kinh Thành pet càng mạnh. Mỗi vùng 300×300, 10 hang động 30×30 có Boss hang!</p>
+  <p class="sub">Một đại lục rộng lớn gồm <b>7 đại lục nguyên tố</b>, mỗi vùng có <b>4 khu vực</b> để lựa vào khám phá — càng xa Kinh Thành pet càng mạnh. Mỗi vùng 400×400, 16 hang động 30×30 • 12 Bí Mật Cổ & 4 Thánh Vực có Boss hang!</p>
   <canvas id="continentCanvas" width="660" height="440" style="width:100%;border-radius:16px;border:2px solid #d9b96a;display:block"></canvas>
   ${REGIONS.map(r=>`<div class="secTitle">${r.name} <small>${r.desc}</small></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -14175,139 +14403,314 @@ function drawContinent(cv){
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(z.label,z.lx+2,z.ly+2);
     ctx.fillStyle='#fff';ctx.fillText(z.label,z.lx,z.ly);
     ctx.font='700 13px system-ui';ctx.fillStyle='rgba(255,255,255,.92)';
-    ctx.fillText('4 khu vực • 10 hang',z.lx,z.ly+22);
+    ctx.fillText('4 vòng • 16 hang • 12 bí mật',z.lx,z.ly+22);
   });
   ctx.font='1000 17px system-ui';ctx.textAlign='left';ctx.fillStyle='#f5e6b8';
   ctx.fillText('🌊 ĐẠI LỤC THẦN THÚ',16,28);
 }
 
-/* ---------- Khám Phá Thế Giới Mở 300×300 (vật liệu map Lang Chiến) ---------- */
-const EX_TILE=64,EX_W=300,EX_H=300;window.EX_TILE=EX_TILE;
+/* ---------- Khám Phá Thế Giới Mở 400×400 — 4 Vòng Địa Hình & Bí Ẩn ---------- */
+const EX_TILE=64,EX_W=400,EX_H=400;window.EX_TILE=EX_TILE;
 let EX=null,exRenderer=null,exRendererReady=null;
 function exZoneAt(tx,ty){
-  if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd+3};
-  if(EX&&EX.region&&Math.hypot(tx-150,ty-150)>=12)
-    return{name:EX.region.name,elem:EX.region.elem,lvAdd:EX.region.lvAdd};
-  const dx=tx-100,dy=ty-100,d=Math.hypot(dx,dy);
-  if(d<12)return{name:'🏰 Kinh Thành Thần Thú',elem:'Quang',lvAdd:-4};
-  if(tx>=66&&ty<50)return{name:'⚡ Tử Lôi Sơn',elem:'Lôi',lvAdd:3};
-  if(tx<34&&ty<50)return{name:'🌿 Sâm Lâm Mộc Linh',elem:'Mộc',lvAdd:0};
-  if(tx<40&&ty>=50)return{name:'💧 Thương Hải Hồ',elem:'Thủy',lvAdd:1};
-  if(tx>=60&&ty>=50)return{name:'🔥 Viêm Hỏa Mạc',elem:'Hỏa',lvAdd:4};
-  if(ty<24)return{name:'❄️ Băng Phong Lĩnh',elem:'Băng',lvAdd:2};
-  return{name:'🌾 Đồng Bằng Trung Châu',elem:'Phong',lvAdd:0};
+  const reg=EX&&EX.region?EX.region:REGIONS[6];
+  if(EX&&EX.cave)return{name:'🕳️ '+EX.cave.name,elem:reg.elem,lvAdd:reg.lvAdd+4,ring:3};
+  const d=Math.hypot(tx-200,ty-200);
+  if(d<22)return{name:'🏰 Thị Trấn Trung Tâm',elem:reg.elem,lvAdd:-2,ring:0};
+  if(d<62)return{name:'🌿 Ngoại Ô '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:reg.lvAdd,ring:1};
+  if(d<122)return{name:'🧭 Biên Thùy '+reg.name.replace(/^\S+\s/,''),elem:reg.elem,lvAdd:reg.lvAdd+2,ring:2};
+  if(d<168)return{name:'🌌 Cấm Địa Cổ Xưa • Pet Hiếm',elem:reg.elem,lvAdd:reg.lvAdd+5,ring:3};
+  return{name:'👑 Thánh Vực Tận Cùng • Thần Thú',elem:reg.elem,lvAdd:reg.lvAdd+8,ring:4};
 }
 function buildWorldMap(region){
-  /* Thế giới tự nhiên 200x200: độ cao + độ ẩm quyết định địa hình.
-     Thấp = nước, ven nước = cỏ cao/rừng ẩm, cao = đồi đá, phẳng khô = đồng cỏ.
-     Vật thể chỉ xuất hiện đúng nơi nó thuộc về, mật độ thưa như ngoài tự nhiên. */
-  region=region||REGIONS[4];
-  const rng=mulberry(200200+REGIONS.indexOf(region)*7777);
+  region=region||REGIONS[6];
+  const CX=200,CY=200;
+  const rng=mulberry(400400+REGIONS.indexOf(region)*7777);
   const terrain=new Uint8Array(EX_W*EX_H);
-  const props=[],blockers=[];
+  const props=[],blockers=[],secrets=[];
   const set=(x,y,v)=>{if(x>=0&&y>=0&&x<EX_W&&y<EX_H)terrain[y*EX_W+x]=v};
-  const get=(x,y)=>(x<0||y<0||x>=EX_W||y>=EX_H)?0:terrain[y*EX_W+x];
-  const prop=(type,tx,ty,scale=1,block=0)=>{props.push({type,tx,ty,scale,flipX:rng()<.5});
-    if(block)blockers.push({x:(tx+.5)*EX_TILE,y:(ty+.88)*EX_TILE,r:block})};
+  const get=(x,y)=>(x<0||y<0||x>=EX_W||y>=EX_H)?4:terrain[y*EX_W+x];
+  const prop=(type,tx,ty,scale=1,block=0)=>{
+    props.push({type,tx,ty,scale,flipX:rng()<.5});
+    if(block)blockers.push({x:(tx+.5)*EX_TILE,y:(ty+.88)*EX_TILE,r:block});
+  };
   const noise=(cell)=>{const g=[];const n=Math.ceil(EX_W/cell)+2;
     for(let i=0;i<n*n;i++)g.push(rng());
     return(x,y)=>{const fx=x/cell,fy=y/cell,x0=Math.floor(fx),y0=Math.floor(fy);
       const sx=fx-x0,sy=fy-y0,sm=t=>t*t*(3-2*t);
       const a=g[y0*n+x0],b=g[y0*n+x0+1],c=g[(y0+1)*n+x0],d=g[(y0+1)*n+x0+1];
       return a+(b-a)*sm(sx)+(c-a)*sm(sy)+(a-b-c+d)*sm(sx)*sm(sy)}};
-  const elev=noise(34),elev2=noise(13),moist=noise(26),moist2=noise(9);
+  const elev=noise(38),elev2=noise(14),moist=noise(28),moist2=noise(10),warp=noise(22);
   const E=(x,y)=>elev(x,y)*.72+elev2(x,y)*.28;
   const M=(x,y)=>moist(x,y)*.7+moist2(x,y)*.3;
-  const waterLv=region.id==='nuoc'?.40:region.id==='hoa'?.26:.33;
+  const waterLv=region.id==='nuoc'?.38:region.id==='hoa'?.25:.31;
+
+  // 1. ĐỊA HÌNH 400×400 BIẾN ĐỔI MẠNH THEO KHOẢNG CÁCH TỪ TRUNG TÂM (200, 200)
   for(let y=0;y<EX_H;y++)for(let x=0;x<EX_W;x++){
     const e=E(x,y),m=M(x,y),edge=Math.min(x,y,EX_W-1-x,EX_H-1-y);
-    const centerD=Math.hypot(x-150,y-150);
-    if(edge<3){set(x,y,4);continue}                 // dãy núi biên giới
-    if(centerD<13){set(x,y,5);continue}             // thị trấn trung tâm
-    if(e<waterLv)set(x,y,3);                        // hồ/vùng trũng ngập nước
-    else if(e>.78)set(x,y,4);                       // đồi núi đá
-    else if(m>.60&&e<.62)set(x,y,1);                // cỏ cao nơi ẩm
+    if(edge<4){set(x,y,4);continue}
+    // Khoảng cách hữu cơ (uốn lượn tự nhiên chứ không cắt tròn cứng)
+    const dist=Math.hypot(x-CX,y-CY)+(warp(x,y)-.5)*26;
+    if(dist>=122){
+      // VÒNG 3 & 4 (CẤM ĐỊA & THÁNH VỰC): Đất cổ thâm trầm (10), Cỏ Huyễn Ảnh phát sáng (11), Hồ Huyễn Linh (13), Vách cổ (4)
+      if(e<waterLv-.01)set(x,y,13);
+      else if(e>.77)set(x,y,4);
+      else if(m>.54&&e<.66)set(x,y,11);
+      else set(x,y,10);
+    }else{
+      // VÒNG 1 & 2 (TRUNG TÂM & BIÊN THÙY): Thảo nguyên Sun Haven tươi sáng (0), Cỏ đậm (1), Hồ ngọc bích (3), Đồi đá (4)
+      if(e<waterLv)set(x,y,3);
+      else if(e>.79)set(x,y,4);
+      else if(m>.58&&e<.65)set(x,y,1);
+      else set(x,y,0);
+    }
   }
-  // sông chảy từ núi cao xuống hồ: đi theo hướng thấp dần
-  for(let sIdx=0;sIdx<3;sIdx++){
-    let x=30+Math.floor(rng()*140),y=8+Math.floor(rng()*30),guard=0;
-    while(y<EX_H-6&&guard++<500){
-      set(x,y,3);set(x+1,y,3);
+
+  // 4 con sông tự nhiên chảy từ bắc xuống nam (né thị trấn trung tâm)
+  for(let sIdx=0;sIdx<4;sIdx++){
+    let x=55+Math.floor(rng()*290),y=8+Math.floor(rng()*35),guard=0;
+    while(y<EX_H-6&&guard++<750){
+      const d=Math.hypot(x-CX,y-CY);
+      if(d>24){
+        const rv=d>=122?13:3;
+        set(x,y,rv);set(x+1,y,rv);
+      }
       let best=null,bestE=9;
       [[0,1],[-1,1],[1,1],[-1,0],[1,0]].forEach(([dx,dy])=>{
         const e=E(x+dx,y+dy)+rng()*.04;if(e<bestE){bestE=e;best=[x+dx,y+dy]}});
       [x,y]=best;
-      if(get(x,y)===3&&guard>60&&rng()<.02)break;
+      if((get(x,y)===3||get(x,y)===13)&&guard>90&&rng()<.02)break;
     }
   }
-  // đường mòn duy nhất nối thị trấn với các làng, uốn theo địa hình phẳng
+
+  // =========================================================================
+  // VÒNG 1: THỊ TRẤN TRUNG TÂM SUN HAVEN — SPAWN NGAY TẠI (200, 206)
+  // =========================================================================
+  for(let y=CY-16;y<=CY+18;y++)for(let x=CX-16;x<=CX+16;x++){
+    if(Math.hypot(x-CX,y-(CY+4))<16.5)set(x,y,0);
+  }
+  for(let y=CY+6;y<=CY+8;y++)for(let x=CX-5;x<=CX-2;x++)set(x,y,1);
+  for(let y=CY+5;y<=CY+7;y++)for(let x=CX-3;x<=CX-2;x++)set(x,y,1);
+  for(let y=CY+8;y<=CY+11;y++)for(let x=CX+6;x<=CX+10;x++)set(x,y,1);
+  for(let y=CY+3;y<=CY+16;y++){set(CX-1,y,2);set(CX,y,2);set(CX+1,y,2)}
+  for(let x=CX-11;x<=CX+13;x++){set(x,CY+8,2);set(x,CY+9,2)}
+  for(let y=CY+2;y<=CY+4;y++)for(let x=CX-7;x<=CX-4;x++)set(x,y,7);
+  for(let x=CX-7;x<=CX-4;x++)set(x,CY+5,8);
+  for(let y=CY+5;y<=CY+6;y++)for(let x=CX+3;x<=CX+4;x++)set(x,y,3);
+  for(let y=CY+10;y<=CY+11;y++)for(let x=CX+2;x<=CX+4;x++)set(x,y,3);
+  [[CX+5,CY+5],[CX+6,CY+6],[CX+7,CY+5],[CX+8,CY+6]].forEach(([sx,sy])=>set(sx,sy,9));
+  for(let y=CY-6;y<=CY-3;y++)for(let x=CX-2;x<=CX+2;x++)set(x,y,5);
+  for(let y=CY-3;y<=CY-1;y++)set(CX,y,9);
+
+  prop('cottage',CX,CY+3,1.05,46);
+  prop('palace_hall',CX,CY-6,1.02,52);
+  prop('inn_tavern',CX-8,CY-3,0.96,42);
+  prop('cottage',CX+9,CY-3,0.96,42);
+  prop('shrine_altar',CX+3,CY+3,0.95,20);
+  prop('market_stall',CX+6,CY+3,1.0,26);
+  prop('bench',CX-6,CY+1,0.96,18);
+
+  const tMain=region.id==='bang'?'snow_pine':['hoa','tho','am'].includes(region.id)?'dead_tree':'willow_tree';
+  const tAlt=region.id==='bang'?'pine':'peach_tree';
+  const tPine=region.id==='bang'?'snow_pine':'pine';
+  [[CX-7,CY,tMain],[CX-4,CY,tAlt],[CX-2,CY,tMain],[CX+2,CY,tMain],[CX+4,CY,tPine],[CX+6,CY,tMain],[CX+9,CY,tAlt],
+   [CX-9,CY+2,tMain],[CX-8,CY+7,tMain],[CX-4,CY+11,tAlt],[CX+5,CY+7,tMain],[CX+11,CY+2,tMain],[CX+10,CY+8,tPine],
+   [CX-10,CY-6,tMain],[CX-5,CY-7,tAlt],[CX+5,CY-7,tAlt],[CX+11,CY-6,tMain]].forEach(([tx,ty,tp])=>prop(tp,tx,ty,0.96,18));
+  [[CX-2,CY+3],[CX+2,CY+3],[CX-8,CY+5],[CX+5,CY+4],[CX-2,CY+7],[CX+8,CY+2]].forEach(([tx,ty])=>prop('bush',tx,ty,0.88,0));
+
+  // Đường đá cuội nối thị trấn với 4 làng ngoại ô, tự bắc cầu qua sông
   const trail=(x0,y0,x1,y1)=>{let x=x0,y=y0,guard=0;
-    while((Math.abs(x-x1)+Math.abs(y-y1))>1&&guard++<700){
-      if(get(x,y)!==3&&get(x,y)!==5&&get(x,y)!==4)set(x,y,2);
+    while((Math.abs(x-x1)+Math.abs(y-y1))>1&&guard++<1100){
+      const inTown=x>=CX-11&&x<=CX+13&&y>=CY-8&&y<=CY+14;
+      if(!inTown){
+        for(let ox=0;ox<=1;ox++){
+          const cur=get(x+ox,y);
+          if(cur===3||cur===13)set(x+ox,y,6);
+          else if(cur!==5&&cur!==6&&cur!==7&&cur!==8&&cur!==9&&cur!==12&&cur!==14)set(x+ox,y,2);
+        }
+      }
       const dx=Math.sign(x1-x),dy=Math.sign(y1-y);
-      if(rng()<.7){if(Math.abs(x1-x)>Math.abs(y1-y))x+=dx;else y+=dy}
+      if(rng()<.72){if(Math.abs(x1-x)>Math.abs(y1-y))x+=dx;else y+=dy}
       else if(rng()<.5)x+=dx||1;else y+=dy||1;
-      x=Math.max(3,Math.min(296,x));y=Math.max(3,Math.min(296,y));}};
-  // thị trấn: ít nhà quanh quảng trường, cây bóng mát
-  prop('palace_hall',150,143,2.3,66);
-  prop('inn_tavern',143,147,1.55,42);prop('blacksmith',157,147,1.55,42);
-  prop('cottage',143,154,1.5,40);prop('cottage',157,154,1.5,40);
-  prop('market_stall',147,151,1.3);prop('market_stall',153,151,1.3);
-  prop('stone_well',150,153,1.2);
-  const townTree=region.id==='bang'?'snow_pine':['hoa','tho','am'].includes(region.id)?'dead_tree':'peach_tree';
-  prop(townTree,141,150,1.5);prop(townTree,159,150,1.5);
-  // 4 làng nhỏ ven nước/đồng cỏ
-  const villages=[[52,52],[248,46],[48,226],[252,238]];
+      x=Math.max(8,Math.min(EX_W-9,x));y=Math.max(8,Math.min(EX_H-9,y));}};
+
+  // =========================================================================
+  // VÒNG 2: 4 LÀNG TIỀN ĐỒN NGOẠI Ô (Quanh khoảng cách ~115 ô)
+  // =========================================================================
+  const villages=[[116,114],[284,112],[114,284],[286,288]];
   villages.forEach(([vx,vy])=>{
-    for(let y=vy-5;y<vy+6;y++)for(let x=vx-5;x<vx+6;x++)
-      if(Math.hypot(x-vx,y-vy)<4.6)set(x,y,5); // san phẳng làng: không nhà dưới nước/trên núi
-    prop('cottage',vx-3,vy-1,1.45,40);prop('cottage',vx+3,vy-1,1.45,40);
-    prop('inn_tavern',vx,vy-4,1.4,40);prop('stone_well',vx,vy+2,1.1);
-    prop(townTree,vx+4,vy+3,1.4);
-    trail(150,156,vx,vy+4);
+    for(let y=vy-9;y<=vy+9;y++)for(let x=vx-9;x<=vx+9;x++){
+      if(Math.hypot(x-vx,y-vy)<8.5)set(x,y,0);
+    }
+    for(let y=vy-1;y<=vy+5;y++){set(vx-1,y,2);set(vx,y,2);set(vx+1,y,2)}
+    for(let y=vy;y<=vy+1;y++)for(let x=vx-5;x<=vx-3;x++)set(x,y,7);
+    for(let x=vx-5;x<=vx-3;x++)set(x,vy+2,8);
+    prop('cottage',vx,vy,1.0,44);
+    prop('inn_tavern',vx-5,vy-4,0.92,40);
+    prop('market_stall',vx+4,vy+1,0.96,24);
+    prop('shrine_altar',vx+3,vy-2,0.95,20);
+    prop('bench',vx-4,vy-1,0.92,16);
+    prop(tMain,vx-2,vy-3,0.95,18);prop(tAlt,vx+2,vy-3,0.95,18);
+    prop(tMain,vx-7,vy-2,0.95,18);prop(tAlt,vx+7,vy-2,0.95,18);
+    prop('bush',vx-2,vy+1,0.9,0);prop('bush',vx+2,vy+1,0.9,0);
+    const sx=vx<CX?CX-11:CX+13, sy=vy<CY+4?CY+8:CY+15;
+    trail(sx,sy,vx,vy+4);
   });
-  // cầu gỗ chỉ nơi đường mòn chạm nước
-  for(let y=4;y<296;y++)for(let x=4;x<296;x++)
-    if(get(x,y)===3&&(get(x-1,y)===2||get(x+1,y)===2)&&rng()<.35)prop('bridge',x,y,1.6);
-  // cây/đá đúng sinh cảnh, thưa
-  const treeByRegion={bang:'snow_pine',dien:'pine',nuoc:'willow_tree',hoa:'dead_tree',cay:'pine',tho:'dead_tree',am:'dead_tree'};
-  const tree2ByRegion={bang:'pine',dien:'dead_tree',nuoc:'bamboo_grove',hoa:null,cay:'bamboo_grove',tho:null,am:'pine'};
-  for(let y=3;y<297;y++)for(let x=3;x<297;x++){
-    const v=get(x,y);if(v===3||v===2||v===5)continue;
-    if(Math.hypot(x-150,y-150)<14)continue;
-    if(villages.some(([vx,vy])=>Math.hypot(x-vx,y-vy)<6))continue;
+
+  // =========================================================================
+  // VÒNG 3: 4 ĐẠI DI TÍCH CỔ ĐẠI (4 hướng Đông–Tây–Nam–Bắc, d = 146 ô)
+  // =========================================================================
+  const ruins=[
+    {x:CX,y:54,name:'Di Tích Cổ Bắc Cực'},
+    {x:CX,y:346,name:'Di Tích Cổ Nam Uyên'},
+    {x:54,y:CY,name:'Di Tích Cổ Tây Vực'},
+    {x:346,y:CY,name:'Di Tích Cổ Đông Hoàng'},
+  ];
+  ruins.forEach((ru,idx)=>{
+    for(let y=ru.y-8;y<=ru.y+8;y++)for(let x=ru.x-8;x<=ru.x+8;x++){
+      const d=Math.hypot(x-ru.x,y-ru.y);
+      if(d<2.2)set(x,y,14);
+      else if(d<6.5)set(x,y,12);
+      else if(d<9)set(x,y,11);
+    }
+    // 4 trụ pha lê cổ ngữ bao quanh vòng tròn triệu hồi
+    [[ru.x-4,ru.y-4],[ru.x+4,ru.y-4],[ru.x-4,ru.y+4],[ru.x+4,ru.y+4]].forEach(([px,py])=>prop('shrine_altar',px,py,1.05,20));
+    [[ru.x-7,ru.y],[ru.x+7,ru.y],[ru.x,ru.y-7]].forEach(([px,py])=>prop('rocks',px,py,1.15,28));
+    secrets.push({
+      id:'ruin_'+idx,tx:ru.x,ty:ru.y,x:(ru.x+.5)*EX_TILE,y:(ru.y+.5)*EX_TILE,
+      name:'🔮 '+ru.name,kind:'summon_rare',triggered:false,tier:2
+    });
+  });
+
+  // =========================================================================
+  // VÒNG 4: TỨ ĐẠI THÁNH VỰC TẬN CÙNG (4 góc 400×400 — Đảo Năng Lượng + Đền Thánh!)
+  // =========================================================================
+  const sanctuaries=[
+    {x:36,y:36,name:'Thánh Vực Hắc Tinh (Tây Bắc)'},
+    {x:364,y:36,name:'Thánh Vực Thái Cổ (Đông Bắc)'},
+    {x:36,y:364,name:'Thánh Vực U Minh (Tây Nam)'},
+    {x:364,y:364,name:'Thánh Vực Vĩnh Hằng (Đông Nam)'},
+  ];
+  sanctuaries.forEach((sn,idx)=>{
+    for(let y=sn.y-13;y<=sn.y+13;y++)for(let x=sn.x-13;x<=sn.x+13;x++){
+      const d=Math.hypot(x-sn.x,y-sn.y);
+      if(d<2.2)set(x,y,14);
+      else if(d<8.2)set(x,y,12);
+      else if(d<11.8)set(x,y,13); // Hào nước Huyễn Linh phát sáng bao quanh đảo đền!
+      else if(d<14)set(x,y,11);
+    }
+    // 4 cây cầu cổ dẫn vào Đảo Thánh Vực
+    for(let k=8;k<=12;k++){
+      set(sn.x+k,sn.y,6);set(sn.x-k,sn.y,6);set(sn.x,sn.y+k,6);set(sn.x,sn.y-k,6);
+      set(sn.x+k,sn.y+1,6);set(sn.x-k,sn.y+1,6);set(sn.x+1,sn.y+k,6);set(sn.x+1,sn.y-k,6);
+    }
+    prop('palace_hall',sn.x,sn.y-5,1.15,52);
+    [[sn.x-5,sn.y-4],[sn.x+5,sn.y-4],[sn.x-5,sn.y+4],[sn.x+5,sn.y+4]].forEach(([px,py])=>prop('shrine_altar',px,py,1.15,20));
+    secrets.push({
+      id:'sanc_'+idx,tx:sn.x,ty:sn.y,x:(sn.x+.5)*EX_TILE,y:(sn.y+.5)*EX_TILE,
+      name:'👑 Ấn Ký '+sn.name,kind:'sanctuary_vault',triggered:false,tier:3
+    });
+  });
+
+  // Thêm 8 Bàn Thờ Bí Ẩn ngẫu nhiên rải khắp Vòng 3 (Cấm Địa Cổ Xưa)
+  const secretKinds=['summon_rare','ancient_treasure','sanctuary_blessing'];
+  const secretNames=['Bia Cổ Triệu Hồi','Đàn Tế Thất Lạc','Mạch Ngọc Cổ Xưa','Vòng Ấn Huyền Bí','Trụ Sao Rơi','Bí Cảnh Cổ Thụ','Di Ngôn Thần Thú','Thạch Đài Huyễn Linh'];
+  for(let i=0;i<8;i++){
+    let x,y,tries=0;
+    do{
+      const ang=(i/8)*Math.PI*2+(rng()-.5)*.45;
+      const rad=128+rng()*46;
+      x=Math.round(CX+Math.cos(ang)*rad);y=Math.round(CY+Math.sin(ang)*rad);tries++;
+    }while((x<16||y<16||x>EX_W-16||y>EX_H-16||get(x,y)===13||get(x,y)===3||get(x,y)===4)&&tries<40);
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(x+dx,y+dy,dx===0&&dy===0?14:12);
+    prop('shrine_altar',x,y-2,1.0,20);
+    prop('rocks',x-3,y,0.95,22);prop('rocks',x+3,y,0.95,22);
+    secrets.push({
+      id:'sec_'+i,tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.5)*EX_TILE,
+      name:'✨ '+secretNames[i],kind:secretKinds[i%secretKinds.length],triggered:false,tier:2
+    });
+  }
+
+  // Rừng cây, đá rêu & bụi hoa phân bố khác hẳn giữa vùng trung tâm và vùng cấm địa!
+  const treeByRegion={bang:'snow_pine',dien:'pine',nuoc:'willow_tree',hoa:'dead_tree',cay:'willow_tree',tho:'dead_tree',am:'pine'};
+  const tree2ByRegion={bang:'pine',dien:'peach_tree',nuoc:'bamboo_grove',hoa:'pine',cay:'peach_tree',tho:'bamboo_grove',am:'dead_tree'};
+  for(let y=6;y<EX_H-6;y+=3)for(let x=6;x<EX_W-6;x+=3){
+    const v=get(x,y);
+    if([2,3,5,6,7,8,9,12,13,14].includes(v))continue;
+    if(Math.hypot(x-CX,y-(CY+4))<18)continue;
+    if(villages.some(([vx,vy])=>Math.hypot(x-vx,y-vy)<11))continue;
+    if(ruins.some(r=>Math.hypot(x-r.x,y-r.y)<11))continue;
+    if(sanctuaries.some(s=>Math.hypot(x-s.x,y-s.y)<16))continue;
+    if(secrets.some(s=>Math.hypot(x-s.tx,y-s.ty)<6))continue;
     const e=E(x,y),m=M(x,y);
-    if(v===4){ // đồi đá: chỉ đá/núi
-      if(rng()<.16)prop(rng()<.3?'mountain':'rocks',x,y,1.35+rng()*.8,32);
-    }else if(m>.62&&e<.66){ // rừng ẩm ven nước
-      if(rng()<.30)prop(tree2ByRegion[region.id]&&rng()<.35?tree2ByRegion[region.id]:treeByRegion[region.id],
-        x,y,1.3+rng()*.65,rng()<.3?20:0);
-    }else if(m>.48){ // bìa rừng thưa
-      if(rng()<.07)prop(treeByRegion[region.id],x,y,1.25+rng()*.6,0);
-    }else if(rng()<.006){ // đồng cỏ: đá lẻ hiếm
-      prop('rocks',x,y,1.05+rng()*.4,20);
+    const jx=x+(rng()<.5?0:1),jy=y+(rng()<.5?0:1);
+    const vj=get(jx,jy);
+    if([2,3,6,12,13,14].includes(vj))continue;
+    const isOuter=v===10||v===11;
+    if(v===4){
+      if(rng()<.24)prop(rng()<.45?'mountain':'rocks',jx,jy,0.95+rng()*.32,28);
+    }else if(isOuter){
+      // Vùng Cấm Địa: rừng cổ đại rậm hơn, nhiều cột tinh thể cổ & tảng đá cự thạch!
+      if(m>.56&&e<.68){
+        if(rng()<.48)prop(rng()<.32?'pine':(rng()<.5?'dead_tree':treeByRegion[region.id]),jx,jy,1.0+rng()*.26,rng()<.45?22:0);
+      }else if(rng()<.09){
+        prop(rng()<.22?'shrine_altar':rng()<.6?'rocks':'bush',jx,jy,0.95+rng()*.2,rng()<.5?22:0);
+      }
+    }else if(m>.59&&e<.66){
+      if(rng()<.42){
+        const tp=tree2ByRegion[region.id]&&rng()<.38?tree2ByRegion[region.id]:treeByRegion[region.id];
+        prop(tp,jx,jy,0.92+rng()*.22,rng()<.45?22:0);
+      }
+    }else if(m>.47){
+      if(rng()<.13)prop(rng()<.5?'bush':treeByRegion[region.id],jx,jy,0.9+rng()*.18,0);
+    }else if(rng()<.026){
+      prop(rng()<.35?'rocks':'bush',jx,jy,0.9,0);
     }
   }
-  // vành núi biên giới thưa
-  for(let i=0;i<EX_W;i+=3){prop('mountain',i,0,2,42);prop('mountain',i,199,2,42);
-    prop('mountain',0,i,2,42);prop('mountain',199,i,2,42)}
-  // rương giấu nơi cỏ cao/ven rừng
+
+  // Vành núi đá rêu biên giới đúng kích thước 400x400
+  for(let i=0;i<EX_W;i+=4){
+    prop('mountain',i,2,1.25,40);prop('mountain',i,EX_H-3,1.25,40);
+    prop('mountain',2,i,1.25,40);prop('mountain',EX_W-3,i,1.25,40);
+  }
+
+  // 60 Rương Kho Báu phân cấp độ (Rương càng xa trung tâm & trong Thánh Vực thưởng càng khủng!)
   const chests=[];
-  for(let i=0;i<36;i++){let x,y,tries=0;
-    do{x=4+Math.floor(rng()*292);y=4+Math.floor(rng()*292);tries++}
-    while((get(x,y)===3||get(x,y)===5||Math.hypot(x-150,y-150)<16)&&tries<50);
-    chests.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,taken:false});
-    props.push({type:'treasure_chest',tx:x,ty:y,scale:1.2})}
-  // 10 hang động khoét vào đồi đá
-  const caves=[];
-  for(let i=0;i<10;i++){let x,y,tries=0;
-    do{x=10+Math.floor(rng()*280);y=10+Math.floor(rng()*280);tries++}
-    while((get(x,y)!==4||Math.hypot(x-150,y-150)<26||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<30))&&tries<300);
+  // 12 Rương Huyền Thoại đặt sẵn trong 4 Thánh Vực góc xa & 4 Đại Di Tích
+  sanctuaries.forEach(s=>{
+    [[s.x-3,s.y+2],[s.x+3,s.y+2]].forEach(([cx,cy])=>{
+      chests.push({tx:cx,ty:cy,x:(cx+.5)*EX_TILE,y:(cy+.7)*EX_TILE,taken:false,tier:3});
+      props.push({type:'treasure_chest',tx:cx,ty:cy,scale:1.25});
+    });
+  });
+  ruins.forEach(r=>{
+    chests.push({tx:r.x,ty:r.y+3,x:(r.x+.5)*EX_TILE,y:(r.y+3.7)*EX_TILE,taken:false,tier:2});
+    props.push({type:'treasure_chest',tx:r.x,ty:r.y+3,scale:1.15});
+  });
+  for(let i=0;i<48;i++){let x,y,tries=0;
+    do{x=10+Math.floor(rng()*(EX_W-20));y=10+Math.floor(rng()*(EX_H-20));tries++}
+    while(([3,5,6,7,8,13,14].includes(get(x,y))||Math.hypot(x-CX,y-(CY+4))<20)&&tries<50);
+    const d=Math.hypot(x-CX,y-CY);
+    const tier=d>=160?3:d>=115?2:1;
+    chests.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,taken:false,tier});
+    props.push({type:'treasure_chest',tx:x,ty:y,scale:tier===3?1.2:tier===2?1.1:0.98});
+  }
+
+  // 16 Hang Động: Hang #1 ngay phía Đông Thị Trấn + 15 hang trải rộng từ Ngoại Ô tới Cấm Địa!
+  const caves=[{tx:CX+8,ty:CY+4,x:(CX+8.5)*EX_TILE,y:(CY+4.7)*EX_TILE,name:'Hang Cổ '+region.name.replace(/^\S+\sVùng\s/,'')+' 1',tier:1}];
+  for(let i=0;i<15;i++){let x,y,tries=0;
+    do{x=16+Math.floor(rng()*(EX_W-32));y=16+Math.floor(rng()*(EX_H-32));tries++}
+    while((get(x,y)!==4||Math.hypot(x-CX,y-CY)<32||caves.some(c=>Math.hypot(c.tx-x,c.ty-y)<38))&&tries<320);
     if(get(x,y)!==4)continue;
-    caves.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,
-      name:'Hang '+region.name.replace(/^\S+\sVùng\s/,'')+' '+(caves.length+1)});
-    for(let dy=0;dy<=2;dy++)for(let dx=-1;dx<=1;dx++)if(get(x+dx,y+dy)===4)set(x+dx,y+dy,0);}
-  return{terrain,props,blockers,chests,caves,region,w:EX_W,h:EX_H};
+    const d=Math.hypot(x-CX,y-CY);
+    const tier=d>=150?3:d>=105?2:1;
+    const prefix=tier===3?'Bí Cảnh ':tier===2?'Hang Sâu ':'Hang ';
+    caves.push({tx:x,ty:y,x:(x+.5)*EX_TILE,y:(y+.7)*EX_TILE,tier,
+      name:prefix+region.name.replace(/^\S+\sVùng\s/,'')+' '+(caves.length+1)});
+    for(let dy=0;dy<=3;dy++)for(let dx=-2;dx<=2;dx++)if(get(x+dx,y+dy)===4)set(x+dx,y+dy,d>=122?10:0);
+    set(x,y+1,9);set(x,y+2,9);
+  }
+  return{terrain,props,blockers,chests,caves,secrets,sanctuaries,ruins,region,w:EX_W,h:EX_H,seedTag:'v5_400'};
 }
 const exRendererCache={};
 async function ensureExRenderer(regionId){
@@ -14355,23 +14758,36 @@ function exSpawnWild(nearBoss=false){
   const px=Math.floor(EX.x/EX_TILE),py=Math.floor(EX.y/EX_TILE);
   do{
     if(EX.cave){tx=3+Math.floor(Math.random()*(MW-6));ty=3+Math.floor(Math.random()*(MH-9))}
-    else{const ang=Math.random()*Math.PI*2,rad=11+Math.random()*17;
+    else{const ang=Math.random()*Math.PI*2,rad=11+Math.random()*18;
       tx=Math.round(px+Math.cos(ang)*rad);ty=Math.round(py+Math.sin(ang)*rad)}
     tx=clamp(tx,3,MW-4);ty=clamp(ty,3,MH-4);tries++;
-  }while((EX_WORLD_DATA.terrain[ty*MW+tx]===3||EX_WORLD_DATA.terrain[ty*MW+tx]===4||
-    EX_WORLD_DATA.terrain[ty*MW+tx]===5||(!EX.cave&&Math.hypot(tx-150,ty-150)<14))&&tries<60);
+  }while(([3,4,5,7,8,13].includes(EX_WORLD_DATA.terrain[ty*MW+tx])||(!EX.cave&&Math.hypot(tx-200,ty-200)<18))&&tries<60);
   const zone=exZoneAt(tx,ty);
-  const dist=EX.cave?34:Math.hypot(tx-150,ty-150);
-  const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/26)-2+irand(-1,2),1,60);
-  const pool=PETS.filter(p=>p._elem===zone.elem);
-  const pet=pool.length&&Math.random()<.75?pick(pool):pick(PETS);
-  const stage=lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0;
-  const packSize=nearBoss?1:(Math.random()<.4?irand(2,3):1);
+  const dist=EX.cave?140:Math.hypot(tx-200,ty-200);
+  const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/24)-2+irand(-1,2),1,75);
+  // Càng xa trung tâm -> tỉ lệ gặp Pet Hiếm (id>40 / id>60) & Biến Dị Hoàng Kim (isRare) càng cao!
+  const elemPool=PETS.filter(p=>p._elem===zone.elem);
+  const rarePool=PETS.filter(p=>p.id>40);
+  const mythicPool=PETS.filter(p=>p.id>60);
+  let pickPet=()=>{
+    if(dist>=165&&mythicPool.length&&Math.random()<.85)return pick(mythicPool);
+    if(dist>=122&&rarePool.length&&Math.random()<.68)return pick(rarePool);
+    if(dist>=62&&rarePool.length&&Math.random()<.28)return pick(rarePool);
+    return elemPool.length&&Math.random()<.72?pick(elemPool):pick(PETS);
+  };
+  const pet=pickPet();
+  const rareChance=dist>=165?.48:dist>=122?.26:dist>=62?.08:.02;
+  const isRare=nearBoss||Math.random()<rareChance;
+  const stageBonus=dist>=165?2:dist>=122?1:0;
+  const stage=clamp((lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0)+stageBonus,0,pet.stages.length-1);
+  const packSize=nearBoss?1:(Math.random()<.42?irand(2,3):1);
   const pack=[];
   for(let i=0;i<packSize;i++){
-    const p2=i===0?pet:(pool.length?pick(pool):pick(PETS));
-    const st2=lv>=21?p2.stages.length-1:lv>=13?Math.min(2,p2.stages.length-1):lv>=6?1:0;
-    const u=exMakeUnit('enemy',p2.id,lv,st2,0,(tx+.5)*EX_TILE+rand(-46,46),(ty+.5)*EX_TILE+rand(-40,40),nearBoss);
+    const p2=i===0?pet:pickPet();
+    const st2=clamp((lv>=21?p2.stages.length-1:lv>=13?Math.min(2,p2.stages.length-1):lv>=6?1:0)+stageBonus,0,p2.stages.length-1);
+    const star=isRare?(dist>=165?3:2):0;
+    const u=exMakeUnit('enemy',p2.id,lv+(isRare?2:0),st2,star,(tx+.5)*EX_TILE+rand(-46,46),(ty+.5)*EX_TILE+rand(-40,40),nearBoss);
+    u.isRare=isRare&&i===0;
     u.pack=pack;pack.push(u);EX.wilds.push(u);
   }
   return pack;
@@ -14382,10 +14798,10 @@ async function startExplore(regionId,subIdx){
   regionId=regionId||S.region||'cay';S.region=regionId;save();
   const region=regionOf(regionId);
   closeModal();
-  toast('🌍 Đang tải '+region.name+' 300×300…');
+  toast('🌍 Đang tải '+region.name+' 400×400 (4 vòng địa hình & Tứ Đại Thánh Vực)…');
   await ensureExRenderer(regionId);
   const t=tamerOf(),stage=tamerStage();
-  const SUBSPAWN=[[150,156],[58,58],[242,52],[54,232],[246,244]];
+  const SUBSPAWN=[[200,206],[116,118],[284,116],[114,288],[286,292]];
   const sp=SUBSPAWN[subIdx||0]||SUBSPAWN[0];
   const start={x:(sp[0]+.5)*EX_TILE,y:sp[1]*EX_TILE};
   const pets=S.team.slice(0,5).map((id,i)=>{const o=owned(id);
@@ -14393,21 +14809,27 @@ async function startExplore(regionId,subIdx){
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
       pets,wilds:[],cam:{x:0,y:0},joy:null,floaters:[],particles:[],energy:40,engagedPack:null,
       vfx:new window.GBAPetVFXEngine({muted:!S.sound}),time:0,paused:false,over:false,reviveLeft:S.tamer==='moc'?1:0,
-      region,cave:null,caves:EX_WORLD_DATA.caves,chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
-  for(let i=0;i<30;i++)exSpawnWild(false);
-  // 2 boss góc xa
-  [[14,14],[286,286]].forEach(([bx,by])=>{
+      region,cave:null,caves:EX_WORLD_DATA.caves,
+      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),
+      secrets:(EX_WORLD_DATA.secrets||[]).map(s=>({...s,triggered:false})),
+      kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
+  for(let i=0;i<34;i++)exSpawnWild(false);
+  // 4 Đại Boss Thần Thú canh giữ Tứ Đại Thánh Vực 4 góc cực xa!
+  const mythicBosses=PETS.filter(p=>p.id>60);
+  [[36,38],[364,38],[36,366],[364,366]].forEach(([bx,by])=>{
     const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length));
-    const pet=pick(PETS.filter(p=>p.id>40));
-    const u=exMakeUnit('enemy',pet.id,avgLv+6,pet.stages.length-1,2,(bx+.5)*EX_TILE,(by+.5)*EX_TILE,true);
-    u.pack=[u];u.isBoss=true;EX.wilds.push(u);
+    const pet=pick(mythicBosses.length?mythicBosses:PETS.filter(p=>p.id>40));
+    const u=exMakeUnit('enemy',pet.id,avgLv+9,pet.stages.length-1,3,(bx+.5)*EX_TILE,(by+.5)*EX_TILE,true);
+    u.pack=[u];u.isBoss=true;u.isRare=true;EX.wilds.push(u);
   });
   $('#exTitle').textContent=region.name;
   $('#exZone').textContent=exZoneAt(Math.floor(EX.x/EX_TILE),Math.floor(EX.y/EX_TILE)).name;
+  window.S=S;window.EX=EX;window.PETS=PETS;window.PET_BY_ID=PET_BY_ID;window.AudioSys=AudioSys;
+  if(window.StorySys)StorySys.initRegion(EX,regionId);
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(true);
-  toast(region.name+' 300×300 • 10 hang động 30×30 (chấm tím trên minimap) • lại gần cửa hang bấm Vào hang');
+  toast(region.name+' 400×400 • 16 hang động • 12 Bí Mật Cổ (chấm lam) • 4 Thánh Vực góc xa!');
   EX.raf=requestAnimationFrame(exLoop);
 }
 function layoutExplore(){
@@ -14425,7 +14847,8 @@ function exTileAt(x,y){
 }
 function exBlocked(x,y){
   if(x<30||y<36||x>exMapW()*EX_TILE-30||y>exMapH()*EX_TILE-24)return true;
-  if(exTileAt(x,y)===3)return true;
+  const tv=exTileAt(x,y);
+  if(tv===3||tv===8||tv===13)return true;
   return EX_WORLD_DATA.blockers.some(b=>Math.hypot(x-b.x,y-b.y)<b.r);
 }
 function exTryMove(obj,dx,dy){
@@ -14437,8 +14860,10 @@ function exDamage(attacker,target,mult,isSkill=false){
   let dmg=attacker.atk*mult*rand(.9,1.12);
   if(attacker.side==='player'){
     if(S.tamer==='hoa')dmg*=1.18*(attacker.pet._elem==='Hỏa'?1.12:1);
+    if(EX&&EX.storyBuffs)dmg*=EX.storyBuffs.atkMul||1;
   }
   if(target.side==='player'&&S.tamer==='thuy')dmg*=.85;
+  if(target.side==='player'&&EX&&EX.storyBuffs&&EX.storyBuffs.defMul>1)dmg/=EX.storyBuffs.defMul;
   if(COUNTER[attacker.pet._elem]===target.pet._elem)dmg*=1.35;
   else if(COUNTER[target.pet._elem]===attacker.pet._elem)dmg*=.78;
   const crit=Math.random()*100<(attacker.crit+(attacker.side==='player'&&S.tamer==='loi'?10:0));
@@ -14454,6 +14879,7 @@ function exDamage(attacker,target,mult,isSkill=false){
 }
 function exKill(u,killer){
   if(u.dead)return;
+  if(u.isAllyNpc){u.hp=0;u.dead=true;u.deathT=0;exFloater(u.x,u.y-70,'🛡️ Đồng hành lui hồi sức!','#67e8f9',false);return}
   if(u.side==='player'&&EX.reviveLeft>0){EX.reviveLeft--;u.hp=Math.round(u.maxHp*.4);
     exFloater(u.x,u.y-76,'🌿 HỒI SINH!','#52e6a8',true);EX.vfx.spawnSparks(u.x,u.y,['#52e6a8','#fff'],24,170);
     AudioSys.sfx('evolve');renderExPets();return}
@@ -14470,6 +14896,7 @@ function exKill(u,killer){
     exFloater(u.x,u.y-92,'🎁 '+rewardText(rewards).join(' '),'#ffd34d',true);
     if(ups.length)toast('⬆️ '+ups.join(' • '));
     AudioSys.sfx('coin');save();renderRes();
+    if(window.StorySys&&u.storyNpcId)StorySys.onEnemyDefeated(u);
     setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
     if(u.pack&&u.pack.every(w=>w.dead)){EX.engagedPack=null;EX.actionRow=5;EX.actionT=1.1;
       EX.banner='🏆 Thắng trận!';EX.bannerT=1.4}
@@ -14528,7 +14955,7 @@ async function exToggleCave(){
 async function exTeleportHome(heal=false){
   if(EX.cave){EX.cave=null;await ensureExRenderer(EX.region.id);
     EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[]}
-  EX.x=150.5*EX_TILE;EX.y=156*EX_TILE;EX.engagedPack=null;
+  EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.engagedPack=null;
   EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
   if(heal&&EX.pets[EX.activeIdx]&&EX.pets[EX.activeIdx].dead)EX.activeIdx=0;
@@ -14610,6 +15037,9 @@ function updateExButtons(){
   const caveBtn=$('#exCave'),near=exNearCave();
   if(caveBtn){caveBtn.disabled=!near;
     caveBtn.textContent=EX.cave?'🚪 Ra hang':near?'🕳️ Vào hang':'🕳️ Hang động'}
+  const talkBtn=$('#exTalk'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null;
+  if(talkBtn){talkBtn.disabled=!nearNpc;
+    talkBtn.textContent=nearNpc?`💬 ${nearNpc.name.split('—')[0].trim().slice(0,14)}`:'💬 Nói chuyện'}
   ultBtn.disabled=!(target&&EX.energy>=70);
   ultBtn.textContent=`⚡ Tuyệt kỹ ${Math.floor(EX.energy)}/70`;
 }
@@ -14735,7 +15165,7 @@ function exLoop(now){
     EX.healT+=dt;
     if(EX.healT>=5){EX.healT=0;
       if(S.tamer==='thuy')EX.pets.forEach(p=>{if(!p.dead&&p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.012*(1));}});
-      const nearCity=Math.hypot(EX.x-150.5*EX_TILE,EX.y-156*EX_TILE)<430;
+      const nearCity=Math.hypot(EX.x-200.5*EX_TILE,EX.y-206*EX_TILE)<480;
       if(nearCity)EX.pets.forEach(p=>{if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.08)});
       renderExPets();
     }
@@ -14767,6 +15197,7 @@ function exLoop(now){
       const anchor={x:EX.x-64*EX.face,y:EX.y+30};
       exUpdateFighter(act,dt,EX.engagedPack||[],anchor);
     }
+    if(window.StorySys)StorySys.update(EX,dt);
     // pet hoang: lang thang hoặc đánh
     EX.wilds.forEach(w=>{
       if(w.dead){w.deathT+=dt;return}
@@ -14792,17 +15223,51 @@ function exLoop(now){
         if(!p.target.dead&&!p.attacker.dead){exDamage(p.attacker,p.target,.66);AudioSys.sfx('hit')}}}
     EX.vfx.update(dt);updateSkillFx(EX.fx,dt);
     for(let i=EX.floaters.length-1;i>=0;i--){const f=EX.floaters[i];f.t+=dt;f.y-=36*dt;if(f.t>1.15)EX.floaters.splice(i,1)}
-    // nhặt rương
+    // nhặt rương (Rương ở Cấm Địa & Tứ Đại Thánh Vực thưởng gấp 2x-4x!)
     EX.chests.forEach(c=>{
       if(!c.taken&&Math.hypot(c.x-EX.x,c.y-EX.y)<54){
         c.taken=true;
-        const rewards={gems:irand(25,60),gold:irand(600,1400),essence:irand(10,30),orbs:irand(1,3)};
+        const mult=c.tier===3?3.5:c.tier===2?2.0:1;
+        const rewards={
+          gems:Math.round(irand(25,60)*mult),
+          gold:Math.round(irand(600,1400)*mult),
+          essence:Math.round(irand(10,30)*mult),
+          orbs:Math.round(irand(1,3)*(c.tier===3?3:c.tier===2?2:1))
+        };
         grantRewards(rewards);save();renderRes();
-        exFloater(c.x,c.y-70,'🎁 RƯƠNG KHO BÁU! '+rewardText(rewards).join(' '),'#ffd34d',true);
-        EX.vfx.spawnSparks(c.x,c.y-20,['#ffd34d','#fff','#45e3ff'],34,220);
+        const tag=c.tier===3?'👑 RƯƠNG THẦN THOẠI! ':c.tier===2?'✨ RƯƠNG CỔ ĐẠI! ':'🎁 RƯƠNG KHO BÁU! ';
+        exFloater(c.x,c.y-70,tag+rewardText(rewards).join(' '),c.tier===3?'#f0abfc':'#ffd34d',true);
+        EX.vfx.spawnSparks(c.x,c.y-20,['#ffd34d','#fff','#45e3ff','#c084fc'],c.tier===3?55:34,240);
         AudioSys.sfx('win');vibrate([40,30,80]);
-        // ẩn prop rương bằng cách dời khỏi map render: đánh dấu qua renderer props
         EX_WORLD_DATA.props=EX_WORLD_DATA.props.filter(p=>!(p.type==='treasure_chest'&&p.tx===c.tx&&p.ty===c.ty));
+      }
+    });
+    // kích hoạt 12 BÍ MẬT CỔ ĐẠI ở Vòng 3 (Cấm Địa) & Vòng 4 (Tứ Đại Thánh Vực)!
+    if(!EX.cave&&EX.secrets)EX.secrets.forEach(sec=>{
+      if(!sec.triggered&&Math.hypot(sec.x-EX.x,sec.y-EX.y)<72){
+        sec.triggered=true;
+        EX.vfx.spawnSparks(sec.x,sec.y-20,['#38bdf8','#f0abfc','#ffd34d','#fff'],58,280);
+        AudioSys.sfx('evolve');vibrate([50,40,100]);
+        if(sec.kind==='summon_rare'){
+          const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/Math.max(1,S.team.length)));
+          const mythic=PETS.filter(p=>p.id>55);
+          const pRare=pick(mythic.length?mythic:PETS.filter(p=>p.id>40));
+          const u=exMakeUnit('enemy',pRare.id,avgLv+6,pRare.stages.length-1,3,sec.x+110,sec.y+20,false);
+          u.pack=[u];u.isRare=true;EX.wilds.push(u);
+          EX.banner=`🔮 ${sec.name}: Triệu hồi ${pRare.name} ✨ HIẾM!`;EX.bannerT=3.0;
+          exFloater(sec.x,sec.y-80,'✨ THẦN THÚ HIẾM XUẤT HIỆN!','#ffd34d',true);
+        }else if(sec.kind==='sanctuary_vault'||sec.kind==='ancient_treasure'){
+          const m=sec.tier===3?4:2.5;
+          const rw={gems:Math.round(irand(60,110)*m),gold:Math.round(irand(1800,3200)*m),essence:Math.round(irand(30,60)*m),orbs:sec.tier===3?8:4};
+          grantRewards(rw);save();renderRes();
+          EX.banner=`👑 Mở Ấn ${sec.name}!`;EX.bannerT=3.0;
+          exFloater(sec.x,sec.y-80,'💎 BÍ BẢO CỔ ĐẠI! '+rewardText(rw).join(' '),'#38bdf8',true);
+        }else{
+          EX.pets.forEach(p=>{p.dead=false;p.hp=p.maxHp;p.shield=Math.round(p.maxHp*.35)});
+          EX.energy=100;renderExPets();
+          EX.banner=`✨ ${sec.name}: Hồi 100% Máu + Khiên + Tuyệt Kỹ!`;EX.bannerT=2.8;
+          exFloater(sec.x,sec.y-80,'🛡️ PHƯỚC LÀNH THÁNH ĐIỆN!','#4ade80',true);
+        }
       }
     });
     // lưu vị trí + cập nhật HUD thưa
@@ -14834,25 +15299,42 @@ function drawExplore(time){
   drawPixelTerrain(ctx,EX.cam.x,EX.cam.y,W,H,EX_WORLD_DATA,EX.region.id,!!EX.cave,time);
   {
     const drawables=[];
+    const camCx=EX.cam.x+W/2,camCy=EX.cam.y+H/2;
     EX_WORLD_DATA.props.forEach(p=>{
       const wx=(p.tx+.5)*EX_TILE,wy=(p.ty+.92)*EX_TILE;
-      if(Math.abs(wx-EX.x)<W/2+130&&Math.abs(wy-EX.y)<H/2+150)
+      if(Math.abs(wx-camCx)<W/2+260&&Math.abs(wy-camCy)<H/2+320)
         drawables.push({wy,fn:()=>drawPixelProp(ctx,p,EX.region.id,!!EX.cave,time)});
     });
     if(!EX.cave)EX.caves.forEach(c=>{
-      if(Math.abs(c.x-EX.x)<W/2+160&&Math.abs(c.y-EX.y)<H/2+170)
+      if(Math.abs(c.x-camCx)<W/2+240&&Math.abs(c.y-camCy)<H/2+280)
         drawables.push({wy:c.y+16,fn:()=>drawPixelCaveMouth(ctx,c,EX.region.id,time)});
     });
     EX.wilds.forEach(w=>{if(Math.hypot(w.x-EX.x,w.y-EX.y)<760)
       drawables.push({wy:w.y+30,fn:()=>drawExUnit(ctx,w,time)})});
     const actD=exActive();
     if(actD)drawables.push({wy:actD.y+30,fn:()=>drawExUnit(ctx,actD,time)});
+    if(window.StorySys&&!EX.cave&&EX.npcs)EX.npcs.forEach(n=>{
+      if(Math.abs(n.x-camCx)<W/2+200&&Math.abs(n.y-camCy)<H/2+240)
+        drawables.push({wy:n.y+28,fn:()=>StorySys.drawNpc(ctx,n,time)});
+    });
+    if(window.StorySys&&EX.allies)EX.allies.forEach(a=>{
+      if(!a.dead)drawables.push({wy:a.y+30,fn:()=>StorySys.drawAlly(ctx,a,time)});
+    });
     drawables.push({wy:EX.y+30,fn:()=>drawTamer(ctx,time)});
     drawables.sort((a,b)=>a.wy-b.wy).forEach(d=>d.fn());
   }
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
     ctx.strokeText('🕳️ '+c.name,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText('🕳️ '+c.name,c.x,c.y-64)});
+  if(!EX.cave&&EX.secrets)EX.secrets.forEach(s=>{
+    if(s.triggered||Math.hypot(s.x-EX.x,s.y-EX.y)>760)return;
+    const pulse=24+Math.sin(time*4+s.tx)*6;
+    ctx.save();ctx.strokeStyle=s.tier===3?'rgba(250,204,21,.75)':'rgba(56,224,248,.75)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(s.x,s.y,pulse,0,7);ctx.stroke();
+    ctx.font='1000 13.5px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.strokeText(s.name,s.x,s.y-36);ctx.fillStyle=s.tier===3?'#fde047':'#67e8f9';ctx.fillText(s.name,s.x,s.y-36);
+    ctx.restore();
+  });
   if(EX.cave){ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
     ctx.strokeText('🚪 Cửa ra hang',15.5*EX_TILE,28.6*EX_TILE);ctx.fillStyle='#aef4ff';
     ctx.fillText('🚪 Cửa ra hang',15.5*EX_TILE,28.6*EX_TILE)}
@@ -14900,22 +15382,57 @@ function drawExplore(time){
     ctx.font=`1000 ${f.big?17:13.5}px system-ui`;ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.78)';
     ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
   ctx.restore();
+  // Bầu không khí biến đổi huyền bí theo độ sâu rời xa trung tâm (200,200)!
+  const distFromCenter=EX.cave?180:Math.hypot(EX.x/EX_TILE-200,EX.y/EX_TILE-200);
+  const mystFrac=clamp((distFromCenter-105)/75,0,1);
   ctx.fillStyle=EX.cave?'rgba(10,6,24,.34)':EX.region.tint;ctx.fillRect(0,0,W,H);
-  // minimap 200x200
-  const mw=92,mh=92,mx=W-mw-8,my=8;
-  ctx.fillStyle='rgba(5,10,30,.74)';ctx.beginPath();ctx.roundRect(mx-3,my-3,mw+6,mh+6,8);ctx.fill();
-  ctx.fillStyle=EX.cave?'#2a2138':EX.region.mini;ctx.fillRect(mx,my,mw,mh);
-  ctx.fillStyle='#5b7fa6';ctx.fillRect(mx+mw*.68,my,mw*.05,mh);
-  ctx.fillStyle='#d8c690';ctx.fillRect(mx,my+mh*.49,mw,2);ctx.fillRect(mx+mw*.49,my,2,mh);
-  ctx.fillStyle='#ffd34d';ctx.fillRect(mx+mw*.44,my+mh*.44,mw*.12,mh*.12);
-  if(!EX.cave)EX.caves.forEach(c=>{ctx.fillStyle='#c084fc';ctx.beginPath();
-    ctx.arc(mx+c.x/(EX_W*EX_TILE)*mw,my+c.y/(EX_H*EX_TILE)*mh,3.4,0,7);ctx.fill()});
-  EX.chests.forEach(c=>{if(c.taken)return;ctx.fillStyle='#ffe27a';
-    ctx.fillRect(mx+c.x/(exMapW()*EX_TILE)*mw-1.5,my+c.y/(exMapH()*EX_TILE)*mh-1.5,3,3)});
-  EX.wilds.forEach(w=>{if(w.dead)return;ctx.fillStyle=w.isBoss?'#ff2d55':'rgba(255,93,108,.85)';
-    ctx.beginPath();ctx.arc(mx+w.x/(exMapW()*EX_TILE)*mw,my+w.y/(exMapH()*EX_TILE)*mh,w.isBoss?3.6:2.2,0,7);ctx.fill()});
+  if(!EX.cave&&mystFrac>0.02){
+    ctx.fillStyle=`rgba(14,10,36,${(mystFrac*.30).toFixed(3)})`;ctx.fillRect(0,0,W,H);
+    const pal=PIXEL_PAL[EX.region.id]||PIXEL_PAL.cay;
+    const motes=Math.round(8+mystFrac*18);
+    for(let i=0;i<motes;i++){
+      const fx=((i*97+Math.sin(time*.8+i)*38+W)%W);
+      const fy=((i*67-time*18+H*10)%H);
+      ctx.fillStyle=i%2?pal.accent:'#f0abfc';
+      ctx.globalAlpha=(.25+.55*Math.abs(Math.sin(time*2.6+i)))*mystFrac;
+      ctx.fillRect(fx,fy,3.5,3.5);
+    }
+    ctx.globalAlpha=1;
+  }
+  // minimap 400x400 hiển thị rõ 4 vòng địa hình, Tứ Đại Thánh Vực, 16 Hang & 12 Bí Mật!
+  const mw=98,mh=98,mx=W-mw-8,my=8;
+  ctx.fillStyle='rgba(5,10,30,.82)';ctx.beginPath();ctx.roundRect(mx-3,my-3,mw+6,mh+6,8);ctx.fill();
+  ctx.fillStyle=EX.cave?'#2a2138':'#252a40';ctx.fillRect(mx,my,mw,mh); // Vòng 3-4: Cấm Địa thâm trầm
+  if(!EX.cave){
+    // Vòng 1-2: Thảo nguyên & Ngoại ô tươi sáng ở giữa bản đồ
+    ctx.fillStyle=EX.region.mini;
+    ctx.beginPath();ctx.arc(mx+mw/2,my+mh/2,mw*.31,0,7);ctx.fill();
+    // 4 Thánh Vực Tận Cùng ở 4 góc (chấm lục lam phát sáng)
+    ctx.fillStyle='#38e8ff';
+    [[.09,.09],[.91,.09],[.09,.91],[.91,.91]].forEach(([rx,ry])=>{
+      ctx.beginPath();ctx.arc(mx+mw*rx,my+mh*ry,4.8,0,7);ctx.fill();
+    });
+    // Thị trấn trung tâm
+    ctx.fillStyle='#ffd34d';ctx.fillRect(mx+mw*.46,my+mh*.46,mw*.08,mh*.08);
+    // 16 Hang động (tím)
+    EX.caves.forEach(c=>{ctx.fillStyle='#c084fc';ctx.beginPath();
+      ctx.arc(mx+c.x/(EX_W*EX_TILE)*mw,my+c.y/(EX_H*EX_TILE)*mh,2.8,0,7);ctx.fill()});
+    // 12 Bí Mật Cổ (lam sáng nhấp nháy)
+    if(EX.secrets)EX.secrets.forEach(s=>{if(s.triggered)return;
+      ctx.fillStyle=s.tier===3?'#fde047':'#38bdf8';ctx.beginPath();
+      ctx.arc(mx+s.x/(EX_W*EX_TILE)*mw,my+s.y/(EX_H*EX_TILE)*mh,2.5,0,7);ctx.fill()});
+    // 36 NPC Cốt Truyện (Xanh lá = Phe ta, Đỏ cam = Tướng địch, Vàng = Thủ hộ)
+    if(EX.npcs)EX.npcs.forEach(n=>{
+      ctx.fillStyle=n.faction==='enemy'?'#f97316':n.faction==='neutral'?'#fde047':'#22c55e';
+      ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,2.9,0,7);ctx.fill();
+    });
+  }
+  EX.chests.forEach(c=>{if(c.taken)return;ctx.fillStyle=c.tier===3?'#f0abfc':'#ffe27a';
+    ctx.fillRect(mx+c.x/(exMapW()*EX_TILE)*mw-1.2,my+c.y/(exMapH()*EX_TILE)*mh-1.2,2.4,2.4)});
+  EX.wilds.forEach(w=>{if(w.dead)return;ctx.fillStyle=w.isBoss?'#ff2d55':w.isRare?'#facc15':'rgba(255,93,108,.8)';
+    ctx.beginPath();ctx.arc(mx+w.x/(exMapW()*EX_TILE)*mw,my+w.y/(exMapH()*EX_TILE)*mh,w.isBoss?3.5:w.isRare?2.6:1.9,0,7);ctx.fill()});
   ctx.fillStyle='#fff';ctx.strokeStyle=EX.tamer.color;ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(mx+EX.x/(exMapW()*EX_TILE)*mw,my+EX.y/(exMapH()*EX_TILE)*mh,4,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(mx+EX.x/(exMapW()*EX_TILE)*mw,my+EX.y/(exMapH()*EX_TILE)*mh,3.8,0,7);ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;
   ctx.strokeRect(mx+EX.cam.x/(exMapW()*EX_TILE)*mw,my+EX.cam.y/(exMapH()*EX_TILE)*mh,W/(exMapW()*EX_TILE)*mw,H/(exMapH()*EX_TILE)*mh);
   // joystick
@@ -14975,7 +15492,7 @@ function drawExUnit(ctx,u,time){
   ctx.save();
   if(u.dead)ctx.globalAlpha=Math.max(0,1-u.deathT/.7);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,groundY,size*.34,9,0,0,7);ctx.fill();
-  ctx.strokeStyle=u.side==='player'?'rgba(69,227,255,.8)':'rgba(255,93,108,.8)';ctx.lineWidth=2.2;
+  ctx.strokeStyle=u.side==='player'?'rgba(69,227,255,.8)':u.isRare?'rgba(250,204,21,.95)':'rgba(255,93,108,.8)';ctx.lineWidth=u.isRare?3:2.2;
   ctx.beginPath();ctx.ellipse(x,groundY,size*.38,11,0,0,7);ctx.stroke();
   EX.vfx.drawAmbientAura(ctx,x,groundY-6,u.stage,u.pet.auraColors,time);
   const frame=Math.floor(u.animT*(u.moving?12:9))%8;
@@ -14984,14 +15501,15 @@ function drawExUnit(ctx,u,time){
     ctx.save();
     if(u.face<0){ctx.translate(x*2,0);ctx.scale(-1,1)}
     if(u.hitFlash>0){ctx.shadowColor='#fff';ctx.shadowBlur=18}
+    else if(u.isRare){ctx.shadowColor='#fde047';ctx.shadowBlur=12}
     ctx.drawImage(u.img,frame*64,u.animRow*64,64,64,x-size/2,topY+(y-u.y),size,size);
     ctx.restore();
   }
-  if(!u.dead&&(u.engaged||u.side==='player'||u.isBoss)){
+  if(!u.dead&&(u.engaged||u.side==='player'||u.isBoss||u.isRare)){
     const bw=u.giant?84:54,bx=x-bw/2,by=topY-14;
     ctx.font='900 9.5px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.82)';
-    const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv}${u.isBoss?' 👑':''}`;
-    ctx.strokeText(label,x,by-3);ctx.fillStyle=u.isBoss?'#ffd34d':'#fff';ctx.fillText(label,x,by-3);
+    const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv}${u.isBoss?' 👑':u.isRare?' ✨HIẾM':''}`;
+    ctx.strokeText(label,x,by-3);ctx.fillStyle=(u.isBoss||u.isRare)?'#ffd34d':'#fff';ctx.fillText(label,x,by-3);
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(bx,by,bw,8,4);ctx.fill();
     const frac=clamp(u.hp/u.maxHp,0,1);
     ctx.fillStyle=u.side==='player'?(frac>.3?'#52e6a8':'#ff5d6c'):'#ff8a5c';
@@ -15028,6 +15546,14 @@ function drawExUnit(ctx,u,time){
   };
   document.getElementById('exCave').onclick=()=>{exToggleCave()};
   document.getElementById('exHome').onclick=()=>{if(EX){exTeleportHome(true);AudioSys.sfx('click')}};
+  document.getElementById('exStory').onclick=()=>{if(EX&&window.StorySys){StorySys.openJournal('chapters');AudioSys.sfx('click')}};
+  document.getElementById('exTalk').onclick=()=>{if(EX&&window.StorySys){StorySys.talk();AudioSys.sfx('click')}};
+  window.addEventListener('keydown',e=>{
+    if((e.code==='KeyE'||e.code==='Space')&&EX&&window.StorySys&&!$('#modalWrap').classList.contains('on')){
+      const near=StorySys.findNearNpc(EX);
+      if(near){e.preventDefault();StorySys.talk(near);AudioSys.sfx('click')}
+    }
+  });
   document.getElementById('exHeal').onclick=()=>{
     if(!EX)return;
     if(S.food<30){toast('🍖 Cần 30 thức ăn để hồi máu cả đội');return}
@@ -15176,7 +15702,7 @@ function setupDemo(kind){
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
   else if(kind==='explore')setTimeout(async()=>{S.tamer='hoa';await startExplore();
-    EX.x=150.5*EX_TILE;EX.y=160*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
     const pack=EX.wilds[0].pack;pack.forEach((w,i)=>{w.x=EX.x+150+i*46;w.y=EX.y-30+i*44;w.homeX=w.x;w.homeY=w.y});
   },300);
