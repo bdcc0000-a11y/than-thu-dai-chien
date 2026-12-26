@@ -932,9 +932,27 @@ function drawPixelTerrain(ctx,camX,camY,W,H,world,regionId,cave,time){
     }else if(v===4){ // đồi đá / đất khô
       pxRect(ctx,x,y,T,T,regionId==='bang'?'#cbd5e1':regionId==='hoa'?'#c47a45':'#b7a37e');
       pxRect(ctx,x+8,y+26,26,8,'rgba(0,0,0,.18)');pxRect(ctx,x+14,y+14,16,7,'rgba(255,255,255,.25)');
-    }else if(v===5){ // sân thị trấn
-      pxRect(ctx,x,y,T,T,'#e8dcbc');
-      for(let i=0;i<4;i++)pxRect(ctx,x+((h*997+i*41)%52),y+((h*613+i*29)%52),9,5,'rgba(150,120,70,.28)');
+    }else if(v===5){ // sân thị trấn: đá lát ấm, cỏ xen kẽ
+      pxRect(ctx,x,y,T,T,(tx+ty)%2?'#dcc794':'#d2ba82');
+      pxRect(ctx,x,y,T,3,'rgba(120,90,40,.35)');pxRect(ctx,x,y,3,T,'rgba(120,90,40,.25)');
+      for(let i=0;i<3;i++)pxRect(ctx,x+((h*997+i*41)%52),y+((h*613+i*29)%52),9,5,'rgba(150,120,70,.3)');
+      if(h>.8)pxRect(ctx,x+18,y+18,4,9,pal.grass);
+    }
+    // viền chuyển địa hình cho mượt như tranh: bờ cát/bọt nước, vách đồi, mép đường
+    const nb=(dx,dy)=>world.terrain[(ty+dy)*MW+(tx+dx)];
+    if(v===3){
+      if(ty>0&&nb(0,-1)!==3)pxRect(ctx,x,y,T,7,'rgba(255,255,255,.65)');
+      if(ty<MH-1&&nb(0,1)!==3)pxRect(ctx,x,y+T-7,T,7,'rgba(255,255,255,.45)');
+      if(tx>0&&nb(-1,0)!==3)pxRect(ctx,x,y,7,T,'rgba(255,255,255,.5)');
+      if(tx<MW-1&&nb(1,0)!==3)pxRect(ctx,x+T-7,y,7,T,'rgba(255,255,255,.5)');
+    }else{
+      if(ty<MH-1&&nb(0,1)===3)pxRect(ctx,x,y+T-8,T,8,'#e7d29a');       // bờ cát
+      if(v===4&&ty<MH-1&&nb(0,1)!==4)pxRect(ctx,x,y+T-12,T,12,'rgba(60,40,20,.35)'); // chân vách
+      if(v!==2&&ty<MH-1&&nb(0,1)===2)pxRect(ctx,x,y+T-5,T,5,'rgba(120,90,40,.35)');
+      if(v===0){ // cỏ nền: cụm cỏ + hoa thưa
+        for(let i=0;i<4;i++){const gx=x+6+pxHash(tx*3+i,ty*5)*48,gy=y+14+pxHash(tx*5,ty*3+i)*38;
+          pxRect(ctx,gx,gy,3,8,pal.tree2);pxRect(ctx,gx+4,gy+2,3,6,pal.grass)}
+      }
     }
     if(v!==3&&h>.965){ // hoa dại
       const fc=['#ff6b9d','#ffd34d','#fff','#c084fc'][Math.floor(h*997)%4];
@@ -12762,16 +12780,56 @@ const REGIONS=[
 function regionOf(id){return REGIONS.find(r=>r.id===id)||REGIONS[4]}
 function exMapW(){return EX&&EX.cave?30:EX_W}
 function exMapH(){return EX&&EX.cave?30:EX_H}
+const SUBMAPS={
+ bang:['Hàn Băng Thánh Sơn','Băng Phong Lĩnh','Hồ Băng Tinh','Tuyết Nguyên Vô Tận'],
+ dien:['Tử Lôi Sơn','Lôi Thạch Cốc','Điện Quang Nguyên','Thiên Lôi Đài'],
+ nuoc:['Thương Hải Hồ','Thủy Cung Môn','Sông Ngọc Bích','Đầm Sen Thánh'],
+ hoa:['Xích Viêm Hỏa Vực','Hỏa Diệm Sơn','Dung Nham Cốc','Tro Tàn Nguyên'],
+ cay:['Vạn Linh Sâm Lâm','Cổ Thụ Thánh Địa','Rừng Ngọc Diệp','Thảo Nguyên Linh Thú']};
 function openRegionMap(){
   if(!S.tamer){showTamerSelect(false);return}
-  openModal(`<h3>🗺️ Bản Đồ Vùng Lớn</h3>
-  <p class="sub">5 vùng nhỏ — mỗi vùng là bản đồ rộng <b>200×200</b>, trong đó có <b>10 hang động 30×30</b> chứa rương kho báu và Boss hang. Chạm vào vùng để vào khám phá!</p>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-  ${REGIONS.map(r=>`<button class="card mode" style="margin:0;text-align:left" onclick="G.startExplore('${r.id}')">
-    <span class="tag">200×200 • 10 HANG 30×30</span><div class="ic">${r.name.split(' ')[0]}</div>
-    <b>${r.name}</b><span>${r.desc}</span></button>`).join('')}
-  </div>
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h3>🗺️ Bản Đồ Đại Lục Thần Thú</h3>
+  <p class="sub">Một đại lục rộng lớn gồm <b>5 vùng đất</b>, mỗi vùng có <b>4 khu vực</b> để lựa vào khám phá — càng xa Kinh Thành pet càng mạnh. Mỗi vùng 200×200, 10 hang động 30×30 có Boss hang!</p>
+  <canvas id="continentCanvas" width="660" height="440" style="width:100%;border-radius:16px;border:2px solid #d9b96a;display:block"></canvas>
+  ${REGIONS.map(r=>`<div class="secTitle">${r.name} <small>${r.desc}</small></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button class="card" style="text-align:left;margin:0" onclick="G.startExplore('${r.id}',0)"><b>🏰 Kinh Thành</b><span style="display:block;font-size:11px;color:var(--muted)">Điểm bắt đầu, hồi máu, pet hiền</span></button>
+    ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0" onclick="G.startExplore('${r.id}',${i+1})"><b>${['🧭','⛰️','💎','🌋'][i]} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} mạnh hơn</span></button>`).join('')}
+  </div>`).join('')}
   <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
+  drawContinent($('#continentCanvas'));
+}
+function drawContinent(cv){
+  if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  // biển
+  const sea=ctx.createLinearGradient(0,0,0,H);sea.addColorStop(0,'#0b3b6e');sea.addColorStop(1,'#06264a');
+  ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){ctx.fillStyle='rgba(125,211,252,'+(.12+pxHash(i,7)*.25)+')';
+    ctx.fillRect(pxHash(i,1)*W,pxHash(i,2)*H,14+pxHash(i,3)*22,3)}
+  // đại lục: 5 vùng màu
+  const zones=[
+    {id:'bang',c:'#e0f2fe',c2:'#7dd3fc',pts:[[70,60],[300,40],[330,150],[180,190],[70,160]],label:'❄️ VÙNG BĂNG',lx:190,ly:110},
+    {id:'dien',c:'#fde68a',c2:'#f59e0b',pts:[[330,40],[580,60],[600,180],[430,200],[330,150]],label:'⚡ VÙNG ĐIỆN',lx:470,ly:115},
+    {id:'cay',c:'#86efac',c2:'#22c55e',pts:[[70,160],[180,190],[330,150],[430,200],[400,320],[180,340],[80,300]],label:'🌿 VÙNG CÂY',lx:250,ly:255},
+    {id:'nuoc',c:'#7dd3fc',c2:'#0284c7',pts:[[430,200],[600,180],[590,330],[470,380],[400,320]],label:'💧 VÙNG NƯỚC',lx:505,ly:280},
+    {id:'hoa',c:'#fdba74',c2:'#ea580c',pts:[[80,300],[180,340],[400,320],[470,380],[420,420],[120,415]],label:'🔥 VÙNG HỎA',lx:275,ly:385}];
+  zones.forEach(z=>{
+    ctx.beginPath();z.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    const g=ctx.createLinearGradient(z.lx,z.ly-70,z.lx,z.ly+70);g.addColorStop(0,z.c);g.addColorStop(1,z.c2);
+    ctx.fillStyle=g;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#f5e6b8';ctx.stroke();
+    ctx.save();ctx.clip();
+    for(let i=0;i<90;i++){const x=z.lx-130+pxHash(i,z.lx)*260,y=z.ly-70+pxHash(i,z.ly)*140;
+      ctx.fillStyle='rgba(0,0,0,.10)';ctx.beginPath();ctx.arc(x,y,5+pxHash(i,9)*11,0,7);ctx.fill()}
+    ctx.restore();
+    ctx.font='1000 21px system-ui';ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(z.label,z.lx+2,z.ly+2);
+    ctx.fillStyle='#fff';ctx.fillText(z.label,z.lx,z.ly);
+    ctx.font='700 13px system-ui';ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.fillText('4 khu vực • 10 hang',z.lx,z.ly+22);
+  });
+  ctx.font='1000 17px system-ui';ctx.textAlign='left';ctx.fillStyle='#f5e6b8';
+  ctx.fillText('🌊 ĐẠI LỤC THẦN THÚ',16,28);
 }
 
 /* ---------- Khám Phá Thế Giới Mở 200×200 (vật liệu map Lang Chiến) ---------- */
@@ -12969,7 +13027,7 @@ function exSpawnWild(nearBoss=false){
   }
   return pack;
 }
-async function startExplore(regionId){
+async function startExplore(regionId,subIdx){
   if(!S.tamer){showTamerSelect(false);return}
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
   regionId=regionId||S.region||'cay';S.region=regionId;save();
@@ -12978,7 +13036,9 @@ async function startExplore(regionId){
   toast('🌍 Đang tải '+region.name+' 200×200…');
   await ensureExRenderer(regionId);
   const t=tamerOf(),stage=tamerStage();
-  const start={x:100.5*EX_TILE,y:106*EX_TILE};
+  const SUBSPAWN=[[100,106],[40,40],[160,36],[38,156],[162,164]];
+  const sp=SUBSPAWN[subIdx||0]||SUBSPAWN[0];
+  const start={x:(sp[0]+.5)*EX_TILE,y:sp[1]*EX_TILE};
   const pets=S.team.slice(0,5).map((id,i)=>{const o=owned(id);
     return exMakeUnit('player',id,o.lv,o.stage,o.star,start.x-54*(i+1),start.y+34*(i-1))});
   EX={tamer:t,stage,x:start.x,y:start.y,face:1,moving:false,animT:0,actionRow:0,actionT:0,
@@ -13765,6 +13825,7 @@ function setupDemo(kind){
   else if(kind==='campaign')showView('campaign');
   else if(kind==='openworld')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=760},300);
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
+  else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
   else if(kind==='explore')setTimeout(async()=>{S.tamer='hoa';await startExplore();
     EX.x=100.5*EX_TILE;EX.y=110*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
