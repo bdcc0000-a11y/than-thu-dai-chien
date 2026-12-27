@@ -361,15 +361,13 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
     <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
   </header>
   <main>
-    <section class="view on" id="view-home"></section>
     <section class="view" id="view-campaign"></section>
-    <section class="view" id="view-team"></section>
+    <section class="view on" id="view-team"></section>
     <section class="view" id="view-hatch"></section>
     <section class="view" id="view-dex"></section>
   </main>
   <nav class="bottomnav" id="bottomNav">
-    <button data-view="home" class="on"><span class="ic">🏠</span>Trang chủ</button>
-    <button onclick="G.openRegionMap()"><span class="ic">🗺️</span>Khám phá</button>
+    <button onclick="G.enterExplore()"><span class="ic">🧭</span>Khám phá</button>
     <button data-view="team"><span class="ic">⚔️</span>Đội hình</button>
     <button data-view="hatch"><span class="ic">🥚</span>Ấp trứng</button>
     <button data-view="dex"><span class="ic">📖</span>Đồ giám</button>
@@ -428,7 +426,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 <div id="explore">
   <div class="battleInner">
     <div class="battleTop">
-      <button class="ctlBtn" id="exExit">✕</button>
+      <button class="ctlBtn" id="exExit" aria-label="Menu">☰</button>
       <b id="exTitle">🌍 Thế Giới Mở 400×400</b>
       <button class="btn ghost" id="exStory" style="padding:4px 9px;font-size:11px">📖 Truyện</button>
       <div class="sp"></div>
@@ -12405,15 +12403,23 @@ function spriteFeetFrac(img,row){
 const SAVE_KEY='than_thu_dai_chien_v1';
 const TEST_MODE=(()=>{try{const q=new URLSearchParams(location.search);return q.has('demo')||q.has('autotest')||q.has('autotest2')}catch(e){return false}})();
 let S=null;
-function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:300,essence:60,food:120,orbs:12,
+const PROF_JOBS=[
+ {k:'gather',icon:'🌿',name:'Thu nhặt',desc:'Hái quả + cây thuốc',groups:['fruit','herb']},
+ {k:'wood',icon:'🪓',name:'Chặt gỗ',desc:'Chặt gỗ từ cây',groups:['wood']},
+ {k:'mine',icon:'⛏️',name:'Đào khoáng',desc:'Đào khoáng sản từ mỏ',groups:['mineral']},
+ {k:'hunt',icon:'🏹',name:'Đi săn',desc:'Lông vảy + cổ vật từ hạ thú',groups:['feather','relic']}];
+function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:0,essence:0,food:0,orbs:0,gourds:[6,0,0,0,0,0],items:{linhduoc:0},goldOnlyV2:true,
   owned:{},team:[],tamer:null,worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
   stats:{battles:0,wins:0,captures:0,hatches:0,evolutions:0,skills:0,ults:0,reactions:0},
-  eggs:[],questsClaimed:{},claimedLoot:{},mats:{},prof:{xp:0,gathered:0,crafted:0,sold:0,earned:0},gear:{inv:{},eq:{}},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
+  eggs:[],questsClaimed:{},claimedLoot:{},mats:{},prof:{xp:0,gathered:0,crafted:0,sold:0,earned:0,jobs:{gather:{xp:0,n:0},wood:{xp:0,n:0},mine:{xp:0,n:0},hunt:{xp:0,n:0}}},gear:{inv:{},eq:{}},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
 function loadSave(){
   if(TEST_MODE){S=defaultSave()}
   else try{const raw=localStorage.getItem(SAVE_KEY);S=raw?Object.assign(defaultSave(),JSON.parse(raw)):defaultSave()}
   catch(e){S=defaultSave()}
-  S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];if(!S.claimedLoot||typeof S.claimedLoot!=='object'||Array.isArray(S.claimedLoot))S.claimedLoot={};ensureProf();
+  S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];
+  if(!S.items||typeof S.items!=='object')S.items={linhduoc:0};
+  if(!S.goldOnlyV2){const conv=Math.round((S.gems||0)*25+(S.essence||0)*15+(S.orbs||0)*40);
+    if(conv>0)S.gold=(S.gold||0)+conv;S._convertedGold=conv;S.gems=0;S.essence=0;S.orbs=0;S.goldOnlyV2=true}if(!S.claimedLoot||typeof S.claimedLoot!=='object'||Array.isArray(S.claimedLoot))S.claimedLoot={};ensureProf();
 }
 let _saveFailing=false,_saveFailLastWarn=0;
 function saveFailBanner(show){
@@ -12454,18 +12460,18 @@ function grantPet(id,shardsIfDup=0,tierBonus=0,opts=null){
 function teamPower(){return S.team.reduce((a,id)=>a+(owned(id)?powerOf(id,owned(id)):0),0)}
 function addPlayerXp(x){
   S.playerXp+=x;let up=false;
-  while(S.playerXp>=S.playerLv*120){S.playerXp-=S.playerLv*120;S.playerLv++;up=true;S.gems+=20}
+  while(S.playerXp>=S.playerLv*120){S.playerXp-=S.playerLv*120;S.playerLv++;up=true;S.gold+=500}
   return up;
 }
+function rewardGoldValue(r){return Math.round((r.gold||0)+(r.gems||0)*25+(r.essence||0)*15+(r.food||0)*3+(r.orbs||0)*60)}
 function grantRewards(r){
   if(!r)return;
-  S.gold+=r.gold||0;S.gems+=r.gems||0;S.essence+=r.essence||0;S.food+=r.food||0;if(r.orbs){if(!S.gourds)S.gourds=[12,3,1,0,0,0];S.gourds[0]+=r.orbs}
+  S.gold+=rewardGoldValue(r); /* tiền tệ duy nhất: gold; thức ăn/thuốc/hồ lô phải chế tạo */
   if(r.xp)addPlayerXp(r.xp);
 }
 function rewardText(r){
   const out=[];
-  if(r.gold)out.push(`🪙 ${fmt(r.gold)}`);if(r.gems)out.push(`💎 ${r.gems}`);if(r.essence)out.push(`🔷 ${r.essence}`);
-  if(r.food)out.push(`🍖 ${r.food}`);if(r.orbs)out.push(`🍐 ${r.orbs} hồ lô Tre`);if(r.xp)out.push(`⭐ ${r.xp} EXP`);
+  const gv=rewardGoldValue(r);if(gv)out.push(`🪙 ${fmt(gv)} gold`);if(r.xp)out.push(`⭐ ${r.xp} EXP`);
   return out;
 }
 
@@ -12740,38 +12746,57 @@ function closeModal(){$('#modalWrap').classList.remove('on');stopDetailAnim()}
 $('#modalWrap').addEventListener('click',e=>{if(e.target.id==='modalWrap')closeModal()});
 function renderRes(){
   const fs=v=>v>=10000?Math.round(v/1000)+'k':fmt(v);
-  $('#resBar').innerHTML=`<span class="pill">🪙 ${fs(S.gold)}</span><span class="pill">💎 ${fs(S.gems)}</span><span class="pill" title="Tinh hoa tiến hóa">🔷 ${fs(S.essence)}</span>`;
+  $('#resBar').innerHTML=`<span class="pill" title="Gold — tiền tệ duy nhất">🪙 ${fs(S.gold)} gold</span>`;
   $('#soundBtn').textContent=S.sound?'🔊':'🔇';
 }
-let currentView='home';
+let currentView='team';let __entered=false;
+function enterExplore(){__entered=true;hideStartScreen();closeModal();
+  if(!S.tamer){showTamerSelect(true);return}
+  if(!S.started){showStarter();return}
+  startExplore(S.region&&regionUnlocked(S.region)?S.region:undefined)}
+function closeExploreTo(v){if(typeof EX!=='undefined'&&EX){S.worldPos={x:Math.round(EX.x),y:Math.round(EX.y)};save();cancelAnimationFrame(EX.raf);EX=null;document.getElementById('explore').classList.remove('on');AudioSys.stopMusic();if(S.music)AudioSys.startMusic(false)}showView(v)}
+function goView(v){closeModal();if(v==='explore'){enterExplore();return}closeExploreTo(v)}
 function showView(v){
+  if(v==='home'||v==='campaign'){if(__entered)enterExplore();else{currentView='team'}return}
   currentView=v;
   $$('.view').forEach(el=>el.classList.toggle('on',el.id==='view-'+v));
   $$('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   renderRes();
-  if(v==='home')renderHome();else if(v==='campaign'){showView('home');openRegionMap();return}else if(v==='team')renderTeam();
+  if(v==='team')renderTeam();
   else if(v==='hatch')renderHatch();else if(v==='dex')renderDex();
   window.scrollTo(0,0);
 }
-$('#bottomNav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AudioSys.sfx('click');showView(b.dataset.view)});
+$('#bottomNav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.view)return;AudioSys.sfx('click');showView(b.dataset.view)});
 $('#soundBtn').onclick=()=>{S.sound=!S.sound;save();renderRes();if(S.sound)AudioSys.sfx('click')};
 $('#menuBtn').onclick=()=>openMenu();
 function openMenu(){
-  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>☰ Menu</h2>
-  <p class="sub">Cấp huấn luyện viên <b>${S.playerLv}</b> • Sở hữu <b>${Object.keys(S.owned).length}/${TOTAL_PETS}</b> pet • Lực chiến đội <b>${fmt(teamPower())}</b></p>
+  ensureProf();
+  const idle=idleReward(),dailyReady=S.dailyDate!==new Date().toDateString();
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>☰ Menu hành tẩu</h2>
+  <p class="sub">🪙 <b>${fmt(S.gold)} gold</b> (tiền tệ duy nhất) • Cấp huấn luyện viên <b>${S.playerLv}</b> • Sở hữu <b>${Object.keys(S.owned).length}/${TOTAL_PETS}</b> pet • Lực chiến đội <b>${fmt(teamPower())}</b><br>
+  ${PROF_JOBS.map(j=>`${j.icon} ${j.name} <b>Lv${profLv(j.k)}</b>`).join(' • ')}</p>
   <div class="skillList">
-    <button class="skillRow" onclick="G.openQuests()"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">🎯</div><div><b>Nhiệm vụ & thành tựu</b><span>Nhận thưởng mốc tiến trình</span></div></button>
-    <button class="skillRow" onclick="G.openMatBag()"><div class="sic" style="--c1:#4ade80;--c2:#15803d">🧺</div><div><b>Túi nguyên liệu</b><span>Nghề thu nhặt Lv${profLv()} • quả/thuốc/gỗ/khoáng/lông/cổ vật</span></div></button>
-    <button class="skillRow" onclick="G.openGear()"><div class="sic" style="--c1:#ffd34d;--c2:#b45309">🛡️</div><div><b>Trang bị nhân vật</b><span>Vũ khí/giáp/giày/bùa/nhẫn tăng sức mạnh pet ra trận</span></div></button>
-    <button class="skillRow" onclick="G.openCraftNPC('craft')"><div class="sic" style="--c1:#f0abfc;--c2:#a21caf">🏰</div><div><b>NPC Kinh Thành</b><span>Chế tạo, rèn trang bị, bán nguyên liệu lấy vàng</span></div></button>
-    <button class="skillRow" onclick="G.openShop()"><div class="sic" style="--c1:#45e3ff;--c2:#2196f3">🛒</div><div><b>Cửa hàng</b><span>Đổi kim cương lấy tài nguyên</span></div></button>
+    <button class="skillRow" onclick="G.goView('explore')"><div class="sic" style="--c1:#52e6a8;--c2:#0ea371">🧭</div><div><b>Khám phá thế giới mở</b><span>Vào thẳng vùng theo cốt truyện</span></div></button>
+    <button class="skillRow" onclick="G.openRegionMap()"><div class="sic" style="--c1:#7dd3fc;--c2:#0369a1">🗺️</div><div><b>Bản đồ đại lục</b><span>7 vùng, khóa theo cốt truyện</span></div></button>
+    <button class="skillRow" onclick="G.goView('team')"><div class="sic" style="--c1:#fda4af;--c2:#e11d48">⚔️</div><div><b>Đội hình</b><span>1 pet ra trận + 4 dự bị</span></div></button>
+    <button class="skillRow" onclick="G.goView('dex')"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">📖</div><div><b>Đồ giám</b><span>${TOTAL_PETS} pet • ${TOTAL_STAGES} dạng • ${TOTAL_SKILLS} skill</span></div></button>
+    <button class="skillRow" onclick="G.goView('hatch')"><div class="sic" style="--c1:#fbcfe8;--c2:#db2777">🥚</div><div><b>Ấp trứng</b><span>Kho trứng lụm ngoài map (${(S.eggs||[]).length} trứng)</span></div></button>
+    <button class="skillRow" onclick="G.openMatBag()"><div class="sic" style="--c1:#4ade80;--c2:#15803d">🧺</div><div><b>Túi đồ & 4 nghề</b><span>Thu nhặt Lv${profLv('gather')} • Chặt gỗ Lv${profLv('wood')} • Đào khoáng Lv${profLv('mine')} • Đi săn Lv${profLv('hunt')}</span></div></button>
+    <button class="skillRow" onclick="G.openGear()"><div class="sic" style="--c1:#ffd34d;--c2:#b45309">🛡️</div><div><b>Trang bị nhân vật</b><span>Chế từ nguyên liệu, tăng sức mạnh pet ra trận</span></div></button>
+    <button class="skillRow" onclick="G.openCraftNPC('craft')"><div class="sic" style="--c1:#f0abfc;--c2:#a21caf">🏰</div><div><b>NPC Kinh Thành</b><span>Chế thức ăn/thuốc/hồ lô/trang bị, bán nguyên liệu lấy gold</span></div></button>
+    <button class="skillRow" onclick="G.openQuests()"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">🎯</div><div><b>Nhiệm vụ & thành tựu</b><span>Thưởng gold</span></div></button>
+    <button class="skillRow" onclick="G.openStoryJournal()"><div class="sic" style="--c1:#c4b5fd;--c2:#7c3aed">📖</div><div><b>Truyện</b><span>Cốt truyện 12 chương</span></div></button>
+    <button class="skillRow" onclick="G.claimDaily()"><div class="sic" style="--c1:#fde047;--c2:#f59e0b">${dailyReady?'🌞':'✅'}</div><div><b>Quà ngày</b><span>${dailyReady?'Nhận gold hôm nay':'Hôm nay đã nhận'}</span></div></button>
+    <button class="skillRow" onclick="G.claimIdle()"><div class="sic" style="--c1:#fda4af;--c2:#f43f5e">🎁</div><div><b>Rương treo máy</b><span>${idle.mins>=5?'Đã tích '+idle.mins+' phút — nhận gold':'Đang tích lũy gold'}</span></div></button>
     <button class="skillRow" onclick="G.toggleSetting('music')"><div class="sic" style="--c1:#b388ff;--c2:#7c4dff">🎵</div><div><b>Nhạc nền: ${S.music?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
+    <button class="skillRow" onclick="G.toggleSetting('sound')"><div class="sic" style="--c1:#7dd3fc;--c2:#0284c7">🔊</div><div><b>Âm thanh: ${S.sound?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
     <button class="skillRow" onclick="G.toggleSetting('vibrate')"><div class="sic" style="--c1:#52e6a8;--c2:#0ea371">📳</div><div><b>Rung: ${S.vibrate?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
     <button class="skillRow" onclick="G.exportSave()"><div class="sic" style="--c1:#fda4af;--c2:#f43f5e">💾</div><div><b>Sao lưu tiến trình</b><span>Copy mã lưu / nhập mã lưu</span></div></button>
-    <button class="skillRow" onclick="G.howTo()"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">❓</div><div><b>Cách chơi</b><span>Khám phá, bắt hồ lô, cốt truyện 12 chương</span></div></button>
+    <button class="skillRow" onclick="G.howTo()"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">❓</div><div><b>Cách chơi</b><span>4 nghề, chế tạo, bắt hồ lô, cốt truyện</span></div></button>
     <button class="skillRow" onclick="G.resetSave()"><div class="sic" style="--c1:#ff8fa3;--c2:#e11d48">🔄</div><div><b>Chơi lại từ đầu</b><span>Xóa tiến trình, chọn lại nhân vật main</span></div></button>
   </div>`);
 }
+function openStoryJournal(){if(window.StorySys){closeModal();StorySys.openJournal('chapters')}else toast('📖 Truyện mở khi vào khám phá')}
 function toggleSetting(k){S[k]=!S[k];save();if(k==='music'){if(S.music)AudioSys.startMusic(false);else AudioSys.stopMusic()}openMenu()}
 function howTo(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>❓ Cách chơi</h2>
@@ -12780,7 +12805,7 @@ function howTo(){
   ⚡ Đủ 70 nộ avatar pet nhấp nháy vàng — chạm vào avatar (hoặc pet trên map) để tung <b>Tuyệt kỹ</b>.<br>
   🍐 Đánh pet hoang xuống dưới <b>45% máu</b> rồi bấm nút hồ lô để bắt. Vuốt ngang trên nút hồ lô để đổi 6 bậc bình, hồ lô càng xịn tỉ lệ bắt càng cao.<br>
   🍖 Vuốt ngang nút hồi máu để đổi món, bấm để dùng. 💬 gần NPC để nói chuyện, gần cửa hang nút đổi thành 🕳️ để vào hang.<br>
-  🧺 <b>Nghề thu nhặt:</b> lại gần bụi quả/khóm thuốc/cây gỗ/mỏ khoáng, nút 💬 đổi thành hình thu thập, bấm để thu; hạ thú rơi lông vảy + cổ vật. Mỗi loại có 5 bậc Thường→Siêu hiếm, càng xa càng xịn, pet mang theo hợp hệ tăng tỉ lệ nhặt đồ xịn. Về NPC Kinh Thành chế tạo/rèn trang bị nhân vật/bán lấy vàng.<br>
+  🧺 <b>4 nghề hành tẩu:</b> Thu nhặt (quả + cây thuốc), Chặt gỗ, Đào khoáng, Đi săn (lông vảy + cổ vật từ hạ thú). Mỗi nghề cấp riêng, càng xa càng xịn, pet mang theo hợp nghề tăng tỉ lệ đồ xịn.<br>🪙 <b>Gold là tiền tệ duy nhất.</b> Thức ăn, thuốc, hồ lô, trang bị đều phải <b>chế tạo</b> từ nguyên liệu tại NPC Kinh Thành; bán nguyên liệu/cổ vật nhận gold.<br>
   🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), trứng càng đẹp phẩm chất càng cao.<br>
   🗺️ Map mở theo thứ tự cốt truyện 12 chương, càng xa Kinh Thành pet càng mạnh và càng hiếm. Lên cấp 6 / 13 / 21 để tiến hóa dạng mới.</p>
   <div class="actionRow"><button class="btn" onclick="G.closeModal()">Đã hiểu, chiến thôi!</button></div>`);
@@ -12846,7 +12871,7 @@ function importSave(){
     cand.stats=Object.assign(defaultSave().stats,(data.stats&&typeof data.stats==='object')?data.stats:{});
     if(!Array.isArray(cand.eggs))cand.eggs=[];
     if(!cand.claimedLoot||typeof cand.claimedLoot!=='object')cand.claimedLoot={};S=cand;ensureProf();cand=S;
-    S=cand;save();closeModal();hideStartScreen();showView('home');toast('✅ Đã nhập tiến trình');
+    S=cand;save();closeModal();toast('✅ Đã nhập tiến trình');enterExplore();
   }catch(e){toast('❌ Mã lưu không hợp lệ — giữ nguyên tiến trình hiện tại')}}
 function resetSave(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🔄 Chơi lại từ đầu?</h2>
@@ -12864,67 +12889,17 @@ function featuredPet(){
 }
 function idleReward(){
   const mins=Math.min(720,Math.floor((Date.now()-S.idleTs)/60000));
-  return{mins,gold:mins*6,food:Math.floor(mins/6),essence:Math.floor(mins/30)};
-}
-function renderHome(){
-  const f=featuredPet(), fo=owned(f.id);
-  const idle=idleReward();
-  const today=new Date().toDateString(), dailyReady=S.dailyDate!==today;
-  const ownedCount=Object.keys(S.owned).length;
-  const dupeTotal=Object.values(S.owned).reduce((a,o)=>a+((o.dupes||[]).length),0);
-  const regionBtns=[['dien','⚡','Điện','#854d0e','#fde047'],['nuoc','💧','Nước','#075985','#38bdf8'],['cay','🌿','Cây','#166534','#4ade80'],['tho','🪨','Thổ','#713f12','#e7c98a'],['bang','❄️','Băng','#0369a1','#7dd3fc'],['am','🌑','Ám','#3b0764','#c4b5fd'],['hoa','🔥','Hỏa','#9a3412','#fb923c']];
-  $('#view-home').innerHTML=`
-  <div class="hero">
-    <div class="heroText"><div class="kicker">${TOTAL_PETS} PET • ${TOTAL_STAGES} DẠNG • ${TOTAL_SKILLS} SKILL</div>
-    <h1>Thần Thú<br>Đại Chiến</h1>
-    <p>Khám phá 7 đại lục nguyên tố 400×400, dẫn pet tự chiến đấu, quăng hồ lô thu phục thần thú phẩm chất Thường/Tinh anh/Hoàn hảo/Siêu cấp!</p></div>
-    ${spriteDiv(f,fo?fo.stage:f.stages.length-1,'heroPet spriteBox')}
-    <div class="heroBtns"><button class="btn" style="font-size:16px;padding:14px" onclick="G.openRegionMap()">🧭 KHÁM PHÁ THẾ GIỚI MỞ</button></div>
-  </div>
-  <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
-    <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838);${regionUnlocked(id)?'':'opacity:.5;filter:grayscale(.7)'}" onclick="${regionUnlocked(id)?`G.startExplore('${id}')`:`G.lockedToast('${id}')`}">
-    <span>${regionUnlocked(id)?ic:'🔒'}</span>${nm}<small>${regionUnlocked(id)?'400×400':'Ch.'+regionReq(id)}</small></button>`).join('')}</div>
-  <button class="btn ghost" style="width:auto;margin:9px auto 0;display:block;padding:7px 14px;font-size:12px;white-space:nowrap;color:#c9a7b4;border:1px solid #ffffff2a;background:transparent;opacity:.85" onclick="G.resetSave()">🔄 Chơi lại từ đầu • chọn lại main</button>
-  ${S.tamer?`<div class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px">
-    <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
-    <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
-    <span style="font-size:11px;color:var(--muted)">${tamerOf().passive}</span><br>
-    <span style="font-size:11px">Huấn luyện viên Lv${S.playerLv} • Lực chiến đội <b>${fmt(teamPower())}</b> • Đã hạ ${S.worldKills||0} pet hoang • Bắt ${S.stats.captures} pet</span></span>
-    <span style="font-size:11px;color:var(--muted)">🔒 Main</span></div>`:''}
-  <div class="secTitle">Đội đem theo <small>1 pet ra trận • chạm để xem / đổi con chính</small></div>
-  <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
-    const p=PET_BY_ID[id],o=owned(id);return`<button class="slot" onclick="G.openPet(${id})"><span class="lv">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage,'spr spriteBox')}<div class="nm">${ELEM_ICON[p._elem]} ${esc(p.name)}</div><div style="font-size:10px;font-weight:1000;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}${(o.dupes||[]).length?` • 📦${o.dupes.length}`:''}</div></button>`}).join('')}</div>
-  <div class="quickRow mt">
-    <button class="quickBtn" onclick="G.showView('hatch')"><span>🥚</span>Ấp trứng${S.eggs&&S.eggs.length?' ('+S.eggs.length+')':''}</button>
-    <button class="quickBtn" onclick="G.showView('dex')"><span>📖</span>Đồ giám</button>
-    <button class="quickBtn" onclick="G.openShop()"><span>🛒</span>Cửa hàng</button>
-    <button class="quickBtn" onclick="G.openQuests()"><span>🎯</span>Nhiệm vụ</button>
-    <button class="quickBtn" onclick="G.claimDaily()">${dailyReady?'<i class="dot"></i>':''}<span>${dailyReady?'🌞':'✅'}</span>Quà ngày</button>
-    <button class="quickBtn" onclick="G.claimIdle()">${idle.mins>=30?'<i class="dot"></i>':''}<span>🎁</span>Rương treo</button>
-    <button class="quickBtn" onclick="G.showView('team')"><span>🎒</span>Đội hình</button>
-    <button class="quickBtn" onclick="G.openMenu()"><span>⚙️</span>Cài đặt</button>
-  </div>
-  <div class="card profCard" style="text-align:left">
-    <b>🌿 Nghề thu nhặt Lv${profLv()}</b> <span style="font-size:11.5px;color:var(--muted)">Hái quả/thuốc, chặt gỗ, đào khoáng, hạ thú nhặt lông + cổ vật — chế tạo, rèn trang bị, bán lấy vàng tại NPC Kinh Thành.</span>
-    <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">${['fruit','herb','wood','mineral','feather','relic'].map((gk,i)=>matFrame(MAT_BY_ID[gk+Math.min(4,i%5)],undefined,42)).join('')}</div>
-    <div class="actionRow" style="margin-top:10px">
-      <button class="btn small" onclick="G.openMatBag()">🧺 Túi nguyên liệu</button>
-      <button class="btn small blue" onclick="G.openCraftNPC('craft')">🏰 NPC chế tạo/bán</button>
-      <button class="btn small ghost" onclick="G.openGear()">🛡️ Trang bị nhân vật</button>
-    </div></div>
-  <div class="secTitle">Tiến trình sưu tầm <small>${ownedCount}/${TOTAL_PETS} pet${dupeTotal?` • 📦 ${dupeTotal} pet trùng trong kho`:''}</small></div>
-  <div class="card"><div class="progress"><i style="width:${ownedCount/TOTAL_PETS*100}%"></i></div>
-  <p class="smallMuted" style="margin:9px 0 0">Đã mở <b>${PETS.reduce((a,p)=>a+(owned(p.id)?owned(p.id).stage+1:0),0)}/${TOTAL_STAGES}</b> dạng tiến hóa • Hồ lô bắt pet: <b>🍐 ${gourdStock().reduce((a,b)=>a+b,0)}</b> bình • Rương treo máy ${idle.mins>=5?`đã tích ${idle.mins} phút, chạm 🎁 để nhận`:'đang tích lũy'}</p></div>`;
+  return{mins,gold:mins*6};
 }
 function claimIdle(){
   const r=idleReward();
   if(r.mins<5){toast('⏳ Rương cần tích ít nhất 5 phút');return}
-  grantRewards(r);S.idleTs=Date.now();save();AudioSys.sfx('coin');toast(`🎁 Nhận ${rewardText(r).join(' • ')}`);renderHome();renderRes();
+  grantRewards(r);S.idleTs=Date.now();save();AudioSys.sfx('coin');toast(`🎁 Nhận ${rewardText(r).join(' • ')}`);renderRes();openMenu();
 }
 function claimDaily(){
   const today=new Date().toDateString();
   if(S.dailyDate===today){toast('✅ Hôm nay đã nhận rồi');return}
-  S.dailyDate=today;grantRewards({gems:60,orbs:3,food:40});save();AudioSys.sfx('coin');toast('🌞 Nhận 💎60 • 🍐3 hồ lô Tre • 🍖40');renderHome();renderRes();
+  S.dailyDate=today;grantRewards({gold:1500});save();AudioSys.sfx('coin');toast('🌞 Nhận 🪙1.500 gold');renderRes();openMenu();
 }
 
 /* ---------- Campaign ---------- */
@@ -13146,7 +13121,7 @@ function openPet(id,stageOverride=null){
       </div></div>`}).join('')}
     ${!(o.dupes||[]).length?'<p class="smallMuted" style="margin:0">Chưa có pet trùng. Bắt/ấp ra con giống loài này sẽ tự vào kho này để bạn so sánh phẩm chất + tính cách, chọn con chính xịn nhất. Cấp/sao/dạng giữ nguyên khi đổi con chính.</p>':''}
   </div>
-  <p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🔷${evolveCost}</p>
+  <p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🧪${evolveCost} thuốc tiến hóa (chế tại NPC, đang có ${S.essence||0})</p>
   <div class="actionRow"><button class="btn ghost" onclick="G.toggleTeam(${id})">${S.team.includes(id)?'➖ Gỡ khỏi đội':'➕ Thêm vào đội'}</button></div>`
   :``}
   ${passiveHtml(p)}${comboHint(p)}
@@ -13162,7 +13137,7 @@ function levelCost(lv){return{food:8+lv*2,gold:60+lv*35}}
 function levelUp(id,n){
   const o=owned(id);let done=0;
   for(let i=0;i<n;i++){const c=levelCost(o.lv);if(S.food<c.food||S.gold<c.gold)break;S.food-=c.food;S.gold-=c.gold;o.lv++;done++}
-  if(!done){toast('🍖 Thiếu thức ăn hoặc vàng — khám phá thế giới mở / mở rương treo máy');return}
+  if(!done){toast('🍖 Thiếu thức ăn đã chế hoặc gold — hái quả/thuốc chế bữa ăn tại NPC Kinh Thành');return}
   save();AudioSys.sfx('heal');toast(`⬆️ ${PET_BY_ID[id].name} lên Lv${o.lv}`);renderRes();openPet(id);
 }
 function evolve(id){
@@ -13170,7 +13145,7 @@ function evolve(id){
   if(o.stage>=p.stages.length-1)return;
   const req=stageReq(o.stage+1),cost=[0,30,70,140][o.stage+1];
   if(o.lv<req){toast(`🧬 Cần Lv${req} để tiến hóa (hiện Lv${o.lv})`);return}
-  if(S.essence<cost){toast(`🔷 Cần ${cost} tinh hoa (hiện ${S.essence}) — săn Boss / mở rương để kiếm`);return}
+  if(S.essence<cost){toast(`🧪 Cần ${cost} thuốc tiến hóa đã chế (hiện ${S.essence}) — hái quả/thuốc rồi chế tại NPC Kinh Thành`);return}
   S.essence-=cost;o.stage++;S.stats.evolutions++;save();AudioSys.sfx('evolve');vibrate([60,40,120]);
   toast(`🧬✨ ${p.stages[o.stage-1].name} tiến hóa thành <b>${p.stages[o.stage].name}</b> (Dạng ${o.stage+1})!`);
   detailStage[id]=o.stage;renderRes();openPet(id,o.stage);
@@ -17863,7 +17838,7 @@ function renderHatch(){
   $('#view-hatch').innerHTML=`
   <div class="secTitle" style="margin-top:2px">🥚 Kho trứng lụm ngoài map <small>${S.eggs.length} trứng</small></div>
   <div class="card">
-    <p class="smallMuted" style="margin:0">Trứng không mua bằng kim cương nữa. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ. <b>Trứng càng đẹp phẩm chất càng cao</b>: nhạt xám là Thường, đốm rõ Tinh anh, rực vân sáng Hoàn hảo, phát sáng lấp lánh là Siêu cấp.</p>
+    <p class="smallMuted" style="margin:0">Trứng chỉ lụm ngoài map, không mua được. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ. <b>Trứng càng đẹp phẩm chất càng cao</b>: nhạt xám là Thường, đốm rõ Tinh anh, rực vân sáng Hoàn hảo, phát sáng lấp lánh là Siêu cấp.</p>
   </div>
   ${ids.length?ids.map(g=>{const p=PET_BY_ID[g.id];if(!p)return'';const tq=PET_TIERS[g.tier];return`
   <div class="card mt" style="display:flex;align-items:center;gap:14px;border:2px solid ${tq.color}">
@@ -17920,25 +17895,8 @@ function claimQuest(id){
   const q=QUESTS.find(x=>x.id===id);if(!q||S.questsClaimed[id]||q.get()<q.goal)return;
   S.questsClaimed[id]=true;grantRewards(q.reward);save();AudioSys.sfx('coin');toast(`🎯 Nhận ${rewardText(q.reward).join(' • ')}`);renderRes();openQuests();
 }
-function openShop(){
-  const items=[
-   {icon:'🪙',name:'5.000 vàng',cost:30,reward:{gold:5000}},
-   {icon:'🍖',name:'120 thức ăn',cost:30,reward:{food:120}},
-   {icon:'🔷',name:'80 tinh hoa tiến hóa',cost:50,reward:{essence:80}},
-   ...GOURDS.map(g=>({icon:'🍐',name:g.name+' ×3',cost:Math.round(g.price/10),gourd:g.id,reward:{},desc:g.desc+' • sức bắt ×'+g.rate})),
-   {icon:'🎁',name:'Gói hỗn hợp',cost:90,reward:{gold:4000,food:80,essence:60,orbs:3},desc:'Vàng + thức ăn + tinh hoa + 3 hồ lô Tre'},
-  ];
-  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🛒 Cửa hàng</h2>
-  <p class="sub">Kim cương hiện có: <b>💎 ${fmt(S.gems)}</b>. Mọi tài nguyên đều kiếm được khi chơi, không cần nạp.</p>
-  <div class="skillList">${items.map((it,i)=>`<button class="skillRow" onclick="G.buyItem(${i})"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">${it.icon}</div><div><b>${it.name}</b><span>${it.desc||'Nhận ngay vào túi'}</span></div><div class="cost">💎${it.cost}</div></button>`).join('')}</div>`);
-  window.__shopItems=items;
-}
-function buyItem(i){
-  const it=window.__shopItems[i];
-  if(S.gems<it.cost){toast('💎 Thiếu kim cương');return}
-  S.gems-=it.cost;grantRewards(it.reward);if(it.gourd!==undefined)gourdStock()[it.gourd]+=3;save();AudioSys.sfx('coin');toast(`🛒 Đã mua ${it.name}`);renderRes();if(currentView==='home')renderHome();openShop();
-}
-
+function openShop(){toast('🛠️ Không còn cửa hàng tiền tệ — mọi thứ chế tạo tại NPC Kinh Thành, bán nguyên liệu lấy gold');openCraftNPC('craft')}
+function buyItem(){openShop()}
 /* ---------- Modes setup ---------- */
 function avgTeamLv(){return S.team.length?S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length:1}
 function startCampaign(g){
@@ -18576,7 +18534,7 @@ function finishBattle(win){
   <div class="rewardRow">${rewardText(rewards).map(r=>`<span class="reward">${r}</span>`).join('')}</div>
   ${ups.length?`<p class="center" style="color:#52e6a8;font-weight:900">⬆️ ${ups.join(' • ')}</p>`:''}
   <div class="actionRow">
-    <button class="btn ghost" onclick="G.closeModal();G.showView('${mode==='campaign'?'campaign':'home'}')">${mode==='campaign'?'🗺️ Về bản đồ':'🏠 Trang chủ'}</button>
+    <button class="btn ghost" onclick="G.closeModal();G.showView('${mode==='campaign'?'campaign':'home'}')">${mode==='campaign'?'🗺️ Về bản đồ':'🧭 Khám phá'}</button>
     ${win&&mode==='campaign'&&stage<60?`<button class="btn" onclick="G.startCampaign(${stage+1})">▶️ Ải ${stage+1}</button>`:''}
     ${mode==='capture'?`<button class="btn pink" onclick="G.startCaptureMenu()">🔮 Săn tiếp</button>`:''}
     ${mode==='arena'?`<button class="btn" onclick="G.startArena()">🏟️ Đấu tiếp</button>`:''}
@@ -18967,7 +18925,7 @@ function finishOW(win,timeout=false){
     <div class="rewardRow">${rewardText(rewards).map(r=>`<span class="reward">${r}</span>`).join('')}</div>
     ${ups.length?`<p class="center" style="color:#52e6a8;font-weight:900">⬆️ ${ups.join(' • ')}</p>`:''}
     <div class="actionRow">
-      <button class="btn ghost" onclick="G.closeModal();G.showView('home')">🏠 Trang chủ</button>
+      <button class="btn ghost" onclick="G.closeModal();G.showView('home')">🧭 Khám phá</button>
       <button class="btn" onclick="G.startOpenWorld(${diff})">🌍 Đánh tiếp</button>
     </div>`);
   },1000);
@@ -19227,7 +19185,7 @@ function confirmTamer(first=false){
   closeModal();
   toast(`🧑‍🎤 ${tamerOf().name} — ${tamerOf().passiveName}`);
   if(first&&!S.started)showStarter();
-  else{showView('home')}
+  else{enterExplore()}
 }
 function applyTamerPassive(mods){
   const id=S.tamer;
@@ -20442,7 +20400,7 @@ function exLoop(now){
           const rw={gems:Math.round(irand(60,110)*m),gold:Math.round(irand(1800,3200)*m),essence:Math.round(irand(30,60)*m),orbs:sec.tier===3?8:4};
           grantRewards(rw);save();renderRes();
           EX.banner=`👑 Mở Ấn ${sec.name}!`;EX.bannerT=3.0;
-          exFloater(sec.x,sec.y-80,'💎 BÍ BẢO CỔ ĐẠI! '+rewardText(rw).join(' '),'#38bdf8',true);
+          exFloater(sec.x,sec.y-80,'🪙 BÍ BẢO CỔ ĐẠI! '+rewardText(rw).join(' '),'#38bdf8',true);
         }else{
           EX.pets.forEach(p=>{p.dead=false;p.hp=p.maxHp;p.shield=Math.round(p.maxHp*.35)});
           EX.energy=100;renderExPets();
@@ -20773,14 +20731,7 @@ function drawExUnit(ctx,u,time){
   };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
-  document.getElementById('exExit').onclick=()=>{
-    if(!EX)return;
-    S.worldPos={x:Math.round(EX.x),y:Math.round(EX.y)};save();
-    cancelAnimationFrame(EX.raf);EX=null;
-    document.getElementById('explore').classList.remove('on');
-    AudioSys.stopMusic();if(S.music)AudioSys.startMusic(false);
-    showView('home');
-  };
+  document.getElementById('exExit').onclick=()=>{AudioSys.sfx('click');openMenu()};
   document.getElementById('exStory').onclick=()=>{if(EX&&window.StorySys){StorySys.openJournal('chapters');AudioSys.sfx('click')}};
   document.getElementById('exTalkFab').onclick=()=>exInteractTap();
   /* joystick cố định góc dưới-trái */
@@ -20812,14 +20763,14 @@ function drawExUnit(ctx,u,time){
   const HEALS=[
     {icon:'🍖',name:'Thức ăn',cost:30,cur:'food',heal:.45,desc:'30 thức ăn, đội hồi 45% máu'},
     {icon:'🍗',name:'Gà quay',cost:80,cur:'food',heal:1,desc:'80 thức ăn, đội hồi đầy máu'},
-    {icon:'💊',name:'Linh dược',cost:12,cur:'gems',heal:1,revive:true,desc:'12 kim cương, hồi đầy + dựng pet gục'}];
+    {icon:'💊',name:'Linh dược',cost:1,cur:'linhduoc',heal:1,revive:true,desc:'1 linh dược đã chế, hồi đầy + dựng pet gục'}];
   if(S.selGourd==null)S.selGourd=0; if(S.selHeal==null)S.selHeal=0;
   function dots(n,cur){let d='';for(let i=0;i<n;i++)d+=i===cur?'●':'○';return d}
   window.renderSwipeFabs=function(){try{GOURDS}catch(e){return}
     const g=GOURDS[S.selGourd],cap=document.getElementById('exCapFab');
     if(cap)cap.innerHTML=gourdSvg(g,26)+`<span class="fabName">${g.name.replace('Hồ Lô ','')} ×${gourdStock()[S.selGourd]}</span><span class="fabDots">◀${dots(6,S.selGourd)}▶</span>`;
     const h=HEALS[S.selHeal],hb=document.getElementById('exHealFab');
-    if(hb)hb.innerHTML=`${h.icon}<span class="fabName">${h.heal>=1?'Hồi đầy':'Hồi '+Math.round(h.heal*100)+'%'} • ${h.cost}${h.cur==='food'?'🍖':'💎'}</span><span class="fabDots">◀${dots(3,S.selHeal)}▶</span>`;
+    if(hb)hb.innerHTML=`${h.icon}<span class="fabName">${h.heal>=1?'Hồi đầy':'Hồi '+Math.round(h.heal*100)+'%'} • ${h.cur==='food'?h.cost+'🍖':'💊×'+((S.items&&S.items.linhduoc)||0)}</span><span class="fabDots">◀${dots(3,S.selHeal)}▶</span>`;
   };
   function swipeBind(el,onSwipe,onTap){
     let sx=null,sy=null,swiped=false;
@@ -20836,14 +20787,17 @@ function drawExUnit(ctx,u,time){
     ()=>{if(!EX||!EX.engagedPack){toast('🍐 Chưa có pet hoang để bắt');return}
       const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&w.hp/w.maxHp<.45);
       if(!target){toast('🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
-      if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc mua ở Cửa hàng');return}
+      if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc chế thêm tại NPC Kinh Thành');return}
       window.__gourdTarget=target;throwGourd(S.selGourd);renderSwipeFabs()});
   swipeBind(document.getElementById('exHealFab'),
     d=>{S.selHeal=(S.selHeal+d+3)%3;save();renderSwipeFabs();
       toast(HEALS[S.selHeal].icon+' '+HEALS[S.selHeal].desc);AudioSys.sfx('click')},
     ()=>{if(!EX)return;const h=HEALS[S.selHeal];
-      if(S[h.cur]<h.cost){toast(h.icon+' Cần '+h.cost+(h.cur==='food'?' thức ăn':' kim cương')+' — vuốt đổi item khác');return}
-      S[h.cur]-=h.cost;const mul=S.tamer==='moc'?1.6:1;
+      if(h.cur==='linhduoc'){if(!S.items)S.items={linhduoc:0};
+        if(S.items.linhduoc<h.cost){toast('💊 Chưa có linh dược — hái thuốc/quả rồi chế tại NPC Kinh Thành');return}
+        S.items.linhduoc-=h.cost}
+      else{if(S.food<h.cost){toast(h.icon+' Cần '+h.cost+' thức ăn đã chế — hái quả/thuốc chế bữa ăn tại NPC');return}
+        S.food-=h.cost}const mul=S.tamer==='moc'?1.6:1;
       EX.pets.forEach(p=>{if(p.dead&&h.revive){p.dead=false;p.hp=p.maxHp}
         else if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*h.heal*mul);
         EX.vfx.spawnSparks(p.x,p.y-20,['#52e6a8','#fff'],16,130)});
@@ -20892,7 +20846,7 @@ function openGourdPicker(target){
     <div class="sic" style="background:transparent;border:none">${gourdSvg(g,40)}</div>
     <div><b>${g.name}</b><span>${g.desc} • Tỉ lệ ~${chance}%</span></div>
     <div class="cost">×${stock[g.id]}</div></button>`}).join('')}</div>
-  <p class="smallMuted">Mua thêm hồ lô ở Cửa hàng 🛒 (trang chủ). Hạ pet hoang cũng có cơ hội rớt hồ lô.</p>`);
+  <p class="smallMuted">Hồ lô chế tại NPC Kinh Thành từ gỗ/khoáng/lông thu nhặt trên đường hành tẩu.</p>`);
   window.__gourdTarget=target;
 }
 function captureChanceFor(target,g){
@@ -20955,14 +20909,14 @@ function showStarter(){
   <div class="starterGrid">${gift.map(id=>{const p=PET_BY_ID[id],o=S.owned[id];
     return`<div class="starter sel">${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p.element} • ${p._role} • Lv${o.lv}</span><span style="display:block;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}</span><span style="display:block">${persOf(o).name} — ${persOf(o).style}</span>${passiveHtml(p,true)}</div>`}).join('')}</div>
   <div class="actionRow"><button class="btn" style="font-size:16px;padding:15px" onclick="G.confirmStarter()">▶️ Bắt đầu phiêu lưu</button></div>
-  <p class="smallMuted center">Quà tân thủ: 💎300 • 🪙2.500 • 🍐12 hồ lô Tre</p>`);
+  <p class="smallMuted center">Quà tân thủ: 🪙2.500 gold • 🍐6 hồ lô Tre — sau này mọi thứ chế từ nguyên liệu</p>`);
 }
 function pickStarter(id){starterPick=id}
 function confirmStarter(){
   const gift=grantStarterGift();
   save();closeModal();AudioSys.sfx('evolve');vibrate([50,40,100]);
-  showView('home');
-  setTimeout(()=>{toast(`🎉 ${gift.map(id=>PET_BY_ID[id].name).join(', ')} đã gia nhập đội! Vào Khám Phá Thế Giới Mở nào!`)},350);
+  enterExplore();
+  setTimeout(()=>{toast(`🎉 ${gift.map(id=>PET_BY_ID[id].name).join(', ')} đã gia nhập đội! Hành tẩu thôi!`)},600);
 }
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
@@ -20979,9 +20933,9 @@ function hideStartScreen(){const el=document.getElementById('startScreen');if(el
 function startContinue(){
   if(!hasProgress())return;
   hideStartScreen();AudioSys.sfx('click');
-  if(!S.tamer)showTamerSelect(true);
-  else if(!S.started)showStarter();
-  else showView('home');
+  if(S._convertedGold){const c=S._convertedGold;delete S._convertedGold;save();
+    setTimeout(()=>toast('🪙 Tiền tệ cũ đã quy đổi thành +'+fmt(c)+' gold — nay chỉ còn gold'),700)}
+  enterExplore();
 }
 function startNew(){
   AudioSys.sfx('click');
@@ -20991,7 +20945,7 @@ function startNew(){
 function init(){
   // preload team + featured sprites
   S.team.forEach(id=>{const o=owned(id);if(o)loadImg(PET_BY_ID[id].stages[o.stage].file)});
-  showView('home');
+  renderRes();
   if(!TEST_MODE)showStartScreen();
   const q=new URLSearchParams(location.search);
   if(q.has('demo'))setupDemo(q.get('demo'));
@@ -21036,7 +20990,7 @@ function setupDemo(kind){
   hideStartScreen();
   S.started=true;S.story={chapter:12,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[1,2,3,4,5,6,7,8,9,10,11],ending:null};S.visitedRegions=['dien','nuoc','cay','tho','bang','am','hoa'];S.gold=99999;S.gems=9999;S.essence=999;S.food=999;S.orbs=99;S.campaignUnlocked=60;
   [41,2,64,26,35].forEach((id,i)=>{if(!S.owned[id])S.owned[id]={lv:24,star:3,stage:PET_BY_ID[id].stages.length-1,shards:50,xp:0,tier:2,pers:'tinhanh'}});
-  S.team=[41,2,64,26,35];save();closeModal();showView('home');
+  S.team=[41,2,64,26,35];S.gems=0;S.essence=120;save();closeModal();__entered=true;showView('team');
   if(kind==='battle')setTimeout(()=>startCampaign(30),300);
   else if(kind==='dex')showView('dex');
   else if(kind.startsWith('pet')){const pid=parseInt(kind.slice(3))||41;if(!S.owned[pid])S.owned[pid]={lv:24,star:3,stage:PET_BY_ID[pid].stages.length-1,shards:50,xp:0,tier:2,pers:'tinhanh'};save();setTimeout(()=>openPet(pid),300)}
@@ -21058,6 +21012,29 @@ function setupDemo(kind){
     save();setTimeout(()=>{if(kind==='nghe')openMatBag();else if(kind==='gear')openGear();
       else openCraftNPC(kind==='sell'?'sell':'gear');
       const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300)}
+  else if(kind==='goldtest')setTimeout(async()=>{const out=[];
+    S.tamer='hoa';S.started=true;S.gems=100;S.essence=50;S.orbs=10;S.goldOnlyV2=false;
+    const gold0=S.gold; /* giả lập save cũ quy đổi */
+    const conv=Math.round(S.gems*25+S.essence*15+S.orbs*40);S.gold+=conv;S.gems=0;S.essence=0;S.orbs=0;S.goldOnlyV2=true;
+    out.push('converted='+conv,'goldGain='+(S.gold-gold0));
+    ensureProf();MAT_ITEMS.forEach(m=>{S.mats[m.id]=10});
+    PROF_JOBS.forEach(j=>{S.prof.jobs[j.k].xp=0});
+    addProfXp(50,'fruit');addProfXp(90,'wood');addProfXp(170,'mineral');addProfXp(260,'relic');
+    out.push('jobs='+PROF_JOBS.map(j=>j.k+':Lv'+profLv(j.k)).join(','));
+    const food0=S.food;craftRecipe('meal');out.push('mealFood='+(S.food-food0));
+    craftRecipe('linhduoc');out.push('linhduoc='+S.items.linhduoc);
+    const g0=gourdStock()[0];craftRecipe('gourd0');out.push('gourdTre='+(gourdStock()[0]-g0));
+    const gold1=S.gold;sellMat('relic4',1);out.push('sellGold='+(S.gold-gold1));
+    await startExplore('dien');
+    out.push('exploreOn='+document.getElementById('explore').classList.contains('on'),
+      'noHomeBtn='+![...document.querySelectorAll('#bottomNav button')].some(b=>b.textContent.includes('Trang chủ')),
+      'resGoldOnly='+document.getElementById('resBar').textContent.includes('gold'));
+    openMenu();
+    out.push('menuJobs='+document.getElementById('modalBox').textContent.includes('Đi săn'));
+    const d=document.createElement('div');d.id='goldtest';d.textContent='GOLDTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },400);
   else if(kind==='nghetest')setTimeout(async()=>{S.tamer='hoa';ensureProf();
     MAT_ITEMS.forEach(m=>{S.mats[m.id]=8});S.gold=5000;
     await startExplore('cay');
@@ -21259,19 +21236,35 @@ MAT_GROUPS.forEach(g=>g.items.forEach((nm,t)=>MAT_ITEMS.push({id:g.k+t,group:g.k
   price:Math.round(MAT_PRICE[t]*g.mul),cols:g.cols[t]})));
 const MAT_BY_ID={};MAT_ITEMS.forEach(m=>MAT_BY_ID[m.id]=m);
 function matGroup(k){return MAT_GROUPS.find(g=>g.k===k)}
+function jobOfGroup(gk){const j=PROF_JOBS.find(x=>x.groups.includes(gk));return j?j.k:'gather'}
+function jobOf(k){return PROF_JOBS.find(x=>x.k===k)||PROF_JOBS[0]}
 function ensureProf(){
   if(!S.mats||typeof S.mats!=='object'||Array.isArray(S.mats))S.mats={};
   if(!S.prof||typeof S.prof!=='object')S.prof={xp:0,gathered:0,crafted:0,sold:0,earned:0};
   ['xp','gathered','crafted','sold','earned'].forEach(k=>{if(!Number.isFinite(S.prof[k]))S.prof[k]=0});
+  if(!S.prof.jobs||typeof S.prof.jobs!=='object')S.prof.jobs={};
+  PROF_JOBS.forEach(j=>{if(!S.prof.jobs[j.k]||typeof S.prof.jobs[j.k]!=='object')
+      S.prof.jobs[j.k]={xp:S.prof.xp||0,n:0}; /* save cũ: giữ nguyên cấp nghề cho cả 4 nghề */
+    if(!Number.isFinite(S.prof.jobs[j.k].xp))S.prof.jobs[j.k].xp=0;
+    if(!Number.isFinite(S.prof.jobs[j.k].n))S.prof.jobs[j.k].n=0});
+  if(!S.items||typeof S.items!=='object')S.items={linhduoc:0};
+  if(!Number.isFinite(S.items.linhduoc))S.items.linhduoc=0;
   if(!S.gear||typeof S.gear!=='object')S.gear={inv:{},eq:{}};
   if(!S.gear.inv||typeof S.gear.inv!=='object')S.gear.inv={};
   if(!S.gear.eq||typeof S.gear.eq!=='object')S.gear.eq={};
   return S.prof;
 }
-function profLv(){ensureProf();return Math.min(20,Math.floor(Math.sqrt(S.prof.xp/40))+1)}
-function profXpNext(){const lv=profLv();return lv>=20?0:lv*lv*40-S.prof.xp}
-function addProfXp(x){ensureProf();const before=profLv();S.prof.xp+=x;const after=profLv();
-  if(after>before)setTimeout(()=>toast('🌿 Nghề thu nhặt lên cấp '+after+'! Tỉ lệ nhặt đồ xịn tăng.'),60);return after}
+function profLv(jobK){ensureProf();const xp=jobK?S.prof.jobs[jobK].xp:S.prof.xp;
+  return Math.min(20,Math.floor(Math.sqrt(xp/40))+1)}
+function profXpNext(jobK){ensureProf();const lv=profLv(jobK),xp=jobK?S.prof.jobs[jobK].xp:S.prof.xp;
+  return lv>=20?0:lv*lv*40-xp}
+function addProfXp(x,groupOrJob){ensureProf();
+  const jk=PROF_JOBS.some(j=>j.k===groupOrJob)?groupOrJob:jobOfGroup(groupOrJob);
+  const before=profLv(jk);S.prof.jobs[jk].xp+=x;S.prof.jobs[jk].n++;S.prof.xp+=x;
+  const after=profLv(jk);
+  if(after>before){const j=jobOf(jk);
+    setTimeout(()=>toast(j.icon+' Nghề '+j.name+' lên cấp '+after+'! Tỉ lệ đồ xịn tăng.'),60)}
+  return after}
 /* --- Icon SVG vẽ riêng từng vật phẩm --- */
 function matIcon(m,size=44){
   const[a,b,c]=m.cols,t=m.tier,g=m.group;
@@ -21364,7 +21357,7 @@ function gearStats(){
 /* --- Tỉ lệ tăng nhờ pet mang theo --- */
 function gatherBonus(groupK){
   ensureProf();const g=matGroup(groupK);if(!g)return{pct:0,why:''};
-  let pct=Math.min(15,(profLv()-1)*1.5),why=[];
+  let pct=Math.min(15,(profLv(jobOfGroup(groupK))-1)*1.5),why=[];
   const act=(typeof EX!=='undefined'&&EX&&EX.pets)?EX.pets[EX.activeIdx]:null;
   const teamIds=S.team||[];
   if(act){
@@ -21436,7 +21429,7 @@ function gatherMatNode(node){
   const m=MAT_BY_ID[node.group+tier];
   node.taken=true;node.respawn=70;
   addMat(m.id,qty,node.x,node.y-70);
-  ensureProf();S.prof.gathered+=qty;addProfXp(tier+2);save();renderRes();
+  ensureProf();S.prof.gathered+=qty;addProfXp(tier+2,node.group);save();renderRes();
   EX.actionRow=4;EX.actionT=.8;
   EX.vfx.spawnSparks(node.x,node.y-24,[MAT_RARITIES[tier].color,'#fff','#86efac'],tier>=3?42:24,210);
   AudioSys.sfx(tier>=3?'win':'coin');vibrate(tier>=3?[40,30,80]:35);
@@ -21583,7 +21576,7 @@ function dropMatsFromKill(u){
     const tier=clamp(Math.max(base,roll.tier-(rar==='R'?1:0)),0,4);
     const qty=1+(Math.random()<.3?1:0);
     const m=addMat('feather'+tier,qty,u.x,u.y-118);
-    S.prof.gathered+=qty;addProfXp(tier+1);
+    S.prof.gathered+=qty;addProfXp(tier+1,'feather');
     if(roll.bonus.pct&&roll.upgraded)toast('🪶 Rơi '+m.name+' — +'+roll.bonus.pct+'% nhờ pet mang theo!');
   }
   const relicChance=u.isBoss?(EX&&EX.cave?.7:.45):rar==='SSR'?.14:rar==='SR'?.06:.02;
@@ -21591,7 +21584,7 @@ function dropMatsFromKill(u){
     const roll=rollMatTier(dist,'relic');
     const tier=clamp(roll.tier+(u.isBoss?1:0),0,4);
     const m=addMat('relic'+tier,1,u.x,u.y-142);
-    S.prof.gathered+=1;addProfXp(tier+3);
+    S.prof.gathered+=1;addProfXp(tier+3,'relic');
     toast('🏺 Nhặt được cổ vật '+m.name+' ('+MAT_RARITIES[tier].name+') — bán ở NPC Kinh Thành được '+fmt(m.price)+' vàng!');
     AudioSys.sfx('win');
   }
@@ -21607,18 +21600,23 @@ function canAfford(cost,fee=0){return S.gold>=fee&&Object.entries(cost).every(([
 function payCost(cost,fee=0){ensureProf();S.gold-=fee;
   Object.entries(cost).forEach(([id,n])=>{S.mats[id]-=n;if(S.mats[id]<=0)delete S.mats[id]})}
 function profHeader(){
-  ensureProf();const lv=profLv();
+  ensureProf();
   const total=Object.values(S.mats).reduce((a,b)=>a+b,0);
-  return `<div class="profHead"><div><b>🌿 Nghề thu nhặt Lv${lv}</b><span>Đã thu ${fmt(S.prof.gathered)} • Chế ${fmt(S.prof.crafted)} món • Bán ${fmt(S.prof.sold)} món, thu nhập ${fmt(S.prof.earned)} vàng</span>
-  <div class="progress" style="margin-top:6px;height:7px"><i style="width:${lv>=20?100:Math.round((S.prof.xp-(lv-1)*(lv-1)*40)/Math.max(1,lv*lv*40-(lv-1)*(lv-1)*40)*100)}%"></i></div>
-  <span>${lv>=20?'Cấp nghề tối đa':('Còn '+profXpNext()+' EXP nghề lên Lv'+(lv+1))} • Túi có ${total} nguyên liệu • Vàng ${fmt(S.gold)}</span></div></div>`;
+  const jobCards=PROF_JOBS.map(j=>{const lv=profLv(j.k),xp=S.prof.jobs[j.k].xp;
+    const pct=lv>=20?100:Math.round((xp-(lv-1)*(lv-1)*40)/Math.max(1,lv*lv*40-(lv-1)*(lv-1)*40)*100);
+    return `<div style="flex:1 1 44%;min-width:128px;background:#ffffff10;border:1px solid #ffffff22;border-radius:13px;padding:8px 10px">
+    <b>${j.icon} ${j.name} Lv${lv}</b><span style="display:block;font-size:11px;color:var(--muted)">${j.desc} • +${Math.min(15,(lv-1)*1.5)}% đồ xịn${lv>=20?' • tối đa':' • còn '+profXpNext(j.k)+' EXP'}</span>
+    <div class="progress" style="margin-top:5px;height:6px"><i style="width:${pct}%"></i></div></div>`}).join('');
+  return `<div class="profHead"><div><b>🧺 Túi đồ hành tẩu</b><span>🪙 ${fmt(S.gold)} gold • ${total} nguyên liệu • 🍖 ${fmt(S.food||0)} thức ăn đã chế • 🧪 ${fmt(S.essence||0)} thuốc tiến hóa đã chế • 💊 ${fmt(S.items.linhduoc||0)} linh dược • 🍐 ${gourdStock().reduce((a,b)=>a+b,0)} hồ lô</span>
+  <span>Đã thu ${fmt(S.prof.gathered)} • Chế ${fmt(S.prof.crafted)} món • Bán ${fmt(S.prof.sold)} món, thu nhập ${fmt(S.prof.earned)} gold</span>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">${jobCards}</div></div></div>`;
 }
 function openMatBag(){
   ensureProf();
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🧺 Túi nguyên liệu</h2>
   ${profHeader()}
-  <p class="sub">Hái quả từ bụi, hái cây thuốc, chặt gỗ từ cây, đào khoáng sản ngoài map; lông vảy và cổ vật rơi khi hạ thú. Càng xa Kinh Thành nguyên liệu càng xịn. Pet mang theo hợp hệ/tính cách tăng tỉ lệ nhặt loại xịn.</p>
-  ${MAT_GROUPS.map(g=>`<div class="secTitle" style="margin:12px 0 7px">${g.name} <small>${g.verb}${g.node?' • '+g.node:' • rơi khi hạ thú'}</small></div>
+  <p class="sub"><b>4 nghề:</b> 🌿 Thu nhặt (quả + cây thuốc) • 🪓 Chặt gỗ • ⛏️ Đào khoáng • 🏹 Đi săn (lông vảy + cổ vật từ hạ thú). Mỗi nghề cấp riêng, càng xa Kinh Thành nguyên liệu càng xịn, pet mang theo hợp nghề tăng tỉ lệ đồ xịn. Mọi thứ dùng đều chế từ nguyên liệu, bán lấy <b>gold</b>.</p>
+  ${MAT_GROUPS.map(g=>`<div class="secTitle" style="margin:12px 0 7px">${jobOf(jobOfGroup(g.k)).icon} ${g.name} <small>${jobOf(jobOfGroup(g.k)).name} Lv${profLv(jobOfGroup(g.k))} • ${g.verb}${g.node?' • '+g.node:' • rơi khi hạ thú'}</small></div>
   <div class="matGrid">${g.items.map((nm,t)=>{const m=MAT_BY_ID[g.k+t],n=matCount(m.id),r=MAT_RARITIES[t];
     return `<div class="matCell ${n?'':'empty'}">${matFrame(m,n,54)}<b>${nm}</b><span style="color:${r.color}">${r.name}</span><span>Bán ${fmt(m.price)} vàng</span></div>`}).join('')}</div>`).join('')}
   <div class="actionRow"><button class="btn" onclick="G.openCraftNPC('craft')">🛠️ NPC Kinh Thành: chế tạo</button>
@@ -21628,10 +21626,14 @@ function openMatBag(){
 const RECIPES=[
  {id:'meal',npc:'Dược sư',name:'Bữa Ăn Hành Tẩu',desc:'+90 thức ăn cho đội',cost:{fruit0:3,herb0:2},fee:0,
   icon:()=>matIcon(MAT_BY_ID.fruit2,40),give:()=>{S.food+=90}},
- {id:'tonic',npc:'Dược sư',name:'Thuốc Hồi Linh',desc:'+30 tinh hoa tiến hóa',cost:{herb1:2,fruit1:1},fee:60,
+ {id:'tonic',npc:'Dược sư',name:'Thuốc Tiến Hóa',desc:'+30 thuốc tiến hóa cho pet',cost:{herb1:2,fruit1:1},fee:60,
   icon:()=>matIcon(MAT_BY_ID.herb2,40),give:()=>{S.essence+=30}},
- {id:'elixir',npc:'Dược sư',name:'Linh Dược Thần Liên',desc:'+120 tinh hoa + 120 thức ăn',cost:{herb4:1,fruit3:2},fee:400,
+ {id:'elixir',npc:'Dược sư',name:'Linh Dược Thần Liên',desc:'+120 thuốc tiến hóa + 120 thức ăn',cost:{herb4:1,fruit3:2},fee:400,
   icon:()=>matIcon(MAT_BY_ID.herb4,40),give:()=>{S.essence+=120;S.food+=120}},
+ {id:'linhduoc',npc:'Dược sư',name:'Linh Dược Hồi Sinh ×1',desc:'Hồi đầy + dựng pet gục khi khám phá',cost:{herb2:2,fruit2:1},fee:120,
+  icon:()=>matIcon(MAT_BY_ID.herb3,40),give:()=>{ensureProf();S.items.linhduoc++}},
+ {id:'gourd0',npc:'Thợ rèn',name:'Hồ Lô Tre ×3',desc:'Sức bắt ×1, bắt pet thường',cost:{wood0:3,fruit0:1},fee:20,
+  icon:()=>gourdSvg(GOURDS[0],40),give:()=>{gourdStock()[0]+=3}},
  {id:'gourd1',npc:'Thợ rèn',name:'Hồ Lô Lam Ngọc ×1',desc:'Sức bắt ×1.35',cost:{wood0:4,mineral1:2},fee:40,
   icon:()=>gourdSvg(GOURDS[1],40),give:()=>{gourdStock()[1]++}},
  {id:'gourd2',npc:'Thợ rèn',name:'Hồ Lô Tử Kim ×1',desc:'Sức bắt ×1.7, hợp pet SR',cost:{wood2:2,mineral2:2,feather1:1},fee:150,
@@ -21685,12 +21687,12 @@ function openCraftNPC(tab){
 }
 function craftRecipe(id){
   const r=RECIPES.find(x=>x.id===id);if(!r||!canAfford(r.cost,r.fee)){toast('⚠️ Chưa đủ nguyên liệu/vàng');return}
-  payCost(r.cost,r.fee);r.give();ensureProf();S.prof.crafted++;addProfXp(5);
+  payCost(r.cost,r.fee);r.give();ensureProf();S.prof.crafted++;
   save();renderRes();AudioSys.sfx('win');toast('🛠️ Đã chế tạo '+r.name+'!');openCraftNPC('craft');
 }
 function craftGear(id){
   const gd=GEAR_BY_ID[id];if(!gd||!canAfford(gd.cost,gd.fee)){toast('⚠️ Chưa đủ nguyên liệu/vàng để rèn');return}
-  payCost(gd.cost,gd.fee);ensureProf();S.gear.inv[id]=(S.gear.inv[id]||0)+1;S.prof.crafted++;addProfXp(8+gd.tier*4);
+  payCost(gd.cost,gd.fee);ensureProf();S.gear.inv[id]=(S.gear.inv[id]||0)+1;S.prof.crafted++;
   save();renderRes();AudioSys.sfx('win');
   toast('⚒️ Rèn xong '+gd.name+' ('+MAT_RARITIES[gd.tier].name+')! Vào Trang bị nhân vật để đeo.');
   openCraftNPC('gear');
@@ -21699,14 +21701,14 @@ function sellMat(id,n){
   ensureProf();const m=MAT_BY_ID[id],have=matCount(id);n=Math.min(n,have);
   if(!m||n<=0)return;
   S.mats[id]-=n;if(S.mats[id]<=0)delete S.mats[id];
-  const gain=m.price*n;S.gold+=gain;S.prof.sold+=n;S.prof.earned+=gain;addProfXp(1);
+  const gain=m.price*n;S.gold+=gain;S.prof.sold+=n;S.prof.earned+=gain;addProfXp(1,m.group);
   save();renderRes();AudioSys.sfx('coin');toast('💰 Bán '+n+' '+m.name+' +'+fmt(gain)+' vàng');openCraftNPC('sell');
 }
 function sellAllMats(){
   ensureProf();let gain=0,count=0;
   MAT_ITEMS.forEach(m=>{const n=matCount(m.id);if(n){gain+=m.price*n;count+=n;delete S.mats[m.id]}});
   if(!count){toast('🧺 Túi trống, chưa có gì để bán');return}
-  S.gold+=gain;S.prof.sold+=count;S.prof.earned+=gain;addProfXp(3);
+  S.gold+=gain;S.prof.sold+=count;S.prof.earned+=gain;
   save();renderRes();AudioSys.sfx('win');toast('💰 Bán '+count+' nguyên liệu +'+fmt(gain)+' vàng');openCraftNPC('sell');
 }
 function openGear(){
@@ -21764,7 +21766,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='f'||e.key==='F')&&typeof EX!=='undefined'&&EX&&document.getElementById('explore').classList.contains('on'))exGatherTap();
 });
 
-window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
+window.G={showView,enterExplore,goView,openStoryJournal,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
  playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
