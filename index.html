@@ -11991,7 +11991,8 @@ function roleOf(pet){
   const roles=['💥 Chủ lực','🛡️ Đỡ đòn','🔮 Pháp sư','🗡️ Sát thủ','💚 Hỗ trợ','🌀 Khống chế'];
   return roles[(pet.id*7)%roles.length];
 }
-function rarityOf(pet){return pet.id>40?'SSR':(pet.id>20?'SR':'R')}
+const RARITY_SSR=new Set([44, 46, 52, 54, 55, 56, 61, 62, 63, 67, 71, 72, 74, 75, 76, 78, 82, 83, 86, 87, 88, 89, 91, 93, 97, 98, 100, 105, 107, 110, 115, 116, 118, 122, 123, 125]),RARITY_SR=new Set([6, 10, 20, 22, 31, 32, 35, 42, 43, 45, 47, 49, 50, 51, 53, 58, 59, 60, 64, 65, 66, 68, 70, 73, 79, 80, 81, 85, 90, 92, 94, 95, 96, 101, 102, 103, 104, 108, 111, 112, 114, 117, 119, 120, 126]);
+function rarityOf(pet){return RARITY_SSR.has(pet.id)?'SSR':(RARITY_SR.has(pet.id)?'SR':'R')}
 function baseStats(pet){
   const r=mulberry(pet.id*7919);
   const rar=rarityOf(pet), role=roleOf(pet);
@@ -17396,7 +17397,7 @@ function renderHatch(){
   <div class="card eggWrap">
     <div class="egg">🥚</div>
     <b style="font-size:17px">Trứng Huyền Thoại</b>
-    <p class="smallMuted">Ấp ra bất kỳ pet nào trong 98 pet. Trùng pet đổi thành mảnh nâng sao. Cứ 40 lần chắc chắn ra 1 pet Thần Hóa SSR.</p>
+    <p class="smallMuted">Ấp ra bất kỳ pet nào trong 98 pet. Trùng pet đổi thành mảnh nâng sao. Cứ 40 lần chắc chắn ra 1 pet SSR.</p>
     <div class="progress mt"><i style="width:${S.pity/40*100}%"></i></div>
     <p class="smallMuted">Bảo hiểm SSR: ${S.pity}/40 lần</p>
     <div class="actionRow"><button class="btn blue" onclick="G.hatch(1)">🥚 Ấp x1<br><small>💎60</small></button>
@@ -17405,7 +17406,7 @@ function renderHatch(){
   <div class="card mt">
     <div class="rateRow"><span>⭐ R (pet #01–20)</span><b>52%</b></div>
     <div class="rateRow"><span>⭐⭐ SR (pet #21–40)</span><b>33%</b></div>
-    <div class="rateRow"><span>👑 SSR Thần Hóa (pet #41–${TOTAL_PETS})</span><b>15%</b></div>
+    <div class="rateRow"><span>👑 SSR (36 loài đỉnh nhất)</span><b>15%</b></div>
     <div class="rateRow" style="border:0"><span>Pet chưa sở hữu được ưu tiên nhẹ</span><b>+ưu tiên</b></div>
   </div>
   <p class="smallMuted mt">💎 Kiếm kim cương từ chiến dịch, đấu trường, nhiệm vụ và quà mỗi ngày. Săn pet hoang là cách chắc chắn nhất để bổ sung pet còn thiếu.</p>`;
