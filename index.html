@@ -12071,11 +12071,11 @@ let S=null;
 function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:300,essence:60,food:120,orbs:12,
   owned:{},team:[],tamer:null,worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
   stats:{battles:0,wins:0,captures:0,hatches:0,evolutions:0,skills:0,ults:0,reactions:0},
-  questsClaimed:{},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
+  eggs:[],questsClaimed:{},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
 function loadSave(){
   try{const raw=localStorage.getItem(SAVE_KEY);S=raw?Object.assign(defaultSave(),JSON.parse(raw)):defaultSave()}
   catch(e){S=defaultSave()}
-  S.stats=Object.assign(defaultSave().stats,S.stats||{});
+  S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];
 }
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 loadSave();
@@ -12480,7 +12480,7 @@ function renderHome(){
   <div class="teamStrip">${[0,1,2,3,4].map(i=>{const id=S.team[i];if(!id)return`<button class="slot empty" onclick="G.showView('team')">＋</button>`;
     const p=PET_BY_ID[id],o=owned(id);return`<button class="slot" onclick="G.openPet(${id})"><span class="lv">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage,'spr spriteBox')}<div class="nm">${ELEM_ICON[p._elem]} ${esc(p.name)}</div><div style="font-size:10px;font-weight:1000;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}${(o.dupes||[]).length?` • 📦${o.dupes.length}`:''}</div></button>`}).join('')}</div>
   <div class="quickRow mt">
-    <button class="quickBtn" onclick="G.showView('hatch')"><span>🥚</span>Ấp trứng</button>
+    <button class="quickBtn" onclick="G.showView('hatch')"><span>🥚</span>Ấp trứng${S.eggs&&S.eggs.length?' ('+S.eggs.length+')':''}</button>
     <button class="quickBtn" onclick="G.showView('dex')"><span>📖</span>Đồ giám</button>
     <button class="quickBtn" onclick="G.openShop()"><span>🛒</span>Cửa hàng</button>
     <button class="quickBtn" onclick="G.openQuests()"><span>🎯</span>Nhiệm vụ</button>
@@ -17391,50 +17391,43 @@ function studioDraw(ctx,dt){
 }
 
 /* ---------- Hatch ---------- */
+const ELEM_EGG={'Hỏa':['#ffedd5','#f97316','#dc2626'],'Thủy':['#e0f2fe','#38bdf8','#0369a1'],'Mộc':['#dcfce7','#4ade80','#15803d'],'Băng':['#f0fdff','#a5f3fc','#0891b2'],'Lôi':['#fef9c3','#facc15','#7c3aed'],'Nham':['#fef3c7','#d97706','#78350f'],'Phong':['#ecfeff','#5eead4','#0f766e'],'Ám':['#ede9fe','#8b5cf6','#1e1b4b'],'Quang':['#fffbeb','#fde68a','#f59e0b'],'Thép':['#f1f5f9','#94a3b8','#334155'],'Linh':['#fae8ff','#e879f9','#86198f']};
+function eggCss(elem,size){const c=ELEM_EGG[elem]||ELEM_EGG['Linh'];
+  return `display:inline-block;width:${size}px;height:${Math.round(size*1.25)}px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 32% 26%,#fff 0 12%,${c[0]} 26%,${c[1]} 62%,${c[2]} 100%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.35);position:relative`}
 function renderHatch(){
+  if(!Array.isArray(S.eggs))S.eggs=[];
+  const groups={};S.eggs.forEach((e,i)=>{(groups[e.id]=groups[e.id]||[]).push(i)});
+  const ids=Object.keys(groups).map(Number);
   $('#view-hatch').innerHTML=`
-  <div class="secTitle" style="margin-top:2px">🥚 Ấp trứng thần thú <small>bảo hiểm SSR: ${S.pity}/40</small></div>
-  <div class="card eggWrap">
-    <div class="egg">🥚</div>
-    <b style="font-size:17px">Trứng Huyền Thoại</b>
-    <p class="smallMuted">Ấp ra bất kỳ pet nào trong 98 pet. Trùng pet đổi thành mảnh nâng sao. Cứ 40 lần chắc chắn ra 1 pet SSR.</p>
-    <div class="progress mt"><i style="width:${S.pity/40*100}%"></i></div>
-    <p class="smallMuted">Bảo hiểm SSR: ${S.pity}/40 lần</p>
-    <div class="actionRow"><button class="btn blue" onclick="G.hatch(1)">🥚 Ấp x1<br><small>💎60</small></button>
-    <button class="btn pink" onclick="G.hatch(10)">✨ Ấp x10<br><small>💎540 (giảm 10%)</small></button></div>
+  <div class="secTitle" style="margin-top:2px">🥚 Kho trứng lụm ngoài map <small>${S.eggs.length} trứng</small></div>
+  <div class="card">
+    <p class="smallMuted" style="margin:0">Trứng không mua bằng kim cương nữa. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ.</p>
   </div>
-  <div class="card mt">
-    <div class="rateRow"><span>⭐ R (pet #01–20)</span><b>52%</b></div>
-    <div class="rateRow"><span>⭐⭐ SR (pet #21–40)</span><b>33%</b></div>
-    <div class="rateRow"><span>👑 SSR (36 loài đỉnh nhất)</span><b>15%</b></div>
-    <div class="rateRow" style="border:0"><span>Pet chưa sở hữu được ưu tiên nhẹ</span><b>+ưu tiên</b></div>
-  </div>
-  <p class="smallMuted mt">💎 Kiếm kim cương từ chiến dịch, đấu trường, nhiệm vụ và quà mỗi ngày. Săn pet hoang là cách chắc chắn nhất để bổ sung pet còn thiếu.</p>`;
+  ${ids.length?ids.map(id=>{const p=PET_BY_ID[id];if(!p)return'';return`
+  <div class="card mt" style="display:flex;align-items:center;gap:14px">
+    <span style="${eggCss(p._elem,54)}"></span>
+    <div style="flex:1"><b style="font-size:16px">Trứng ${ELEM_ICON[p._elem]||''} ${esc(p.name)}</b>
+    <div class="smallMuted"><span class="rar ${p._rar}">${p._rar}</span> Hệ ${p._elem} • có ${groups[id].length} trứng • nở đúng loài này</div></div>
+    <button class="btn pink" onclick="G.hatch(${groups[id][0]})">🥚 Ấp trứng</button>
+  </div>`}).join(''):`
+  <div class="card mt center"><div style="font-size:44px">🪺</div>
+  <b>Chưa có trứng nào</b>
+  <p class="smallMuted">Ra khám phá thế giới mở, tìm chấm trứng trên minimap. Lại gần ổ, đàn pet cùng loài sẽ lao ra bảo vệ — thắng đàn rồi chạm vào ổ để lụm trứng.</p>
+  <button class="btn blue" onclick="G.startExplore()">🧭 Đi tìm ổ trứng</button></div>`}`;
 }
-function rollHatch(){
-  S.pity++;
-  let rar;
-  if(S.pity>=40){rar='SSR';S.pity=0}
-  else{const r=Math.random();rar=r<.15?'SSR':r<.48?'SR':'R';if(rar==='SSR')S.pity=0}
-  let pool=PETS.filter(p=>p._rar===rar);
-  const missing=pool.filter(p=>!owned(p.id));
-  if(missing.length&&Math.random()<.55)pool=missing;
-  return pick(pool).id;
-}
-function hatch(n){
-  const cost=n===1?60:540;
-  if(S.gems<cost){toast('💎 Thiếu kim cương — làm nhiệm vụ / đấu trường / quà ngày');return}
-  S.gems-=cost;S.stats.hatches+=n;
-  const results=[];
-  for(let i=0;i<n;i++){const id=rollHatch();const g=grantPet(id);results.push({id,...g})}
+function hatch(i){
+  if(!Array.isArray(S.eggs))S.eggs=[];
+  const egg=S.eggs[i];if(!egg){toast('🥚 Không còn trứng này trong kho');renderHatch();return}
+  S.eggs.splice(i,1);S.stats.hatches=(S.stats.hatches||0)+1;
+  const id=egg.id,g=grantPet(id),p=PET_BY_ID[id];
   save();AudioSys.sfx('hatch');vibrate([40,30,80]);renderRes();
   openModal(`<h2 class="center">✨ Trứng nở rồi!</h2>
-  <div class="hatchGrid" style="${n===1?'grid-template-columns:1fr;max-width:170px;margin-left:auto;margin-right:auto':''}">
-  ${results.map((r,i)=>{const p=PET_BY_ID[r.id];return`<button class="hatchCard" style="animation-delay:${i*.13}s" onclick="G.openPet(${r.id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${r.isNew?'🆕 PET MỚI!':r.inStorage?`📦 Vào kho trùng • Phẩm chất ${PET_TIERS[r.tier].name}`:`+${r.shards} mảnh`}</span></button>`}).join('')}
+  <div class="hatchGrid" style="grid-template-columns:1fr;max-width:190px;margin-left:auto;margin-right:auto">
+  <button class="hatchCard" onclick="G.openPet(${id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${g.isNew?'🆕 PET MỚI!':g.inStorage?`📦 Vào kho trùng • Phẩm chất ${PET_TIERS[g.tier].name}`:`+${g.shards} mảnh`}</span></button>
   </div>
-  <p class="smallMuted center mt">Chạm vào pet để xem chi tiết. Pet mới tự vào đội nếu còn ô trống.</p>
+  <p class="smallMuted center mt">Chạm vào pet để xem chi tiết. Còn ${S.eggs.length} trứng trong kho.</p>
   <div class="actionRow"><button class="btn ghost" onclick="G.closeModal();G.renderHatch()">Đóng</button>
-  <button class="btn pink" onclick="G.hatch(${n})">🥚 Ấp tiếp x${n}</button></div>`);
+  ${S.eggs.length?`<button class="btn pink" onclick="G.hatch(0)">🥚 Ấp tiếp</button>`:''}</div>`);
 }
 
 /* ---------- Quests & Shop ---------- */
@@ -19225,6 +19218,77 @@ function exSpawnWild(nearBoss=false){
   }
   return pack;
 }
+
+/* ---------- Ổ trứng ngoài map ---------- */
+let _nestUid=1;
+function exNestSpecies(dist,zone){
+  const band=dist<60?[.85,.14,.01]:dist<120?[.65,.30,.05]:dist<165?[.40,.45,.15]:[.20,.45,.35];
+  const r=Math.random(),rar=r<band[0]?'R':r<band[0]+band[1]?'SR':'SSR';
+  const all=PETS.filter(p=>p._rar===rar),same=all.filter(p=>p._elem===zone.elem);
+  return pick(same.length&&Math.random()<.75?same:all);
+}
+function exSpawnNest(inCave){
+  if(!EX)return null;
+  const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/Math.max(1,S.team.length)));
+  let tx,ty,dist;
+  if(inCave){tx=15.5;ty=7.5;dist=175}
+  else{
+    const bands=[[48,92],[92,132],[132,172],[172,238]],w=[.3,.32,.24,.14];
+    let r=Math.random(),bi=0;while(bi<3&&r>w[bi]){r-=w[bi];bi++}
+    let tries=0;
+    do{const ang=Math.random()*Math.PI*2;dist=rand(bands[bi][0],bands[bi][1]);
+      tx=clamp(Math.round(200+Math.cos(ang)*dist),8,392);ty=clamp(Math.round(200+Math.sin(ang)*dist),8,392);tries++;
+    }while([3,4,5,7,8,13].includes(EX_WORLD_DATA.terrain[ty*400+tx])&&tries<80);
+    dist=Math.hypot(tx-200,ty-200);
+  }
+  const zone=inCave?{elem:EX.region.elem,lvAdd:EX.region.lvAdd||0}:exZoneAt(tx,ty);
+  const pet=exNestSpecies(dist,zone);
+  const lv=clamp(avgLv+(zone.lvAdd||0)+Math.floor(dist/24)-1+irand(0,2),1,75);
+  const stage=clamp(lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0,0,pet.stages.length-1);
+  const nest={id:_nestUid++,x:(tx+.5)*EX_TILE,y:(ty+.5)*EX_TILE,tx,ty,petId:pet.id,guards:[],taken:false,warnT:0,inCave:!!inCave};
+  const n=irand(5,7),pack=[];
+  for(let i=0;i<n;i++){
+    const ang=i/n*Math.PI*2+rand(-.25,.25),rad=rand(92,148);
+    const u=exMakeUnit('enemy',pet.id,lv+irand(-1,1),stage,0,nest.x+Math.cos(ang)*rad,nest.y+Math.sin(ang)*rad*.82,false);
+    u.pack=pack;u.nestId=nest.id;u.isNestGuard=true;pack.push(u);nest.guards.push(u);EX.wilds.push(u);
+  }
+  EX.nests=EX.nests||[];EX.nests.push(nest);
+  return nest;
+}
+function drawEggNest(ctx,nest,time){
+  const pet=PET_BY_ID[nest.petId],c=ELEM_EGG[pet._elem]||ELEM_EGG['Linh'];
+  const pulse=1+Math.sin(time*3+nest.id)*.05;
+  ctx.save();ctx.translate(nest.x,nest.y);ctx.scale(1.4,1.4);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,16,62,17,0,0,7);ctx.fill();
+  // ổ rơm/cành
+  ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.ellipse(0,8,58,24,0,0,7);ctx.fill();
+  ctx.strokeStyle='#c98d45';ctx.lineWidth=5;ctx.lineCap='round';
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*30,8+Math.sin(a)*10);ctx.lineTo(Math.cos(a)*58,4+Math.sin(a)*20);ctx.stroke()}
+  ctx.strokeStyle='#6b421f';ctx.lineWidth=3.5;
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.3;ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*22,10+Math.sin(a)*8);ctx.lineTo(Math.cos(a)*50,12+Math.sin(a)*17);ctx.stroke()}
+  ctx.fillStyle='#5d3a1a';ctx.beginPath();ctx.ellipse(0,2,42,17,0,0,7);ctx.fill();
+  // 3 quả trứng sặc sỡ đốm màu hệ
+  const eggs=[[-24,-8,30],[0,-20,38],[25,-7,30]];
+  eggs.forEach(([ex,ey,sz],k)=>{
+    ctx.save();ctx.translate(ex,ey);ctx.scale(pulse,pulse);
+    const g=ctx.createRadialGradient(-sz*.28,-sz*.42,4,0,0,sz*.95);
+    g.addColorStop(0,'#ffffff');g.addColorStop(.3,c[0]);g.addColorStop(.68,c[1]);g.addColorStop(1,c[2]);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,sz*.62,sz*.8,0,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=c[2];ctx.globalAlpha=.75;
+    [[-.3,-.15,.13],[.22,.05,.16],[-.08,.38,.12],[.3,-.42,.1]].forEach(([dx,dy,dr])=>{
+      ctx.beginPath();ctx.ellipse(dx*sz,dy*sz,dr*sz,dr*sz*.8,0,0,7);ctx.fill()});
+    ctx.globalAlpha=.9;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.ellipse(-sz*.26,-sz*.44,sz*.13,sz*.2,-.5,0,7);ctx.fill();
+    ctx.restore();
+  });
+  // hào quang nhẹ
+  ctx.globalAlpha=.35+.2*Math.sin(time*4+nest.id);ctx.strokeStyle=c[1];ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(0,6,66,26,0,0,7);ctx.stroke();ctx.globalAlpha=1;
+  ctx.restore();
+}
 async function startExplore(regionId,subIdx){
   if(!S.tamer){showTamerSelect(false);return}
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
@@ -19245,8 +19309,9 @@ async function startExplore(regionId,subIdx){
       region,cave:null,caves:EX_WORLD_DATA.caves,
       chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),
       secrets:(EX_WORLD_DATA.secrets||[]).map(s=>({...s,triggered:false})),
-      kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[]};
+      kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[],nests:[],nestTimers:[]};
   for(let i=0;i<34;i++)exSpawnWild(false);
+  for(let i=0;i<14;i++)exSpawnNest(false);
   // 4 Đại Boss Thần Thú canh giữ Tứ Đại Thánh Vực 4 góc cực xa!
   const mythicBosses=PETS.filter(p=>p.id>60);
   [[36,38],[364,38],[36,366],[364,366]].forEach(([bx,by])=>{
@@ -19330,7 +19395,7 @@ function exKill(u,killer){
     if(ups.length)toast('⬆️ '+ups.join(' • '));
     AudioSys.sfx('coin');save();renderRes();
     if(window.StorySys&&u.storyNpcId)StorySys.onEnemyDefeated(u);
-    setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
+    if(!u.isNestGuard)setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
     if(u.pack&&u.pack.every(w=>w.dead)){EX.engagedPack=null;EX.actionRow=5;EX.actionT=1.1;
       EX.banner='🏆 Thắng trận!';EX.bannerT=1.4}
   }else{
@@ -19361,20 +19426,20 @@ async function exToggleCave(){
   if(EX.cave){
     const ret=EX.caveReturn;
     await ensureExRenderer(EX.region.id);
-    EX.cave=null;EX.chests=EX.surfaceChests;EX.wilds=EX.surfaceWilds;EX.engagedPack=null;
+    EX.cave=null;EX.chests=EX.surfaceChests;EX.wilds=EX.surfaceWilds;EX.nests=EX.surfaceNests||[];EX.engagedPack=null;
     EX.x=ret.x;EX.y=ret.y+70;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
     EX.banner='🌤️ Đã ra khỏi hang';EX.bannerT=1.6;
   }else{
     const cave=exNearCave();if(!cave||cave==='exit')return;
     EX.caveReturn={x:cave.x,y:cave.y};
-    EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;
+    EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;EX.surfaceNests=EX.nests;
     const world=buildCaveMap(EX.region,9000+cave.tx*131+cave.ty*17+REGIONS.indexOf(EX.region)*1000);
     exRenderer=null;EX_WORLD_DATA=world;
-    EX.cave=cave;EX.chests=world.chests;EX.wilds=[];EX.engagedPack=null;
+    EX.cave=cave;EX.chests=world.chests;EX.wilds=[];EX.nests=[];EX.engagedPack=null;
     EX.x=15.5*EX_TILE;EX.y=27*EX_TILE;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
-    for(let i=0;i<6;i++)exSpawnWild(false);
+    for(let i=0;i<6;i++)exSpawnWild(false);exSpawnNest(true);
     const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length));
     const pool=PETS.filter(p=>p._elem===EX.region.elem&&p.id>40);
     const boss=exMakeUnit('enemy',(pool.length?pick(pool):pick(PETS)).id,avgLv+regionLvAdd(EX.region)+7,3,2,15.5*EX_TILE,5*EX_TILE,true);
@@ -19387,7 +19452,7 @@ async function exToggleCave(){
 
 async function exTeleportHome(heal=false){
   if(EX.cave){EX.cave=null;await ensureExRenderer(EX.region.id);
-    EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[]}
+    EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[];EX.nests=EX.surfaceNests||EX.nests||[]}
   EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.engagedPack=null;
   EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
@@ -19611,7 +19676,7 @@ function exLoop(now){
     }
     // phát hiện gặp pet hoang
     if(!EX.engagedPack){
-      const near=EX.wilds.find(w=>!w.dead&&Math.hypot(w.x-EX.x,w.y-EX.y)<265);
+      const near=EX.wilds.find(w=>!w.dead&&Math.hypot(w.x-EX.x,w.y-EX.y)<(w.isNestGuard?440:265));
       if(near){
         EX.engagedPack=near.pack.filter(w=>!w.dead);
         EX.engagedPack.forEach(w=>w.engaged=true);
@@ -19682,6 +19747,33 @@ function exLoop(now){
         EX_WORLD_DATA.props=EX_WORLD_DATA.props.filter(p=>!(p.type==='treasure_chest'&&p.tx===c.tx&&p.ty===c.ty));
       }
     });
+    // ổ trứng: hạ hết đàn canh mới lụm được
+    if(EX.nests)EX.nests.forEach(nest=>{
+      if(nest.taken)return;
+      if(nest.warnT>0)nest.warnT-=dt;
+      const d=Math.hypot(nest.x-EX.x,nest.y-EX.y);
+      if(d<66){
+        const alive=nest.guards.filter(g=>!g.dead).length;
+        if(alive>0){
+          if(nest.warnT<=0){nest.warnT=2.4;
+            exFloater(nest.x,nest.y-84,'🥚 Đàn canh còn '+alive+' con — hạ hết mới lụm được trứng!','#fda4af',true)}
+        }else{
+          nest.taken=true;
+          if(!Array.isArray(S.eggs))S.eggs=[];
+          S.eggs.push({id:nest.petId,at:Date.now()});save();renderRes();
+          const pet=PET_BY_ID[nest.petId];
+          EX.banner='🥚 Lụm được Trứng '+pet.name+' ('+pet._rar+')! Vào Ấp trứng để nở.';EX.bannerT=2.8;
+          exFloater(nest.x,nest.y-84,'🥚 +1 Trứng '+pet.name,'#ffd34d',true);
+          EX.vfx.spawnSparks(nest.x,nest.y-24,['#ffd34d','#fff','#f0abfc'],40,240);
+          AudioSys.sfx('win');vibrate([40,30,80]);
+          if(!nest.inCave){EX.nestTimers=EX.nestTimers||[];EX.nestTimers.push(90)}
+        }
+      }
+    });
+    if(EX.nestTimers&&EX.nestTimers.length&&!EX.cave){
+      for(let i=EX.nestTimers.length-1;i>=0;i--){EX.nestTimers[i]-=dt;
+        if(EX.nestTimers[i]<=0){EX.nestTimers.splice(i,1);exSpawnNest(false)}}
+    }
     // kích hoạt 12 BÍ MẬT CỔ ĐẠI ở Vòng 3 (Cấm Địa) & Vòng 4 (Tứ Đại Thánh Vực)!
     if(!EX.cave&&EX.secrets)EX.secrets.forEach(sec=>{
       if(!sec.triggered&&Math.hypot(sec.x-EX.x,sec.y-EX.y)<72){
@@ -19712,8 +19804,8 @@ function exLoop(now){
     });
     // lưu vị trí + cập nhật HUD thưa
     if(!EX.cave&&Math.floor(EX.time)!==Math.floor(EX.time-dt)){
-      EX.wilds=EX.wilds.filter(w=>w.isBoss||w.dead||Math.hypot(w.x-EX.x,w.y-EX.y)<3400);
-      const packs=new Set(EX.wilds.filter(w=>!w.dead).map(w=>w.pack)).size;
+      EX.wilds=EX.wilds.filter(w=>w.isBoss||w.isNestGuard||w.dead||Math.hypot(w.x-EX.x,w.y-EX.y)<3400);
+      const packs=new Set(EX.wilds.filter(w=>!w.dead&&!w.isNestGuard).map(w=>w.pack)).size;
       if(packs<26)for(let i=0;i<Math.min(4,26-packs);i++)exSpawnWild(false);
     }
     if(Math.floor(EX.time*2)!==Math.floor((EX.time-dt)*2)){
@@ -19749,6 +19841,7 @@ function drawExplore(time){
       if(Math.abs(c.x-camCx)<VW/2+240&&Math.abs(c.y-camCy)<VH/2+280)
         drawables.push({wy:c.y+16,fn:()=>drawPixelCaveMouth(ctx,c,EX.region.id,time)});
     });
+    (EX.nests||[]).forEach(n=>{if(!n.taken&&Math.hypot(n.x-EX.x,n.y-EX.y)<900)drawables.push({wy:n.y+18,fn:()=>drawEggNest(ctx,n,time)})});
     EX.wilds.forEach(w=>{if(Math.hypot(w.x-EX.x,w.y-EX.y)<760)
       drawables.push({wy:w.y+30,fn:()=>drawExUnit(ctx,w,time)})});
     const actD=exActive();
@@ -19763,6 +19856,11 @@ function drawExplore(time){
     drawables.push({wy:EX.y+30,fn:()=>drawTamer(ctx,time)});
     drawables.sort((a,b)=>a.wy-b.wy).forEach(d=>d.fn());
   }
+  (EX.nests||[]).forEach(n=>{if(n.taken||Math.hypot(n.x-EX.x,n.y-EX.y)>760)return;
+    const pet=PET_BY_ID[n.petId],alive=n.guards.filter(g=>!g.dead).length;
+    ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
+    const txt='🥚 Ổ trứng '+pet.name+' ('+pet._rar+')'+(alive?' • '+alive+' con canh':' • lụm được!');
+    ctx.strokeText(txt,n.x,n.y-78);ctx.fillStyle=alive?'#fde68a':'#4ade80';ctx.fillText(txt,n.x,n.y-78)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
     ctx.strokeText('🕳️ '+c.name,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText('🕳️ '+c.name,c.x,c.y-64)});
@@ -19867,6 +19965,7 @@ function drawExplore(time){
       ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,2.9,0,7);ctx.fill();
     });
   }
+  (EX.nests||[]).forEach(n=>{if(n.taken)return;const c=ELEM_EGG[PET_BY_ID[n.petId]._elem]||['#fff','#f0abfc'];ctx.fillStyle=c[1];ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(mx+n.x/(exMapW()*EX_TILE)*mw,my+n.y/(exMapH()*EX_TILE)*mh,3,3.8,0,0,7);ctx.fill();ctx.stroke()});
   EX.chests.forEach(c=>{if(c.taken)return;ctx.fillStyle=c.tier===3?'#f0abfc':'#ffe27a';
     ctx.fillRect(mx+c.x/(exMapW()*EX_TILE)*mw-1.2,my+c.y/(exMapH()*EX_TILE)*mh-1.2,2.4,2.4)});
   EX.wilds.forEach(w=>{if(w.dead)return;ctx.fillStyle=w.isBoss?'#ff2d55':w.isRare?'#facc15':'rgba(255,93,108,.8)';
@@ -20238,6 +20337,12 @@ function setupDemo(kind){
   else if(kind==='dupe'){S.owned[68]={lv:22,star:0,stage:3,shards:0,tier:0,pers:'tinhanh',
     dupes:[{tier:3,pers:'dungmanh'},{tier:2,pers:'kiendinh'},{tier:1,pers:'mayman'}]};
     save();setTimeout(()=>openPet(68),300)}
+  else if(kind==='egg')setTimeout(async()=>{S.tamer='hoa';await startExplore('dien');
+    const nest=EX.nests.slice().sort((a,b)=>Math.hypot(a.x-EX.x,a.y-EX.y)-Math.hypot(b.x-EX.x,b.y-EX.y))[0];
+    EX.x=nest.x-150;EX.y=nest.y+95;EX.cam.x=nest.x-EX.W;EX.cam.y=nest.y-EX.H;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});EX.energy=100;
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none';
+  },350);
   else if(kind==='gourd')setTimeout(async()=>{S.tamer='hoa';await startExplore('cay');
     EX.pets.forEach(p=>{p.x=EX.x-70;p.y=EX.y+30});
     const w=EX.wilds[0];w.x=EX.x+130;w.y=EX.y-20;w.homeX=w.x;w.homeY=w.y;w.hp=w.maxHp*.3;
