@@ -341,6 +341,18 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #exTalkFab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
 #exTalkFab .fabName{display:block;font-size:8.5px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;margin-top:1px;white-space:nowrap}
 #exTalkFab svg{display:block}
+/* Vòng thu thập chạy quanh nút tương tác, đầy tự thu */
+#exTalkFab.gathering{animation:none;opacity:1}
+#exTalkFab.gathering::before{content:'';position:absolute;inset:-9px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(var(--gc,#4ade80) var(--gp,0deg),rgba(255,255,255,.16) 0deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));
+  filter:drop-shadow(0 0 7px var(--gc,#4ade80))}
+#exGatherLabel{position:absolute;right:8px;bottom:164px;z-index:6;max-width:230px;padding:6px 10px;border-radius:12px;
+  background:rgba(6,12,34,.82);border:1.5px solid var(--gc,#4ade80);color:#fff;font-size:11.5px;font-weight:900;
+  line-height:1.35;text-align:right;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#exGatherLabel.on{display:block}
+#exGatherLabel small{display:block;font-size:10px;font-weight:800;color:#cbd5e1}
 </style>
 </head>
 <body>
@@ -435,6 +447,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
     <div class="exStage">
       <canvas id="exCanvas" width="375" height="430"></canvas>
       <div id="exJoy" aria-label="Joystick di chuyển"><div id="exJoyKnob"></div></div>
+      <div id="exGatherLabel" aria-live="polite"></div>
       <button id="exTalkFab" aria-label="Nói chuyện / vào hang">💬</button>
       <button class="exFab" id="exHealFab" aria-label="Hồi máu đội">🍖</button>
       <button class="exFab" id="exCapFab" aria-label="Bắt pet bằng hồ lô">🍐<small id="exCapN"></small></button>
@@ -12805,7 +12818,7 @@ function howTo(){
   ⚡ Đủ 70 nộ avatar pet nhấp nháy vàng — chạm vào avatar (hoặc pet trên map) để tung <b>Tuyệt kỹ</b>.<br>
   🍐 Đánh pet hoang xuống dưới <b>45% máu</b> rồi bấm nút hồ lô để bắt. Vuốt ngang trên nút hồ lô để đổi 6 bậc bình, hồ lô càng xịn tỉ lệ bắt càng cao.<br>
   🍖 Vuốt ngang nút hồi máu để đổi món, bấm để dùng. 💬 gần NPC để nói chuyện, gần cửa hang nút đổi thành 🕳️ để vào hang.<br>
-  🧺 <b>4 nghề hành tẩu:</b> Thu nhặt (quả + cây thuốc), Chặt gỗ, Đào khoáng, Đi săn (lông vảy + cổ vật từ hạ thú). Mỗi nghề cấp riêng, càng xa càng xịn, pet mang theo hợp nghề tăng tỉ lệ đồ xịn.<br>🪙 <b>Gold là tiền tệ duy nhất.</b> Thức ăn, thuốc, hồ lô, trang bị đều phải <b>chế tạo</b> từ nguyên liệu tại NPC Kinh Thành; bán nguyên liệu/cổ vật nhận gold.<br>
+  🧺 <b>4 nghề hành tẩu:</b> Thu nhặt (quả + cây thuốc), Chặt gỗ, Đào khoáng, Đi săn (lông vảy + cổ vật từ hạ thú). Mỗi nghề cấp riêng, càng xa càng xịn, pet mang theo hợp nghề tăng tỉ lệ đồ xịn. Đứng gần bụi quả/khóm thuốc/cây gỗ/mỏ khoáng, <b>vòng thu thập chạy quanh nút tương tác</b> — đứng yên vòng đầy là thu được; nguyên liệu càng hiếm thu càng lâu, cấp nghề càng cao thu càng nhanh, bị địch đánh sẽ ngắt vòng.<br>🪙 <b>Gold là tiền tệ duy nhất.</b> Thức ăn, thuốc, hồ lô, trang bị đều phải <b>chế tạo</b> từ nguyên liệu tại NPC Kinh Thành; bán nguyên liệu/cổ vật nhận gold.<br>
   🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), trứng càng đẹp phẩm chất càng cao.<br>
   🗺️ Map mở theo thứ tự cốt truyện 12 chương, càng xa Kinh Thành pet càng mạnh và càng hiếm. Lên cấp 6 / 13 / 21 để tiến hóa dạng mới.</p>
   <div class="actionRow"><button class="btn" onclick="G.closeModal()">Đã hiểu, chiến thôi!</button></div>`);
@@ -19866,6 +19879,7 @@ function exDamage(attacker,target,mult,isSkill=false,opts={}){
   dmg=Math.max(1,Math.round(dmg));
   if(target.shield>0){const ab=Math.min(target.shield,dmg);target.shield-=ab;dmg-=ab}
   target.hp-=dmg;target.hitFlash=.18;
+  if(dmg>0&&target.side==='player'&&typeof interruptGather==='function')interruptGather('bị địch đánh');
   if(dmg>0)exFloater(target.x,target.y-54,(crit?'CRITICAL ':'')+fmt(dmg),crit?'#ffd34d':'#fff',crit);
   if(ap&&ap.k==='lifesteal'&&dmg>0&&!attacker.dead){const h=Math.round(dmg*ap.v/100);if(h>0){attacker.hp=Math.min(attacker.maxHp,attacker.hp+h);passiveProc(attacker,'🩸 +'+h,'#fda4af')}}
   if(ap&&dmg>0&&!target.dead&&!opts.noStatus){
@@ -20268,6 +20282,7 @@ function exLoop(now){
       }
     }
     EX.animT+=dt*(EX.moving?1.35:1);
+    updateGatherRing(dt); /* vòng thu thập quanh nút tương tác */
     // hồi máu nội tại Thủy + hồi ở kinh thành/đền
     EX.healT+=dt;
     if(EX.healT>=5){EX.healT=0;
@@ -20472,7 +20487,7 @@ function drawExplore(time){
   (EX.matNodes||[]).forEach(n=>{if(n.taken||Math.hypot(n.x-EX.x,n.y-EX.y)>520)return;
     const g=matGroup(n.group),near=Math.hypot(n.x-EX.x,n.y-EX.y)<150;
     ctx.font='1000 21px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
-    const txt=g.node+' • '+MAT_RARITIES[n.tier].name+(near?' — bấm nút thu thập':'');
+    const txt=g.node+' • '+MAT_RARITIES[n.tier].name+(near?' — đứng yên vòng đầy là thu':'');
     ctx.strokeText(txt,n.x,n.y-104);ctx.fillStyle=MAT_RARITIES[n.tier].color;ctx.fillText(txt,n.x,n.y-104)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
@@ -21043,8 +21058,10 @@ function setupDemo(kind){
     const groups={};EX.matNodes.forEach(n=>groups[n.group]=(groups[n.group]||0)+1);
     out.push('groups='+JSON.stringify(groups));
     const node=EX.matNodes[0];EX.x=node.x+40;EX.y=node.y+30;
+    EX.wilds=[];EX.nests=[];EX.npcs=[];EX.caves=[];
+    EX.matNodes.forEach(n=>{if(n!==node){n.x=node.x+3000;n.y=node.y+3000}});
     const before=Object.values(S.mats).reduce((a,b)=>a+b,0);
-    exGatherTap();
+    EX.moving=false;updateGatherRing(0);updateGatherRing(99); /* vòng đầy mới thu */
     out.push('gathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)-before));
     out.push('bonus='+gatherBonus('fruit').pct);
     const fake={side:'enemy',pet:PET_BY_ID[41],x:EX.x+100,y:EX.y,isBoss:true};
@@ -21085,8 +21102,11 @@ function setupDemo(kind){
     _interactState='';renderInteractFab();
     const btn=document.getElementById('exTalkFab');
     out.push('fabGather='+btn.textContent.includes('Chặt gỗ'),'noGatherBtn='+!document.getElementById('exGatherFab'));
+    EX.matNodes.forEach(n=>{if(n!==node){n.x=node.x+3000;n.y=node.y+3000}});
     const before=Object.values(S.mats).reduce((a,b)=>a+b,0);
-    exInteractTap();
+    EX.moving=false;updateGatherRing(0);
+    out.push('ringStarted='+!!EX.gatherChan,'notYetGathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)===before));
+    updateGatherRing(99); /* vòng đầy tự thu */
     out.push('gathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)-before));
     const node2=EX.matNodes[1];node2.taken=false;node2.x=EX.x+110;node2.y=EX.y;
     EX.npcs=[{id:'test_npc',name:'NPC Test',x:EX.x+40,y:EX.y}];
@@ -21096,6 +21116,56 @@ function setupDemo(kind){
     d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
     document.body.appendChild(d);document.title=d.textContent;
   },400);
+  else if(kind==='vongthutest')setTimeout(async()=>{S.tamer='hoa';ensureProf();await startExplore('cay');
+    const out=[];EX.wilds=[];EX.nests=[];EX.npcs=[];EX.caves=[];EX.moving=false;
+    const setLv=(job,lv)=>{S.prof.jobs[job].xp=(lv-1)*(lv-1)*40};
+    [1,10,20].forEach(lv=>{setLv('gather',lv);
+      out.push('herbLv'+lv+'_t0='+gatherTimeFor('herb',0).toFixed(2)+'s_t4='+gatherTimeFor('herb',4).toFixed(2)+'s')});
+    setLv('wood',1);out.push('woodLv1_t4='+gatherTimeFor('wood',4).toFixed(2)+'s');
+    setLv('wood',20);out.push('woodLv20_t4='+gatherTimeFor('wood',4).toFixed(2)+'s');
+    setLv('mine',1);out.push('mineLv1_t0='+gatherTimeFor('mineral',0).toFixed(2)+'s');
+    /* thu thật bằng vòng: nửa vòng chưa thu, đầy mới thu */
+    setLv('gather',1);
+    const node=EX.matNodes[0];node.group='herb';node.tier=4;node.taken=false;
+    EX.matNodes.forEach(n=>{if(n!==node){n.x=node.x+3000;n.y=node.y+3000}});
+    EX.x=node.x+50;EX.y=node.y+35;
+    const before=Object.values(S.mats).reduce((a,b)=>a+b,0);
+    updateGatherRing(0);
+    out.push('ringDur='+(EX.gatherChan?EX.gatherChan.dur.toFixed(2):'none'));
+    updateGatherRing(EX.gatherChan.dur/2);
+    out.push('halfNotGathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)===before),
+      'ringPct='+document.getElementById('exTalkFab').style.getPropertyValue('--gp'),
+      'label='+document.getElementById('exGatherLabel').textContent.includes('Siêu hiếm'));
+    /* di chuyển trong vùng: vòng tạm dừng */
+    const tHalf=EX.gatherChan.t;EX.moving=true;updateGatherRing(2);
+    out.push('movePauses='+(EX.gatherChan&&EX.gatherChan.t===tHalf));EX.moving=false;
+    /* bị đánh ngắt vòng */
+    interruptGather('bị địch đánh');
+    out.push('hitInterrupts='+!EX.gatherChan);
+    /* đứng lại thu trọn vòng */
+    updateGatherRing(0);updateGatherRing(99);
+    out.push('fullGathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)-before),'nodeTaken='+node.taken);
+    /* rời vùng hủy vòng */
+    const node2=EX.matNodes[1];node2.group='wood';node2.tier=0;node2.taken=false;
+    node2.x=EX.x+60;node2.y=EX.y;updateGatherRing(0);
+    const started2=!!EX.gatherChan;EX.x=node2.x+600;updateGatherRing(.1);
+    out.push('leaveCancels='+(started2&&!EX.gatherChan));
+    const d=document.createElement('div');d.id='vongthutest';d.textContent='VONGTHUTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },400);
+  else if(kind==='vongthu')setTimeout(async()=>{S.tamer='hoa';ensureProf();
+    S.prof.jobs.gather.xp=9*9*40; /* Thu nhặt Lv10 */
+    await startExplore('cay');
+    EX.wilds=[];EX.nests=[];EX.npcs=[];EX.caves=[];EX.moving=false;
+    const node=EX.matNodes[0];node.group='herb';node.tier=3;node.taken=false;
+    EX.matNodes.forEach(n=>{if(n!==node){n.x=node.x+3000;n.y=node.y+3000}});
+    EX.x=node.x+72;EX.y=node.y+52;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
+    _interactState='';updateGatherRing(0);
+    if(EX.gatherChan)EX.gatherChan.t=EX.gatherChan.dur*.62;
+    renderGatherRingUI();EX.paused=true;
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none'},400);
   else if(kind==='team')showView('team');
   else if(kind==='tower')setTimeout(()=>startTower(),300);
   else if(kind==='capture')setTimeout(()=>{startCapture(0);setTimeout(()=>{const t=B.enemies[0];t.hp=t.maxHp*.4;updateCaptureBtn()},400)},300);
@@ -21399,8 +21469,64 @@ function nearMatNode(){
     if(d<bd){bd=d;best=n}});
   return best;
 }
+/* --- Vòng thu thập: bậc càng hiếm thu càng lâu, cấp nghề càng cao thu càng nhanh --- */
+const GATHER_BASE_TIME=[1.0,1.8,3.0,4.6,7.0]; /* giây nền theo bậc Thường→Siêu hiếm */
+function gatherTimeFor(groupK,tier){
+  const lv=profLv(jobOfGroup(groupK));
+  const bonus=gatherBonus(groupK).pct; /* pet mang theo hợp nghề tăng tốc thêm */
+  const speed=(1+(lv-1)*.12)*(1+bonus/200);
+  return Math.max(.35,GATHER_BASE_TIME[clamp(tier,0,4)]/speed);
+}
+function gatherNodeTime(node){return gatherTimeFor(node.group,node.tier)}
+function renderGatherRingUI(){
+  const btn=document.getElementById('exTalkFab'),lab=document.getElementById('exGatherLabel');
+  const ch=(typeof EX!=='undefined'&&EX)?EX.gatherChan:null;
+  if(!ch||!ch.node||ch.node.taken){
+    if(btn){btn.classList.remove('gathering');btn.style.removeProperty('--gp')}
+    if(lab)lab.classList.remove('on');
+    return;
+  }
+  const node=ch.node,g=matGroup(node.group),r=MAT_RARITIES[node.tier];
+  const m=MAT_BY_ID[node.group+node.tier];
+  const pct=clamp(ch.t/ch.dur,0,1),remain=Math.max(0,ch.dur-ch.t);
+  if(btn){btn.classList.add('gathering');
+    btn.style.setProperty('--gp',(pct*360).toFixed(1)+'deg');
+    btn.style.setProperty('--gc',r.color)}
+  if(lab){lab.classList.add('on');lab.style.setProperty('--gc',r.color);
+    lab.innerHTML=g.verb+' — '+m.name+' <span style="color:'+r.color+'">('+r.name+')</span>'+
+      '<small>Đứng yên để thu • còn '+remain.toFixed(1)+'s / '+ch.dur.toFixed(1)+'s • Nghề '+jobOf(jobOfGroup(node.group)).name+' Lv'+profLv(jobOfGroup(node.group))+'</small>'}
+}
+function cancelGatherChan(why){
+  if(typeof EX==='undefined'||!EX||!EX.gatherChan)return false;
+  EX.gatherChan=null;renderGatherRingUI();
+  if(why)exFloater(EX.x,EX.y-86,'🧺 Thu thập bị ngắt: '+why,'#fda4af',false);
+  return true;
+}
+function interruptGather(why){return cancelGatherChan(why)}
+function updateGatherRing(dt){
+  if(typeof EX==='undefined'||!EX)return;
+  const c=exInteractCandidate();
+  renderInteractFab(c);
+  if(!c||c.kind!=='gather'||!c.obj||c.obj.taken){
+    if(EX.gatherChan)cancelGatherChan(null);
+    return;
+  }
+  const node=c.obj;
+  if(!EX.gatherChan||EX.gatherChan.nodeId!==node.id)
+    EX.gatherChan={nodeId:node.id,node,t:0,dur:gatherNodeTime(node)};
+  const ch=EX.gatherChan;ch.node=node;
+  if(!EX.moving&&!EX.over)ch.t+=dt; /* đứng yên vòng mới chạy; di chuyển trong vùng thì tạm dừng, rời vùng hủy */
+  if(ch.t>=ch.dur){
+    EX.gatherChan=null;renderGatherRingUI();
+    gatherMatNode(node);
+    _interactState='';renderInteractFab();
+    return;
+  }
+  renderGatherRingUI();
+}
 function gatherMatNode(node){
   if(!EX||!node||node.taken)return false;
+  if(EX.gatherChan&&EX.gatherChan.nodeId===node.id){EX.gatherChan=null;renderGatherRingUI()}
   const g=matGroup(node.group);
   const bonus=gatherBonus(node.group);
   let tier=node.tier,upgraded=false;
@@ -21458,15 +21584,15 @@ function exInteractCandidate(){
   const node=nearMatNode();
   if(node){const g=matGroup(node.group),m=MAT_BY_ID[node.group+node.tier];
     cands.push({kind:'gather',obj:node,d:Math.hypot(node.x-EX.x,node.y-EX.y),
-      icon:matIcon(m,30),label:g.verb,title:g.verb+' — '+g.node+' '+MAT_RARITIES[node.tier].name})}
+      icon:matIcon(m,30),label:g.verb,title:g.verb+' — '+m.name+' ('+MAT_RARITIES[node.tier].name+'), đứng yên '+gatherNodeTime(node).toFixed(1)+'s vòng đầy là thu'})}
   if(cands.length)return cands.sort((a,b)=>a.d-b.d)[0];
   if(nearCraftCenter())return{kind:'craft',obj:null,d:999,icon:'🛠️',label:'Chế tạo',title:'NPC Kinh Thành: chế tạo / rèn trang bị / bán nguyên liệu'};
   return null;
 }
 let _interactState='';
-function renderInteractFab(){
+function renderInteractFab(cOpt){
   const btn=document.getElementById('exTalkFab');if(!btn)return;
-  const c=exInteractCandidate();
+  const c=cOpt!==undefined?cOpt:exInteractCandidate();
   const state=c?c.kind+':'+(c.obj&&(c.obj.id!==undefined?c.obj.id:c.obj.name||c.kind))+':'+c.label:'none';
   if(state===_interactState)return;_interactState=state;
   if(c){btn.classList.add('near');btn.title=c.title;btn.setAttribute('aria-label',c.title);
@@ -21481,7 +21607,9 @@ function exInteractTap(){
   AudioSys.sfx('click');
   if(c.kind==='npc')StorySys.talk(c.obj);
   else if(c.kind==='cave')exToggleCave();
-  else if(c.kind==='gather')gatherMatNode(c.obj);
+  else if(c.kind==='gather'){const ch=EX.gatherChan;
+    if(ch&&ch.nodeId===c.obj.id)toast('🧺 Đang '+matGroup(c.obj.group).verb.toLowerCase()+' — đứng yên, vòng đầy là thu được (còn '+Math.max(0,ch.dur-ch.t).toFixed(1)+'s)');
+    else updateGatherRing(0)}
   else if(c.kind==='craft')openCraftNPC('craft');
   else if(c.kind==='nest'){const alive=c.obj.guards.filter(g=>!g.dead).length;
     toast(alive?'🥚 Đàn canh còn '+alive+' con — hạ hết mới lụm được trứng!':'🥚 Lại sát ổ trứng để lụm!')}
@@ -21501,8 +21629,10 @@ function updateGatherFab(){
 }
 function exGatherTap(){
   const node=nearMatNode();
-  if(!node){toast('🧺 Lại gần bụi quả, khóm thuốc, cây gỗ hoặc mỏ khoáng (chấm màu trên minimap) rồi bấm nút thu thập');return}
-  gatherMatNode(node);
+  if(!node){toast('🧺 Lại gần bụi quả, khóm thuốc, cây gỗ hoặc mỏ khoáng (chấm màu trên minimap), đứng yên vòng thu thập đầy là thu được');return}
+  const ch=EX.gatherChan;
+  if(ch&&ch.nodeId===node.id)toast('🧺 Đang '+matGroup(node.group).verb.toLowerCase()+' — đứng yên, vòng đầy là thu được (còn '+Math.max(0,ch.dur-ch.t).toFixed(1)+'s)');
+  else updateGatherRing(0);
 }
 /* --- Rơi lông vảy + cổ vật khi hạ thú --- */
 function dropMatsFromKill(u){
