@@ -19800,7 +19800,7 @@ async function startExplore(regionId,subIdx){
   $('#exZone').textContent=exZoneAt(Math.floor(EX.x/EX_TILE),Math.floor(EX.y/EX_TILE)).name;
   window.S=S;window.EX=EX;window.PETS=PETS;window.PET_BY_ID=PET_BY_ID;window.AudioSys=AudioSys;
   if(window.StorySys)StorySys.initRegion(EX,regionId);
-  spawnTownNpcs();
+  spawnTownNpcs();spawnTrainerNpcs();
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(regionId);
@@ -19924,6 +19924,15 @@ function exKill(u,killer){
   u.hp=0;u.dead=true;u.deathT=0;
   EX.vfx.spawnSparks(u.x,u.y,u.pet.auraColors,22,180);
   exFloater(u.x,u.y-66,'💀 HẠ GỤC','#fda4af',true);
+  if(u.side==='enemy'&&u.isTrainerPet){
+    /* Pet của NPC huấn luyện viên: không rơi đồ/không tính hạ thú hoang, chỉ EXP đấu tập */
+    const ups=petExpGain(10+u.lv*2);
+    exFloater(u.x,u.y-92,'⚔️ Hạ '+u.pet.name+' của NPC!','#fda4af',true);
+    if(ups.length)toast('⬆️ '+ups.join(' • '));
+    AudioSys.sfx('coin');save();renderRes();
+    if(u.pack&&u.pack.every(w=>w.dead)){EX.engagedPack=null}
+    updateExButtons();return;
+  }
   if(u.side==='enemy'){
     EX.kills++;S.worldKills=(S.worldKills||0)+1;
     const mult=(S.tamer==='moc'?1.2:1)*(u.isBoss?6:1);
@@ -19955,7 +19964,9 @@ function exKill(u,killer){
         exFloater(np.x,np.y-84,'🔄 '+np.pet.name+' ra trận thay!','#aef4ff',true);
         renderExPets()}
     }
-    if(EX.pets.every(p=>p.dead)){
+    if(EX.pets.every(p=>p.dead)&&EX.trainerBattle){
+      endTrainerBattle(false);
+    }else if(EX.pets.every(p=>p.dead)){
       EX.banner='💀 Cả đội đã gục! Đang về Kinh Thành hồi phục đầy máu…';EX.bannerT=3;toast('💀 Cả đội đã gục — về Kinh Thành hồi phục. Gợi ý: hồi máu sớm hơn, tránh khu vượt cấp, mượn pet NPC đoạn này.');
       setTimeout(()=>{if(EX)exTeleportHome(true)},1400);
     }
@@ -19973,12 +19984,16 @@ async function exToggleCave(){
   if(EX.cave){
     const ret=EX.caveReturn;
     await ensureExRenderer(EX.region.id);
-    EX.cave=null;EX.chests=EX.surfaceChests;EX.wilds=EX.surfaceWilds;EX.nests=EX.surfaceNests||[];EX.matNodes=EX.surfaceMatNodes||[];EX.engagedPack=null;
+    EX.cave=null;EX.chests=EX.surfaceChests;EX.wilds=EX.surfaceWilds;EX.nests=EX.surfaceNests||[];EX.matNodes=EX.surfaceMatNodes||[];EX.engagedPack=null;EX.trainerBattle=null;
     EX.x=ret.x;EX.y=ret.y+70;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
     EX.banner='🌤️ Đã ra khỏi hang';EX.bannerT=1.6;
   }else{
-    const cave=exNearCave();if(!cave||cave==='exit')return;
+    if(!EX.cave&&EX.trainers&&!EX.trainerBattle){let bt=null,bd=128;
+    EX.trainers.forEach(n=>{const d=Math.hypot(n.x-EX.x,n.y-EX.y);if(d<bd){bd=d;bt=n}});
+    if(bt)cands.push({kind:'trainer',obj:bt,d:bd,icon:'⚔️',label:'Thách đấu',
+      title:'Huấn luyện viên '+bt.name+' • đội Lv'+trainerLevel(bt)+' — trò chuyện thách đấu'})}
+  const cave=exNearCave();if(!cave||cave==='exit')return;
     EX.caveReturn={x:cave.x,y:cave.y};
     toast('🕳️ Vào '+cave.name+' — khuyến nghị đội Lv'+(cave.tier===3?'35':cave.tier===2?'20':'8')+'+, quái trong hang mạnh hơn ngoài trời!');
     EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;EX.surfaceNests=EX.nests;EX.surfaceMatNodes=EX.matNodes;
@@ -20001,7 +20016,7 @@ async function exToggleCave(){
 async function exTeleportHome(heal=false){
   if(EX.cave){EX.cave=null;await ensureExRenderer(EX.region.id);
     EX.chests=EX.surfaceChests||EX.chests;EX.wilds=EX.surfaceWilds||[];EX.nests=EX.surfaceNests||EX.nests||[];EX.matNodes=EX.surfaceMatNodes||EX.matNodes||[]}
-  EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.engagedPack=null;
+  EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.engagedPack=null;EX.trainerBattle=null;
   EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false;
     if(heal){p.dead=false;p.hp=p.maxHp;p.shield=0;p.status={}}});
   if(heal&&EX.pets[EX.activeIdx]&&EX.pets[EX.activeIdx].dead)EX.activeIdx=0;
@@ -20297,8 +20312,9 @@ function exLoop(now){
       if(nearCity)EX.pets.forEach(p=>{if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.08)});
       renderExPets();
     }
-    // phát hiện gặp pet hoang
-    if(!EX.engagedPack){
+    // phát hiện gặp pet hoang (đang đấu NPC huấn luyện viên thì pet hoang đã dời đi, không chen trận)
+    if(EX.trainerBattle)updateTrainerBattle(dt);
+    if(!EX.engagedPack&&!EX.trainerBattle){
       const near=EX.wilds.find(w=>!w.dead&&Math.hypot(w.x-EX.x,w.y-EX.y)<(w.isNestGuard?440:265));
       if(near){
         EX.engagedPack=near.pack.filter(w=>!w.dead);
@@ -20329,6 +20345,14 @@ function exLoop(now){
     // pet hoang: lang thang hoặc đánh
     EX.wilds.forEach(w=>{
       if(w.dead){w.deathT+=dt;return}
+      if(w.fleeT>0&&!w.isTrainerPet){ /* pet hoang dời khỏi khu vực đấu NPC */
+        w.fleeT-=dt;w.engaged=false;w.animT+=dt;if(w.hitFlash>0)w.hitFlash-=dt;
+        const fx=w.x-(w.fleeFrom?w.fleeFrom.x:EX.x),fy=w.y-(w.fleeFrom?w.fleeFrom.y:EX.y);
+        const fd=Math.hypot(fx,fy)||1;
+        exTryMove(w,fx/fd*270*dt,fy/fd*270*dt);
+        w.homeX=w.x;w.homeY=w.y;w.wx=w.x;w.wy=w.y;
+        w.moving=true;w.animRow=1;w.face=fx>=0?1:-1;return;
+      }
       if(w.engaged&&EX.engagedPack&&EX.engagedPack.includes(w)){
         exUpdateFighter(w,dt,[exActive()].filter(p=>p&&!p.dead),null);
       }else if(Math.hypot(w.x-EX.x,w.y-EX.y)>1250&&!w.isBoss){w.moving=false;return;
@@ -20433,8 +20457,8 @@ function exLoop(now){
     // lưu vị trí + cập nhật HUD thưa
     if(!EX.cave&&Math.floor(EX.time)!==Math.floor(EX.time-dt)){
       EX.wilds=EX.wilds.filter(w=>w.isBoss||w.isNestGuard||w.dead||Math.hypot(w.x-EX.x,w.y-EX.y)<3400);
-      const packs=new Set(EX.wilds.filter(w=>!w.dead&&!w.isNestGuard).map(w=>w.pack)).size;
-      if(packs<26)for(let i=0;i<Math.min(4,26-packs);i++)exSpawnWild(false);
+      const packs=new Set(EX.wilds.filter(w=>!w.dead&&!w.isNestGuard&&!w.isTrainerPet).map(w=>w.pack)).size;
+      if(!EX.trainerBattle&&packs<26)for(let i=0;i<Math.min(4,26-packs);i++)exSpawnWild(false);
     }
     if(Math.floor(EX.time*2)!==Math.floor((EX.time-dt)*2)){
       S.worldPos={x:Math.round(EX.x),y:Math.round(EX.y)};save();
@@ -20478,6 +20502,10 @@ function drawExplore(time){
     if(window.StorySys&&!EX.cave&&EX.npcs)EX.npcs.forEach(n=>{
       if(Math.abs(n.x-camCx)<VW/2+200&&Math.abs(n.y-camCy)<VH/2+240)
         drawables.push({wy:n.y+28,fn:()=>StorySys.drawNpc(ctx,n,time)});
+    });
+    if(!EX.cave&&EX.trainers)EX.trainers.forEach(n=>{
+      if(Math.abs(n.x-camCx)<VW/2+200&&Math.abs(n.y-camCy)<VH/2+240)
+        drawables.push({wy:n.y+28,fn:()=>drawTrainerNpc(ctx,n,time)});
     });
     if(window.StorySys&&EX.allies)EX.allies.forEach(a=>{
       if(!a.dead)drawables.push({wy:a.y+30,fn:()=>StorySys.drawAlly(ctx,a,time)});
@@ -20600,6 +20628,9 @@ function drawExplore(time){
       if(n.town){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}
     });
   }
+  if(!EX.cave&&EX.trainers)EX.trainers.forEach(n=>{
+    ctx.fillStyle=trainerCooldownLeft(n)>0?'#94a3b8':'#fb923c';ctx.strokeStyle='#fff';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,3.4,0,7);ctx.fill();ctx.stroke()});
   (EX.matNodes||[]).forEach(n=>{if(n.taken)return;
     ctx.fillStyle={fruit:'#f87171',herb:'#4ade80',wood:'#d6a05a',mineral:'#e2e8f0'}[n.group]||'#fff';
     ctx.beginPath();ctx.arc(mx+n.x/(exMapW()*EX_TILE)*mw,my+n.y/(exMapH()*EX_TILE)*mh,n.tier>=3?3:2.1,0,7);ctx.fill();
@@ -20807,7 +20838,7 @@ function drawExUnit(ctx,u,time){
     d=>{S.selGourd=(S.selGourd+d+6)%6;save();renderSwipeFabs();
       const g=GOURDS[S.selGourd];toast(`${g.name} ×${gourdStock()[S.selGourd]} — bấm để quăng`);AudioSys.sfx('click')},
     ()=>{if(!EX||!EX.engagedPack){toast('🍐 Chưa có pet hoang để bắt');return}
-      const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&w.hp/w.maxHp<.45);
+      const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&!w.isTrainerPet&&w.hp/w.maxHp<.45);
       if(!target){toast('🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
       if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc chế thêm tại NPC Kinh Thành');return}
       window.__gourdTarget=target;throwGourd(S.selGourd);renderSwipeFabs()});
@@ -20880,7 +20911,7 @@ function captureChanceFor(target,g){
 }
 function throwGourd(gid){
   const target=window.__gourdTarget,g=GOURDS[gid],stock=gourdStock();
-  if(!EX||!target||target.dead||target.capturing||stock[gid]<=0)return;
+  if(!EX||!target||target.dead||target.capturing||target.isTrainerPet||stock[gid]<=0){if(target&&target.isTrainerPet)toast('⚔️ Pet của NPC huấn luyện viên không bắt được — thắng trận nhận thưởng thôi!');return}
   const exRef=EX;
   stock[gid]--;closeModal();save();renderRes();
   EX.actionRow=4;EX.actionT=1.2;EX.throwAnim={g,t:0,dur:1.9,sx:EX.x,sy:EX.y-40,tx:target.x,ty:target.y-10,target};
@@ -21203,6 +21234,50 @@ function setupDemo(kind){
     d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
     document.body.appendChild(d);document.title=d.textContent;
   },400);
+  else if(kind==='npcbattle')setTimeout(async()=>{S.tamer='hoa';S.started=true;ensureProf();
+    await startExplore('dien');
+    const tr=EX.trainers[1]||EX.trainers[0];
+    EX.x=tr.x-120;EX.y=tr.y+40;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.hp=p.maxHp;p.dead=false});
+    /* vài pet hoang quanh khu đấu để thấy chúng dời đi */
+    EX.wilds.slice(0,5).forEach((w,i)=>{w.x=tr.x+rand(-260,260);w.y=tr.y+rand(-180,180);w.homeX=w.x;w.homeY=w.y;w.engaged=false});
+    EX.engagedPack=null;
+    S.trainerCd={};challengeTrainer(tr.id);
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none'},450);
+  else if(kind==='npcbattletest')setTimeout(async()=>{const out=[];
+    S.tamer='hoa';S.started=true;ensureProf();S.trainerCd={};S.trainerWins={};
+    await startExplore('dien');
+    out.push('trainers='+EX.trainers.length,'names='+EX.trainers.map(n=>n.name+'Lv'+trainerLevel(n)).join(','));
+    const tr=EX.trainers[0];
+    EX.x=tr.x-110;EX.y=tr.y+30;EX.pets.forEach(p=>{p.hp=p.maxHp;p.dead=false;p.x=EX.x-64;p.y=EX.y+30});
+    /* pet hoang quanh khu đấu */
+    const nearWilds=EX.wilds.filter(w=>!w.isBoss&&!w.isNestGuard).slice(0,4);
+    nearWilds.forEach((w,i)=>{w.x=tr.x+120+i*40;w.y=tr.y-60+i*35;w.homeX=w.x;w.homeY=w.y;w.engaged=false});
+    const d0=nearWilds.map(w=>Math.round(Math.hypot(w.x-tr.x,w.y-tr.y)));
+    openTrainerNpc(tr);
+    out.push('talkModal='+document.getElementById('modalBox').textContent.includes('Thách đấu'),
+      'fleeing='+nearWilds.filter(w=>w.fleeT>0).length+'/'+nearWilds.length);
+    challengeTrainer(tr.id);
+    out.push('battleOn='+!!EX.trainerBattle,'firstPet='+(EX.trainerBattle&&EX.trainerBattle.current?EX.trainerBattle.current.pet.name:'none'),
+      'teamSize='+(EX.trainerBattle?EX.trainerBattle.team.length:0));
+    /* mô phỏng pet hoang chạy dời 3 giây */
+    for(let i=0;i<90;i++)EX.wilds.forEach(w=>{if(w.fleeT>0){w.fleeT-=1/30;const fx=w.x-tr.x,fy=w.y-tr.y,fd=Math.hypot(fx,fy)||1;w.x+=fx/fd*270/30;w.y+=fy/fd*270/30}});
+    const d1=nearWilds.map(w=>Math.round(Math.hypot(w.x-tr.x,w.y-tr.y)));
+    out.push('wildMoved='+d0.map((d,i)=>d+'->'+d1[i]).join(','));
+    /* thắng trọn trận: hạ lần lượt đội NPC */
+    const gold0=S.gold;let guard=0;
+    while(EX.trainerBattle&&guard++<12){
+      const cur=EX.trainerBattle.current;
+      if(cur&&!cur.dead){cur.hp=1;exDamage(exActive(),cur,99)}
+      updateTrainerBattle(.1);
+    }
+    out.push('battleDone='+!EX.trainerBattle,'goldGain='+(S.gold-gold0),
+      'wins='+(S.trainerWins[tr.id]||0),'cooldownMin='+Math.round(trainerCooldownLeft(tr)/60000),
+      'mats='+Object.values(S.mats).reduce((a,b)=>a+b,0));
+    const d=document.createElement('div');d.id='npcbattletest';d.textContent='NPCBATTLETEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },450);
   else if(kind==='tower')setTimeout(()=>startTower(),300);
   else if(kind==='capture')setTimeout(()=>{startCapture(0);setTimeout(()=>{const t=B.enemies[0];t.hp=t.maxHp*.4;updateCaptureBtn()},400)},300);
   else if(kind==='battle2')setTimeout(()=>{startCampaign(30);setTimeout(()=>{B.players.concat(B.enemies).forEach(u=>{u.x=u.baseX;u.entered=1;u.animRow=0});B.energy=90;B.time=2;playCard(0)},500)},300);
@@ -21640,7 +21715,8 @@ function exInteractTap(){
   const c=exInteractCandidate();
   if(!c){toast('💬 Gần NPC để nói chuyện, gần bụi quả/cây gỗ/mỏ khoáng để thu thập, gần cửa hang để vào hang');return}
   AudioSys.sfx('click');
-  if(c.kind==='npc'){if(c.obj.town)openTownNpc(c.obj.role);else StorySys.talk(c.obj)}
+  if(c.kind==='trainer')openTrainerNpc(c.obj);
+  else if(c.kind==='npc'){if(c.obj.town)openTownNpc(c.obj.role);else StorySys.talk(c.obj)}
   else if(c.kind==='cave')exToggleCave();
   else if(c.kind==='gather'){const ch=EX.gatherChan;
     if(ch&&ch.nodeId===c.obj.id)toast('🧺 Đang '+matGroup(c.obj.group).verb.toLowerCase()+' — đứng yên, vòng đầy là thu được (còn '+Math.max(0,ch.dur-ch.t).toFixed(1)+'s)');
@@ -22032,10 +22108,210 @@ function openTownNpc(role){
   else if(role==='hatch')openHatchNPC();
 }
 
+/* ===== NPC huấn luyện viên rải rác khắp map =====
+   Mỗi vùng 6 huấn luyện viên theo vành khoảng cách từ Kinh Thành: càng xa đội
+   càng mạnh/đông. Thoại thách đấu -> pet hoang xung quanh tự dời đi chỗ khác,
+   trận đấu sạch lần lượt từng pet của NPC, thắng nhận gold + nguyên liệu/cổ vật,
+   thua không mất gì nặng, đánh lại sau thời gian hồi, thắng nhiều đội NPC mạnh dần. */
+const TRAINER_NAMES=['Lôi Phong','Hỏa Vân','Thủy Nguyệt','Mộc Thanh','Kim Thạch','Tuyết Lan','Dạ Ảnh','Phong Dao','Sơn Hải','Vân Du','Thiết Tâm','Ngọc Bích','Hồng Diệp','Thanh Tùng','Bạch Hổ','Chu Tước','Huyền Vũ','Kỳ Lân','Long Ngâm','Phượng Vũ','Hổ Uy','Ưng Nhãn','Lang Hành','Hạc Tiên'];
+const TRAINER_TITLES={Lôi:'Tử Lôi Hành Giả',Hỏa:'Viêm Hỏa Du Hiệp',Thủy:'Thương Hải Lãng Khách',Mộc:'Sâm Lâm Thủ Hộ',Băng:'Hàn Băng Kiếm Khách',Nham:'Hoàng Thổ Lực Sĩ',Ám:'Hắc Dạ Ảnh Giả'};
+const TRAINER_SKIN={Lôi:'loi',Hỏa:'hoa',Thủy:'thuy',Mộc:'moc',Băng:'thuy',Nham:'hoa',Ám:'loi'};
+const TRAINER_TIPS=[
+ 'Pet hệ khắc chế nhau đánh đau hơn hẳn — đổi pet trong đội 5 cho hợp kèo nhé!',
+ 'Đứng gần bụi quả, khóm thuốc, cây gỗ, mỏ khoáng, vòng thu thập đầy là thu được. Nghề cao thu nhanh!',
+ 'Ổ trứng ngoài map có đàn canh 5–7 con — hạ hết mới lụm được trứng đem về Bà Ấp Trứng.',
+ 'Người Dẫn Truyện ở Kinh Thành chỉ mục tiêu chương. Hạ Boss xong nhớ về báo cáo!',
+ 'Nguyên liệu thu nhặt đem về NPC Kinh Thành chế thức ăn, hồ lô, trang bị — gold chỉ để tiêu, đồ phải tự chế.',
+ 'Pet tính cách Dũng mãnh lao thẳng, Lạnh lùng giữ khoảng cách chờ hở — nhìn cách đánh đoán tính cách!',
+ 'Cổ vật rơi khi hạ thú, càng xa càng xịn, bán cho Thương Nhân được nhiều gold lắm.'];
+function trainerState(){if(!S.trainerWins)S.trainerWins={};if(!S.trainerCd)S.trainerCd={};return S}
+function trainerLevel(n){
+  trainerState();
+  const wins=S.trainerWins[n.id]||0;
+  const chBonus=Math.floor(Math.max(0,storyChapter()-1)/2);
+  return clamp(n.baseLv+wins*2+chBonus,2,75);
+}
+function trainerCooldownLeft(n){trainerState();return Math.max(0,(S.trainerCd[n.id]||0)-Date.now())}
+function spawnTrainerNpcs(){
+  if(typeof EX==='undefined'||!EX||EX.cave)return;
+  const region=EX.region,seedBase=[...region.id].reduce((a,c)=>a*31+c.charCodeAt(0),7);
+  const rings=[52,78,104,132,162,196];
+  EX.trainers=rings.map((dist,i)=>{
+    const rng=mulberry(seedBase*1000+i*137+11);
+    let tx=200,ty=206,tries=0;
+    do{const ang=rng()*Math.PI*2;
+      tx=clamp(Math.round(200+Math.cos(ang)*dist),10,390);
+      ty=clamp(Math.round(206+Math.sin(ang)*dist),10,390);tries++;
+    }while([3,8,13].includes(EX_WORLD_DATA.terrain[ty*400+tx])&&tries<40);
+    const realDist=Math.round(Math.hypot(tx-200,ty-206));
+    const teamSize=2+(realDist>105?1:0)+(realDist>168?1:0);
+    /* đội pet hệ vùng, xa trung tâm bậc càng cao */
+    const rarPool=realDist<80?['R','R','SR']:realDist<140?['R','SR','SR']:['SR','SR','SSR'];
+    const team=[];
+    for(let k=0;k<teamSize;k++){
+      const rar=rarPool[Math.floor(rng()*rarPool.length)];
+      let pool=PETS.filter(p=>p._elem===region.elem&&p._rar===rar);
+      if(!pool.length)pool=PETS.filter(p=>p._elem===region.elem);
+      if(!pool.length)pool=PETS.filter(p=>p._rar===rar);
+      team.push(pool[Math.floor(rng()*pool.length)].id);
+    }
+    return{id:'trainer_'+region.id+'_'+i,regionId:region.id,idx:i,
+      name:TRAINER_NAMES[(seedBase+i*4)%TRAINER_NAMES.length],
+      title:TRAINER_TITLES[region.elem]||'Du Hành Huấn Luyện Viên',
+      skin:TRAINER_SKIN[region.elem]||'moc',skinStage:realDist>150?3:realDist>90?2:1,
+      tx,ty,x:(tx+.5)*EX_TILE,y:(ty+.5)*EX_TILE,dist:realDist,team,
+      baseLv:5+regionOrderIdx(region.id)*4+Math.floor(realDist/16),
+      tip:TRAINER_TIPS[(seedBase+i)%TRAINER_TIPS.length],animT:rng()*4};
+  });
+}
+function drawTrainerNpc(ctx,n,time){
+  const size=86,groundY=n.y+28,bob=Math.sin(time*3+n.tx)*2.5,topY=groundY-size*.88+bob;
+  const cd=trainerCooldownLeft(n),lv=trainerLevel(n);
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(n.x,groundY,24,8,0,0,7);ctx.fill();
+  ctx.strokeStyle=cd>0?'#94a3b8':'#fb923c';ctx.lineWidth=2.8;
+  ctx.beginPath();ctx.ellipse(n.x,groundY,29,10.5,0,0,7);ctx.stroke();
+  const src='assets/tamers/'+n.skin+'_s'+n.skinStage+'.webp';
+  if(!drawTrainerNpc._cache)drawTrainerNpc._cache={};
+  let img=drawTrainerNpc._cache[src];
+  if(!img){img=new Image();img.src=src;drawTrainerNpc._cache[src]=img}
+  if(img.complete&&img.naturalWidth){
+    ctx.imageSmoothingEnabled=false;
+    const frame=Math.floor(time*6+n.tx)%8;
+    ctx.drawImage(img,frame*64,0,64,64,n.x-size/2,topY,size,size);
+  }else{ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc(n.x,groundY-26,18,0,7);ctx.fill()}
+  const vw=(EX&&EX.W&&EX.zoom)?EX.W/EX.zoom:750;
+  const lx=Math.max(EX.cam.x+110,Math.min(EX.cam.x+vw-110,n.x));
+  ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.88)';
+  ctx.font='900 15px system-ui';
+  const badge=cd>0?'⏳ ĐANG HỒI SỨC':'⚔️ HUẤN LUYỆN VIÊN';
+  ctx.strokeText(badge,lx,topY-16);ctx.fillStyle=cd>0?'#cbd5e1':'#fdba74';ctx.fillText(badge,lx,topY-16);
+  ctx.font='1000 17px system-ui';
+  const label=n.name+' (Lv.'+lv+')';
+  ctx.strokeText(label,lx,topY-3);ctx.fillStyle='#fff';ctx.fillText(label,lx,topY-3);
+  ctx.restore();
+}
+/* Pet hoang xung quanh tự dời đi chỗ khác khi thoại/đánh với NPC */
+function disperseWilds(cx,cy){
+  if(!EX||!EX.wilds)return 0;
+  let moved=0;
+  EX.wilds.forEach(w=>{
+    if(w.dead||w.isBoss||w.isNestGuard||w.isTrainerPet)return;
+    if(Math.hypot(w.x-cx,w.y-cy)<1050){
+      w.engaged=false;w.fleeT=7;w.fleeFrom={x:cx,y:cy};moved++;
+      exFloater(w.x,w.y-66,'💨','rgba(255,255,255,.85)',false);
+    }
+  });
+  if(EX.engagedPack&&!EX.trainerBattle&&EX.engagedPack.every(w=>w.fleeT>0||w.dead)){
+    EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false);
+  }
+  return moved;
+}
+function trainerReward(n){
+  const lv=trainerLevel(n);
+  return{gold:Math.round((260+lv*42)*n.team.length*(1+(S.trainerWins[n.id]||0)*.15)),
+    featherTier:clamp(Math.floor(n.dist/55),0,4),
+    relicTier:clamp(Math.floor(n.dist/62),0,4)};
+}
+function openTrainerNpc(n){
+  if(!EX||EX.trainerBattle)return;
+  AudioSys.sfx('npc');
+  const moved=disperseWilds(n.x,n.y); /* thoại là pet hoang quanh đây dời đi */
+  const lv=trainerLevel(n),cd=trainerCooldownLeft(n),rw=trainerReward(n);
+  const wins=S.trainerWins[n.id]||0;
+  const teamHtml=n.team.map(id=>{const p=PET_BY_ID[id];
+    return '<div class="card" style="margin:0;text-align:center">'+spriteDiv(p,clamp(lv>=21?p.stages.length-1:lv>=13?Math.min(2,p.stages.length-1):lv>=6?1:0,0,p.stages.length-1),'spr spriteBox')
+      +'<b>'+ELEM_ICON[p._elem]+' '+esc(p.name)+'</b><span style="display:block;font-size:11px;color:var(--muted)">'+p._rar+' • Lv'+lv+'</span></div>'}).join('');
+  openModal('<button class="closeX" onclick="G.closeModal()">✕</button>'
+  +'<h2>⚔️ '+esc(n.name)+' — '+esc(n.title)+'</h2>'
+  +'<p class="sub">“Đi đường xa gặp nhau là duyên. Đội ta '+n.team.length+' pet hệ '+EX.region.elem+' Lv'+lv
+  +(wins?' — ngươi thắng ta '+wins+' lần rồi, lần này ta mạnh hơn đấy!':' — dám đấu một trận giao hữu không?')
+  +' Thắng nhận <b>🪙 '+fmt(rw.gold)+' gold</b> + nguyên liệu, thua không mất gì.”</p>'
+  +'<div style="display:grid;grid-template-columns:repeat('+n.team.length+',1fr);gap:8px">'+teamHtml+'</div>'
+  +'<p class="smallMuted">💡 '+esc(n.tip)+'</p>'
+  +(moved?'<p class="smallMuted">💨 Pet hoang quanh đây đã tự dời đi chỗ khác, khu đấu sạch sẽ.</p>':'')
+  +'<div class="actionRow">'
+  +(cd>0?'<button class="btn ghost" onclick="G.closeModal()">⏳ Đang hồi sức — đánh lại sau '+Math.ceil(cd/60000)+' phút</button>'
+        :'<button class="btn pink" onclick="G.challengeTrainer(\''+n.id+'\')">⚔️ Thách đấu!</button>'
+         +'<button class="btn ghost" onclick="G.closeModal()">Để sau</button>')
+  +'</div>');
+}
+function challengeTrainer(id){
+  if(!EX||EX.trainerBattle)return;
+  const n=(EX.trainers||[]).find(x=>x.id===id);if(!n)return;
+  if(trainerCooldownLeft(n)>0){toast('⏳ '+n.name+' đang hồi sức, quay lại sau nhé');return}
+  if(EX.pets.every(p=>p.dead)){toast('💀 Đội đã gục — về Kinh Thành hồi phục trước đã');return}
+  closeModal();
+  disperseWilds(n.x,n.y);
+  EX.trainerBattle={npc:n,team:n.team.slice(),lv:trainerLevel(n),idx:0,current:null};
+  EX.banner='⚔️ ĐẤU VỚI '+n.name.toUpperCase()+' — '+n.title.toUpperCase()+'!';
+  EX.bannerT=2.4;AudioSys.sfx('crit');vibrate(50);
+  spawnNextTrainerPet();
+  updateExButtons();
+}
+function spawnNextTrainerPet(){
+  const b=EX&&EX.trainerBattle;if(!b)return;
+  const petId=b.team[b.idx],p=PET_BY_ID[petId];
+  const stage=clamp(b.lv>=21?p.stages.length-1:b.lv>=13?Math.min(2,p.stages.length-1):b.lv>=6?1:0,0,p.stages.length-1);
+  const star=b.npc.dist>168?2:b.npc.dist>105?1:0;
+  const u=exMakeUnit('enemy',petId,b.lv,stage,star,b.npc.x+96,b.npc.y+22,false);
+  u.isTrainerPet=true;u.trainerId=b.npc.id;u.pack=[u];u.engaged=true;
+  EX.wilds.push(u);b.current=u;EX.engagedPack=[u];
+  const act=exActive();if(act)act.engaged=true;
+  EX.banner='⚔️ '+b.npc.name+' tung '+p.name+' Lv'+b.lv+' ('+(b.idx+1)+'/'+b.team.length+')!';
+  EX.bannerT=2.0;
+  exFloater(u.x,u.y-84,'⚔️ '+(PERSONALITIES.find(q=>q.k===u.pers)||{}).name,'#fdba74',true);
+  updateExButtons();
+}
+function updateTrainerBattle(dt){
+  const b=EX&&EX.trainerBattle;if(!b)return;
+  /* bỏ chạy quá xa = nhận thua giao hữu, không mất gì */
+  if(Math.hypot(EX.x-b.npc.x,EX.y-b.npc.y)>760){endTrainerBattle(false,true);return}
+  if(b.current&&b.current.dead){
+    b.idx++;
+    if(b.idx>=b.team.length){endTrainerBattle(true);return}
+    spawnNextTrainerPet();
+  }
+}
+function endTrainerBattle(won,fled=false){
+  const b=EX&&EX.trainerBattle;if(!b)return;
+  const n=b.npc;EX.trainerBattle=null;
+  if(b.current&&!b.current.dead){b.current.dead=true;b.current.deathT=2}
+  EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false);
+  trainerState();
+  if(won){
+    S.trainerWins[n.id]=(S.trainerWins[n.id]||0)+1;
+    S.trainerCd[n.id]=Date.now()+5*60000;
+    const rw=trainerReward(n);
+    S.gold+=rw.gold;
+    ensureProf();
+    const f=addMat('feather'+rw.featherTier,2,n.x,n.y-110);
+    const r=addMat('relic'+rw.relicTier,1,n.x,n.y-140);
+    addProfXp(6,'feather');addProfXp(8,'relic');
+    save();renderRes();AudioSys.sfx('win');vibrate([40,30,80]);
+    EX.banner='🏆 Thắng '+n.name+'! +'+fmt(rw.gold)+' gold';
+    EX.bannerT=3;
+    toast('🏆 '+n.name+': “Khá lắm! Đây là phần thưởng.” +🪙'+fmt(rw.gold)+' gold, +2 '+f.name+', +1 '+r.name+'. Đánh lại sau 5 phút, đội ta sẽ mạnh hơn!');
+  }else{
+    S.trainerCd[n.id]=Date.now()+2*60000;
+    /* thua không mất gì nặng: đội hồi 50% ngay tại chỗ */
+    EX.pets.forEach(p=>{p.dead=false;p.hp=Math.max(p.hp,Math.round(p.maxHp*.5));p.status={}});
+    if(EX.pets[EX.activeIdx]&&EX.pets[EX.activeIdx].dead)EX.activeIdx=0;
+    save();renderExPets();
+    EX.banner=fled?'💨 Rời trận giao hữu với '+n.name:'💀 Thua '+n.name+' — đội hồi 50% máu';
+    EX.bannerT=2.6;
+    toast(fled?'💨 '+n.name+': “Hẹn trận sau!”':'⚔️ '+n.name+': “Luyện thêm rồi quay lại nhé!” Đội hồi 50% máu, không mất gì.');
+  }
+  /* pet hoang sinh lại bình thường sau trận */
+  for(let i=0;i<3;i++)setTimeout(()=>{if(EX&&!EX.over&&!EX.cave)exSpawnWild(false)},1500+i*1200);
+  updateExButtons();
+}
+
+
 window.G={showView,enterExplore,goView,openStoryJournal,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,openTownNpc,warpTownNpc,openGuideNpc,claimStoryReport,openQuestNpc,acceptTownQuest,claimTownQuest,openHatchNPC,spawnTownNpcs,storyObjective,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,openTownNpc,warpTownNpc,openGuideNpc,claimStoryReport,openQuestNpc,acceptTownQuest,claimTownQuest,openHatchNPC,spawnTownNpcs,storyObjective,openTrainerNpc,challengeTrainer,spawnTrainerNpcs,trainerLevel,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
