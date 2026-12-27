@@ -94,8 +94,12 @@ main{padding:12px 12px 92px}
 .dexCard b{display:block;font-size:9.8px;line-height:1.15;min-height:22px}
 .dexCard span{font-size:9px;color:var(--muted);font-weight:800}
 .dexCard .ownedDot{position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:#52e6a8;color:#00351f;font-size:11px;font-weight:1000;display:grid;place-items:center;z-index:2}
-.formation{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
-.formCol{display:flex;flex-direction:column;gap:10px}.formCol.front{padding-top:52px}
+.teamActive{max-width:230px;margin:0 auto}
+.teamReserve{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.teamReserve .formSlot{min-height:104px;padding:5px 3px}
+.teamReserve .formSlot .spriteBox{width:58px;height:58px}
+.teamReserve .formSlot b{font-size:10.5px;white-space:normal;min-height:25px;line-height:1.15}
+.teamReserve .formSlot span{font-size:9px}
 .formSlot{min-height:122px;border-radius:19px;background:radial-gradient(75% 55% at 50% 78%,#45e3ff2e,transparent),linear-gradient(180deg,#22306e,#101838);border:1px solid #ffffff2b;position:relative;overflow:hidden;padding:6px;text-align:center;width:100%}
 .formSlot .spriteBox{width:82px;height:82px;margin:-4px auto 0;filter:drop-shadow(0 8px 6px #000a)}
 .formSlot b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.formSlot span{font-size:10.5px;color:var(--muted);font-weight:800}
@@ -12878,12 +12882,12 @@ function renderTeam(){
     const p=PET_BY_ID[id],o=owned(id);
     return`<button class="formSlot" onclick="G.pickForSlot(${i})"><span class="lv" style="position:absolute;top:6px;left:6px;background:#000a;border:1px solid #fff3;border-radius:999px;font-size:10px;font-weight:1000;padding:2px 6px">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p._role} • Dạng ${o.stage+1} • ${'★'.repeat(o.star)}${o.star?'':'☆'} • ⚔️${fmt(powerOf(id,o))}</span></button>`};
   $('#view-team').innerHTML=`
-  <div class="secTitle" style="margin-top:2px">⚔️ Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
-  <p class="smallMuted" style="margin-top:0">Đội đem theo 5 pet, <b>1 pet ra trận</b> ngoài thế giới mở, chạm avatar để đổi pet. Chạm ô để xếp lại đội.</p>
-  <div class="formation">
-    <div class="formCol front"><div class="center smallMuted"><b>HÀNG TRƯỚC</b></div>${slotHtml(0)}${slotHtml(1)}</div>
-    <div class="formCol back"><div class="center smallMuted"><b>HÀNG SAU</b></div>${slotHtml(2)}${slotHtml(3)}${slotHtml(4)}</div>
-  </div>
+  <div class="secTitle" style="margin-top:2px">⚔️ Đội đem theo <small>Lực chiến ${fmt(teamPower())}</small></div>
+  <p class="smallMuted" style="margin-top:0">Mang theo tối đa 5 pet, <b>1 pet ra trận</b> ngoài thế giới mở, còn lại dự bị — chạm avatar hoặc phím 1–5 để đổi pet bất cứ lúc nào. Chạm ô để đổi pet.</p>
+  <div class="center smallMuted"><b>⭐ PET RA TRẬN</b></div>
+  <div class="teamActive">${slotHtml(0)}</div>
+  <div class="center smallMuted" style="margin-top:12px"><b>🎒 DỰ BỊ — CHẠM AVATAR ĐỂ ĐỔI</b></div>
+  <div class="teamReserve">${slotHtml(1)}${slotHtml(2)}${slotHtml(3)}${slotHtml(4)}</div>
   <div class="secTitle">Duyên đội hình</div>
   <div class="card"><div class="synergy">${synergyList().length?synergyList().map(s=>`<span>${s}</span>`).join(''):'<span style="background:#ffffff10;border-color:#ffffff2b;color:#cbd8ff">Xếp 2 pet cùng hệ để kích duyên</span>'}</div>
   <div class="actionRow"><button class="btn blue" onclick="G.autoTeam()">✨ Tự xếp đội mạnh nhất</button><button class="btn" onclick="G.openRegionMap()">🧭 Khám phá thế giới mở</button></div></div>
@@ -12893,15 +12897,12 @@ function renderTeam(){
 }
 function autoTeam(){
   const ids=Object.keys(S.owned).map(Number).sort((a,b)=>powerOf(b,S.owned[b])-powerOf(a,S.owned[a]));
-  const tanks=ids.filter(id=>PET_BY_ID[id]._role.includes('Đỡ đòn'));
-  const front=[...tanks,...ids].filter((v,i,a)=>a.indexOf(v)===i).slice(0,2);
-  const rest=ids.filter(id=>!front.includes(id)).slice(0,3);
-  S.team=[...front,...rest];save();AudioSys.sfx('click');renderTeam();toast('✨ Đã xếp đội mạnh nhất, đỡ đòn đứng trước');
+  S.team=ids.slice(0,5);save();AudioSys.sfx('click');renderTeam();toast('✨ Đã chọn 5 pet mạnh nhất, con mạnh nhất ra trận');
 }
 function pickForSlot(i){
   const ids=Object.keys(S.owned).map(Number).sort((a,b)=>powerOf(b,S.owned[b])-powerOf(a,S.owned[a]));
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>Chọn pet cho ô ${i+1}</h2>
-  <p class="sub">${i<2?'Hàng trước: ưu tiên pet đỡ đòn, máu cao.':'Hàng sau: ưu tiên chủ lực, pháp sư, hỗ trợ.'}</p>
+  <p class="sub">${i===0?'Pet này ra trận đầu tiên ngoài thế giới mở.':'Pet dự bị, chạm avatar khi khám phá để đổi ra trận.'}</p>
   <div class="ownedList">${ids.map(id=>{const p=PET_BY_ID[id],o=owned(id),inTeam=S.team.includes(id);
     return`<button class="dexCard" onclick="G.setSlot(${i},${id})">${inTeam?'<span class="ownedDot">✓</span>':''}<span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage)}<b>${esc(p.name)}</b><span>Lv${o.lv} • ${p._role}</span></button>`}).join('')}</div>
   ${S.team[i]?`<div class="actionRow"><button class="btn ghost" onclick="G.setSlot(${i},0)">Gỡ khỏi đội</button></div>`:''}`);
