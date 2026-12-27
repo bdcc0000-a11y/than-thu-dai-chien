@@ -203,6 +203,10 @@ main{padding:12px 12px 92px}
 .exPetChip{background:#131e52;border:1.5px solid #ffffff2e;border-radius:13px;padding:4px 4px 5px;display:flex;flex-direction:column;gap:1px;align-items:center;min-width:0;position:relative}
 .exPetChip .spriteBox{width:38px;height:38px;flex:0 0 38px}
 .exPetChip.active{border-color:#ffd34d;box-shadow:0 0 0 1.5px #ffd34d}
+.exPetChip.ultReady{border-color:#ffe873;background:linear-gradient(180deg,#6b4d00,#2a2100);animation:ultPulse .55s ease-in-out infinite alternate;z-index:2}
+.exPetChip.ultReady .spriteBox{filter:drop-shadow(0 0 7px #ffd34d) brightness(1.25)}
+@keyframes ultPulse{from{box-shadow:0 0 4px 1px #ffd34d99,0 0 0 1.5px #ffd34d;transform:scale(1)}to{box-shadow:0 0 18px 6px #ffd34d,0 0 0 2.5px #fff3b0;transform:scale(1.07)}}
+.ultBadge{position:absolute;top:1px;right:1px;background:#ffd34d;color:#3a2100;font-size:11px;font-weight:1000;border-radius:999px;padding:1px 5px;box-shadow:0 0 10px #ffd34d;animation:ultPulse .55s ease-in-out infinite alternate}
 .exPetChip.edit{flex-direction:column;justify-content:center;gap:1px;color:#fff;cursor:pointer}
 button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 .exPetChip b{font-size:9.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19545,6 +19549,14 @@ async function exTeleportHome(heal=false){
   renderExPets();updateExButtons();
 }
 function exActive(){return EX?EX.pets[EX.activeIdx]:null}
+function exAvatarTap(i){
+  if(!EX||!EX.pets[i])return;
+  if(i!==EX.activeIdx){exSwap(i);return}
+  const p=EX.pets[i];
+  if(p.dead){toast('💀 Pet ra trận đã gục, chạm avatar pet khác để đổi');return}
+  if(EX.energy>=70){exCastUlt();renderExPets();return}
+  toast('⚡ Tuyệt kỹ còn thiếu '+Math.ceil(70-EX.energy)+' nộ (đang có '+Math.floor(EX.energy)+'/70) — avatar nhấp nháy vàng là bấm tung được');
+}
 function exSwap(i){
   if(!EX||i===EX.activeIdx||!EX.pets[i])return;
   const p=EX.pets[i];
@@ -19601,17 +19613,22 @@ function exTeamConfirm(){
 function renderExPets(){
   if(!EX)return;
   $('#exPets').innerHTML=EX.pets.map((p,i)=>`
-    <button class="exPetChip ${p.dead?'dead':''} ${i===EX.activeIdx?'active':''}" onclick="G.exSwap(${i})" title="${esc(p.pet.name)}">
+    <button class="exPetChip ${p.dead?'dead':''} ${i===EX.activeIdx?'active':''} ${i===EX.activeIdx&&!p.dead&&EX.energy>=70?'ultReady':''}" onclick="G.exAvatarTap(${i})" title="${esc(p.pet.name)}">
+      ${i===EX.activeIdx&&!p.dead&&EX.energy>=70?'<span class="ultBadge">⚡</span>':''}
       <span style="position:absolute;top:3px;left:5px;font-size:10px;font-weight:1000;color:#ffd34d">${i+1}</span>
       <span style="position:absolute;top:3px;right:5px;font-size:10px">${ELEM_ICON[p.pet._elem]}</span>
       ${spriteDiv(p.pet,p.stage)}
       <b>Lv${p.lv}</b>
       <div class="exHpBar"><i style="width:${clamp(p.hp/p.maxHp*100,0,100)}%;background:${p.hp/p.maxHp>.3?'#52e6a8':'#ff5d6c'}"></i></div>
-      <span style="font-size:8.5px;color:#b9c8ff;font-weight:900">${p.dead?'💀 GỤC':i===EX.activeIdx?'⭐ RA TRẬN':'chạm đổi'}</span>
+      <span style="font-size:8.5px;color:#b9c8ff;font-weight:900">${p.dead?'💀 GỤC':i===EX.activeIdx?(EX.energy>=70?'⚡ TUYỆT KỸ!':'⭐ RA TRẬN'):'chạm đổi'}</span>
     </button>`).join('')+`<button class="exPetChip edit" onclick="G.exTeamEdit()"><b style="font-size:15px">🎒</b><span style="font-size:8.5px;font-weight:900;color:#ffd34d">ĐỘI<br>${EX.pets.length}/5</span></button>`;
 }
 function updateExButtons(){
   if(!EX)return;
+  document.querySelectorAll('#exPets .exPetChip').forEach((el,i)=>{
+    const ready=i===EX.activeIdx&&EX.pets[i]&&!EX.pets[i].dead&&EX.energy>=70;
+    if(ready!==el.classList.contains('ultReady'))renderExPets();
+  });
   const target=EX.engagedPack?EX.engagedPack.find(w=>!w.dead):null;
   const stock=gourdStock().reduce((a,b)=>a+b,0);
   const capBtn=$('#exCapFab');
@@ -19763,6 +19780,7 @@ function exLoop(now){
     if(EX.bannerT>0)EX.bannerT-=dt;
     if(EX.actionT>0){EX.actionT-=dt;if(EX.actionT<=0)EX.actionRow=0}
     EX.energy=clamp(EX.energy+dt*3.2*(S.tamer==='loi'?1.35:1),0,100);
+    if((EX.energy>=70)!==!!EX.ultWasReady){EX.ultWasReady=EX.energy>=70;renderExPets()}
     // nhân vật chạy theo joystick
     EX.moving=false;
     const kv=keyVector();
@@ -20527,7 +20545,7 @@ function runAutotest(){
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
