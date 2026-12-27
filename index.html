@@ -329,9 +329,30 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 .gearSlot b{font-size:13.5px}.gearSlot span{font-size:11.5px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
 .profCard{margin-top:12px}
 @media(max-width:430px){.matGrid{gap:5px}.matCell b{font-size:9.5px}.matFrame{width:46px;height:46px;flex-basis:46px}}
+/* Màn đầu game gọn: tên game + Chơi mới/Chơi tiếp/Setting */
+#startScreen{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(700px 420px at 50% 12%,#2b3f92 0,transparent 60%),radial-gradient(500px 320px at 85% 90%,#7c3aed55,transparent 65%),linear-gradient(180deg,#0d1538,#04060f 78%)}
+#startScreen.on{display:flex}
+#startScreen .startDragon{font-size:64px;line-height:1;filter:drop-shadow(0 14px 18px #000a);animation:bob 2.4s ease-in-out infinite}
+#startScreen h1{margin:0;text-align:center;font-size:clamp(38px,11vw,58px);line-height:1.18;padding-bottom:6px;font-weight:1000;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(90deg,#fff,#ffd34d 55%,#ff8ac2);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#startScreen h1 small{display:block;font-size:clamp(20px,6vw,30px);letter-spacing:6px;background:linear-gradient(90deg,#9fdfff,#52e6a8);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:4px}
+#startScreen .startBtns{display:flex;flex-direction:column;gap:12px;width:min(320px,84vw);margin-top:18px}
+#startScreen .startBtns .btn{width:100%;padding:16px;font-size:17px;border-radius:18px}
+#startScreen .startBtns .btn:disabled{opacity:.38;filter:grayscale(.7);pointer-events:none}
+#exTalkFab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+#exTalkFab .fabName{display:block;font-size:8.5px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;margin-top:1px;white-space:nowrap}
+#exTalkFab svg{display:block}
 </style>
 </head>
 <body>
+<div id="startScreen">
+  <div class="startDragon">🐉</div>
+  <h1>Thần Thú<small>Đại Chiến</small></h1>
+  <div class="startBtns">
+    <button class="btn" id="startNewBtn" onclick="G.startNew()">▶️ Chơi mới</button>
+    <button class="btn blue" id="startContinueBtn" onclick="G.startContinue()">⏩ Chơi tiếp</button>
+    <button class="btn ghost" id="startSettingBtn" onclick="G.openMenu()">⚙️ Setting</button>
+  </div>
+</div>
 <div id="app">
   <header class="topbar">
     <div class="logo">THẦN THÚ<small>ĐẠI CHIẾN</small></div>
@@ -418,7 +439,6 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
       <div id="exJoy" aria-label="Joystick di chuyển"><div id="exJoyKnob"></div></div>
       <button id="exTalkFab" aria-label="Nói chuyện / vào hang">💬</button>
       <button class="exFab" id="exHealFab" aria-label="Hồi máu đội">🍖</button>
-      <button class="exFab" id="exGatherFab" aria-label="Thu nhặt nguyên liệu" onclick="G.exGatherTap()">🧺</button>
       <button class="exFab" id="exCapFab" aria-label="Bắt pet bằng hồ lô">🍐<small id="exCapN"></small></button>
     </div>
     <div class="battleHud">
@@ -12760,7 +12780,7 @@ function howTo(){
   ⚡ Đủ 70 nộ avatar pet nhấp nháy vàng — chạm vào avatar (hoặc pet trên map) để tung <b>Tuyệt kỹ</b>.<br>
   🍐 Đánh pet hoang xuống dưới <b>45% máu</b> rồi bấm nút hồ lô để bắt. Vuốt ngang trên nút hồ lô để đổi 6 bậc bình, hồ lô càng xịn tỉ lệ bắt càng cao.<br>
   🍖 Vuốt ngang nút hồi máu để đổi món, bấm để dùng. 💬 gần NPC để nói chuyện, gần cửa hang nút đổi thành 🕳️ để vào hang.<br>
-  🧺 <b>Nghề thu nhặt:</b> lại gần bụi quả/khóm thuốc/cây gỗ/mỏ khoáng bấm nút Thu nhặt; hạ thú rơi lông vảy + cổ vật. Mỗi loại có 5 bậc Thường→Siêu hiếm, càng xa càng xịn, pet mang theo hợp hệ tăng tỉ lệ nhặt đồ xịn. Về NPC Kinh Thành chế tạo/rèn trang bị nhân vật/bán lấy vàng.<br>
+  🧺 <b>Nghề thu nhặt:</b> lại gần bụi quả/khóm thuốc/cây gỗ/mỏ khoáng, nút 💬 đổi thành hình thu thập, bấm để thu; hạ thú rơi lông vảy + cổ vật. Mỗi loại có 5 bậc Thường→Siêu hiếm, càng xa càng xịn, pet mang theo hợp hệ tăng tỉ lệ nhặt đồ xịn. Về NPC Kinh Thành chế tạo/rèn trang bị nhân vật/bán lấy vàng.<br>
   🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), trứng càng đẹp phẩm chất càng cao.<br>
   🗺️ Map mở theo thứ tự cốt truyện 12 chương, càng xa Kinh Thành pet càng mạnh và càng hiếm. Lên cấp 6 / 13 / 21 để tiến hóa dạng mới.</p>
   <div class="actionRow"><button class="btn" onclick="G.closeModal()">Đã hiểu, chiến thôi!</button></div>`);
@@ -12826,7 +12846,7 @@ function importSave(){
     cand.stats=Object.assign(defaultSave().stats,(data.stats&&typeof data.stats==='object')?data.stats:{});
     if(!Array.isArray(cand.eggs))cand.eggs=[];
     if(!cand.claimedLoot||typeof cand.claimedLoot!=='object')cand.claimedLoot={};S=cand;ensureProf();cand=S;
-    S=cand;save();closeModal();showView('home');toast('✅ Đã nhập tiến trình');
+    S=cand;save();closeModal();hideStartScreen();showView('home');toast('✅ Đã nhập tiến trình');
   }catch(e){toast('❌ Mã lưu không hợp lệ — giữ nguyên tiến trình hiện tại')}}
 function resetSave(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🔄 Chơi lại từ đầu?</h2>
@@ -20098,21 +20118,7 @@ function updateExButtons(){
     const n=$('#exCapN');if(n)n.textContent='×'+stock}
   const healBtn=$('#exHealFab');
   if(healBtn)healBtn.classList.toggle('on',EX.pets.some(p=>p.dead||p.hp<p.maxHp*.98));if(window.renderSwipeFabs)renderSwipeFabs();
-  updateGatherFab();
-  const talkBtn=$('#exTalkFab'),nearNpc=window.StorySys?StorySys.findNearNpc(EX):null,nearCave=exNearCave();
-  if(talkBtn){
-    const npcD=nearNpc?Math.hypot(nearNpc.x-EX.x,nearNpc.y-EX.y):1e9;
-    const caveD=nearCave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE)
-      :nearCave?Math.hypot(nearCave.x-EX.x,nearCave.y-EX.y):1e9;
-    if(nearCave&&caveD<=npcD){talkBtn.textContent=EX.cave?'🚪':'🕳️';
-      talkBtn.classList.add('near');talkBtn.title=EX.cave?'Ra hang':'Vào hang'}
-    else if(nearNpc){talkBtn.textContent='💬';talkBtn.classList.add('near');
-      talkBtn.title='Nói chuyện: '+nearNpc.name}
-    else if(nearCraftCenter()){talkBtn.textContent='🛠️';talkBtn.classList.add('near');
-      talkBtn.title='NPC Kinh Thành: chế tạo / rèn trang bị / bán nguyên liệu'}
-    else{talkBtn.textContent='💬';talkBtn.classList.remove('near');
-      talkBtn.title='Gần NPC để nói chuyện, gần cửa hang để vào hang'}
-  }
+  renderInteractFab();
 }
 function exCastSkill(caster,skill,scale=1){
   const foes=caster.side==='player'?(EX.engagedPack||[]).filter(w=>!w.dead):[exActive()].filter(p=>p&&!p.dead);
@@ -20508,7 +20514,7 @@ function drawExplore(time){
   (EX.matNodes||[]).forEach(n=>{if(n.taken||Math.hypot(n.x-EX.x,n.y-EX.y)>520)return;
     const g=matGroup(n.group),near=Math.hypot(n.x-EX.x,n.y-EX.y)<150;
     ctx.font='1000 21px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
-    const txt=g.node+' • '+MAT_RARITIES[n.tier].name+(near?' — bấm Thu nhặt':'');
+    const txt=g.node+' • '+MAT_RARITIES[n.tier].name+(near?' — bấm nút thu thập':'');
     ctx.strokeText(txt,n.x,n.y-104);ctx.fillStyle=MAT_RARITIES[n.tier].color;ctx.fillText(txt,n.x,n.y-104)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
@@ -20776,7 +20782,7 @@ function drawExUnit(ctx,u,time){
     showView('home');
   };
   document.getElementById('exStory').onclick=()=>{if(EX&&window.StorySys){StorySys.openJournal('chapters');AudioSys.sfx('click')}};
-  document.getElementById('exTalkFab').onclick=()=>{if(!EX)return;const npc=window.StorySys?StorySys.findNearNpc(EX):null,cave=exNearCave();const npcD=npc?Math.hypot(npc.x-EX.x,npc.y-EX.y):1e9;const caveD=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):cave?Math.hypot(cave.x-EX.x,cave.y-EX.y):1e9;if(cave&&caveD<=npcD){exToggleCave();AudioSys.sfx('click')}else if(npc){StorySys.talk(npc);AudioSys.sfx('click')}else if(nearCraftCenter()){openCraftNPC('craft');AudioSys.sfx('click')}else toast('💬 Gần NPC để nói chuyện, gần Kinh Thành để chế tạo/bán, gần cửa hang để vào hang')};
+  document.getElementById('exTalkFab').onclick=()=>exInteractTap();
   /* joystick cố định góc dưới-trái */
   const joyEl=document.getElementById('exJoy'),knob=document.getElementById('exJoyKnob');
   let joyPid=null;
@@ -20797,12 +20803,8 @@ function drawExUnit(ctx,u,time){
   joyEl.addEventListener('pointerup',joyEnd);
   joyEl.addEventListener('pointercancel',joyEnd);
   window.addEventListener('keydown',e=>{
-    if((e.code==='KeyE'||e.code==='Space')&&EX&&window.StorySys&&!$('#modalWrap').classList.contains('on')){
-      const near=StorySys.findNearNpc(EX),cave=exNearCave();
-      const npcD=near?Math.hypot(near.x-EX.x,near.y-EX.y):1e9;
-      const caveD=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):cave?Math.hypot(cave.x-EX.x,cave.y-EX.y):1e9;
-      if(cave&&caveD<=npcD){e.preventDefault();exToggleCave();AudioSys.sfx('click')}
-      else if(near){e.preventDefault();StorySys.talk(near);AudioSys.sfx('click')}
+    if((e.code==='KeyE'||e.code==='Space')&&EX&&!$('#modalWrap').classList.contains('on')){
+      if(exInteractCandidate()){e.preventDefault();exInteractTap()}
     }
   });
 
@@ -20966,12 +20968,31 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 let __lastTouchEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-__lastTouchEnd<350)e.preventDefault();__lastTouchEnd=n},{passive:false});
 document.addEventListener('pointerdown',()=>{AudioSys.ensure();if(S.music&&!AudioSys.musicTimer)AudioSys.startMusic(false)},{once:false});
+function hasProgress(){return !!(S&&(S.started||S.tamer||Object.keys(S.owned||{}).length))}
+function showStartScreen(){
+  const el=document.getElementById('startScreen');if(!el)return;
+  const cont=document.getElementById('startContinueBtn');
+  if(cont)cont.disabled=!hasProgress();
+  el.classList.add('on');
+}
+function hideStartScreen(){const el=document.getElementById('startScreen');if(el)el.classList.remove('on')}
+function startContinue(){
+  if(!hasProgress())return;
+  hideStartScreen();AudioSys.sfx('click');
+  if(!S.tamer)showTamerSelect(true);
+  else if(!S.started)showStarter();
+  else showView('home');
+}
+function startNew(){
+  AudioSys.sfx('click');
+  if(hasProgress()){resetSave();return} /* xác nhận xóa trong modal, chưa xác nhận không mất save */
+  hideStartScreen();showTamerSelect(true);
+}
 function init(){
   // preload team + featured sprites
   S.team.forEach(id=>{const o=owned(id);if(o)loadImg(PET_BY_ID[id].stages[o.stage].file)});
   showView('home');
-  if(!S.tamer)showTamerSelect(true);
-  else if(!S.started)showStarter();
+  if(!TEST_MODE)showStartScreen();
   const q=new URLSearchParams(location.search);
   if(q.has('demo'))setupDemo(q.get('demo'));
   if(q.has('autotest'))runAutotest();
@@ -21012,6 +21033,7 @@ function runSkillHarness(){
   document.body.appendChild(d);document.title=d.textContent;
 }
 function setupDemo(kind){
+  hideStartScreen();
   S.started=true;S.story={chapter:12,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[1,2,3,4,5,6,7,8,9,10,11],ending:null};S.visitedRegions=['dien','nuoc','cay','tho','bang','am','hoa'];S.gold=99999;S.gems=9999;S.essence=999;S.food=999;S.orbs=99;S.campaignUnlocked=60;
   [41,2,64,26,35].forEach((id,i)=>{if(!S.owned[id])S.owned[id]={lv:24,star:3,stage:PET_BY_ID[id].stages.length-1,shards:50,xp:0,tier:2,pers:'tinhanh'}});
   S.team=[41,2,64,26,35];save();closeModal();showView('home');
@@ -21071,6 +21093,32 @@ function setupDemo(kind){
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
     updateExButtons();
     const tt=document.getElementById('toast');if(tt)tt.style.display='none'},350);
+  else if(kind==='mandautest')setTimeout(async()=>{const out=[];
+    showStartScreen();
+    out.push('startOn='+document.getElementById('startScreen').classList.contains('on'));
+    out.push('continueEnabled='+!document.getElementById('startContinueBtn').disabled);
+    startNew(); /* có tiến trình -> chỉ mở xác nhận, không xóa */
+    out.push('newAsksConfirm='+document.getElementById('modalWrap').classList.contains('on'),'saveKept='+!!S.started);
+    closeModal();startContinue();
+    out.push('continueHidesStart='+!document.getElementById('startScreen').classList.contains('on'));
+    S.tamer='hoa';ensureProf();await startExplore('cay');
+    EX.npcs=[];EX.nests=[];EX.caves=[];
+    const node=EX.matNodes[0];node.group='wood';node.tier=2;node.taken=false;
+    EX.x=node.x+60;EX.y=node.y+40;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    _interactState='';renderInteractFab();
+    const btn=document.getElementById('exTalkFab');
+    out.push('fabGather='+btn.textContent.includes('Chặt gỗ'),'noGatherBtn='+!document.getElementById('exGatherFab'));
+    const before=Object.values(S.mats).reduce((a,b)=>a+b,0);
+    exInteractTap();
+    out.push('gathered='+(Object.values(S.mats).reduce((a,b)=>a+b,0)-before));
+    const node2=EX.matNodes[1];node2.taken=false;node2.x=EX.x+110;node2.y=EX.y;
+    EX.npcs=[{id:'test_npc',name:'NPC Test',x:EX.x+40,y:EX.y}];
+    _interactState='';renderInteractFab();
+    out.push('fabNpc='+btn.textContent.includes('Nói chuyện'));
+    const d=document.createElement('div');d.id='mandautest';d.textContent='MANDAUTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },400);
   else if(kind==='team')showView('team');
   else if(kind==='tower')setTimeout(()=>startTower(),300);
   else if(kind==='capture')setTimeout(()=>{startCapture(0);setTimeout(()=>{const t=B.enemies[0];t.hp=t.maxHp*.4;updateCaptureBtn()},400)},300);
@@ -21458,6 +21506,53 @@ function drawMatNode(ctx,n,time){
       ctx.fillText('✦',Math.cos(a)*44,-34+Math.sin(a*1.4)*16)}ctx.globalAlpha=1}
   ctx.restore();
 }
+
+/* --- Nút tương tác gộp: nói chuyện / hang / ổ trứng / thu thập / chế tạo, gần nhất thắng --- */
+function exInteractCandidate(){
+  if(typeof EX==='undefined'||!EX)return null;
+  const cands=[];
+  const npc=window.StorySys?StorySys.findNearNpc(EX):null;
+  if(npc)cands.push({kind:'npc',obj:npc,d:Math.hypot(npc.x-EX.x,npc.y-EX.y),icon:'💬',label:'Nói chuyện',title:'Nói chuyện: '+npc.name});
+  const cave=exNearCave();
+  if(cave){const d=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):Math.hypot(cave.x-EX.x,cave.y-EX.y);
+    cands.push({kind:'cave',obj:cave,d,icon:EX.cave?'🚪':'🕳️',label:EX.cave?'Ra hang':'Vào hang',title:EX.cave?'Ra hang':'Vào hang'})}
+  if(EX.nests){let bn=null,bd=130;
+    EX.nests.forEach(n=>{if(n.taken)return;const d=Math.hypot(n.x-EX.x,n.y-EX.y);if(d<bd){bd=d;bn=n}});
+    if(bn){const alive=bn.guards.filter(g=>!g.dead).length;
+      cands.push({kind:'nest',obj:bn,d:bd,icon:'🥚',label:alive?'Ổ trứng':'Lụm trứng',
+        title:'Ổ trứng '+PET_BY_ID[bn.petId].name+(alive?' — còn '+alive+' con canh':' — lụm được!')})}}
+  const node=nearMatNode();
+  if(node){const g=matGroup(node.group),m=MAT_BY_ID[node.group+node.tier];
+    cands.push({kind:'gather',obj:node,d:Math.hypot(node.x-EX.x,node.y-EX.y),
+      icon:matIcon(m,30),label:g.verb,title:g.verb+' — '+g.node+' '+MAT_RARITIES[node.tier].name})}
+  if(cands.length)return cands.sort((a,b)=>a.d-b.d)[0];
+  if(nearCraftCenter())return{kind:'craft',obj:null,d:999,icon:'🛠️',label:'Chế tạo',title:'NPC Kinh Thành: chế tạo / rèn trang bị / bán nguyên liệu'};
+  return null;
+}
+let _interactState='';
+function renderInteractFab(){
+  const btn=document.getElementById('exTalkFab');if(!btn)return;
+  const c=exInteractCandidate();
+  const state=c?c.kind+':'+(c.obj&&(c.obj.id!==undefined?c.obj.id:c.obj.name||c.kind))+':'+c.label:'none';
+  if(state===_interactState)return;_interactState=state;
+  if(c){btn.classList.add('near');btn.title=c.title;btn.setAttribute('aria-label',c.title);
+    btn.innerHTML=c.icon+'<span class="fabName">'+c.label+'</span>'}
+  else{btn.classList.remove('near');btn.title='Gần NPC để nói chuyện, gần cây/mỏ để thu thập, gần cửa hang để vào hang';
+    btn.setAttribute('aria-label','Nói chuyện / thu thập');btn.innerHTML='💬'}
+}
+function exInteractTap(){
+  if(typeof EX==='undefined'||!EX)return;
+  const c=exInteractCandidate();
+  if(!c){toast('💬 Gần NPC để nói chuyện, gần bụi quả/cây gỗ/mỏ khoáng để thu thập, gần cửa hang để vào hang');return}
+  AudioSys.sfx('click');
+  if(c.kind==='npc')StorySys.talk(c.obj);
+  else if(c.kind==='cave')exToggleCave();
+  else if(c.kind==='gather')gatherMatNode(c.obj);
+  else if(c.kind==='craft')openCraftNPC('craft');
+  else if(c.kind==='nest'){const alive=c.obj.guards.filter(g=>!g.dead).length;
+    toast(alive?'🥚 Đàn canh còn '+alive+' con — hạ hết mới lụm được trứng!':'🥚 Lại sát ổ trứng để lụm!')}
+  _interactState='';renderInteractFab();
+}
 let _gatherFabState='';
 function updateGatherFab(){
   const btn=document.getElementById('exGatherFab');if(!btn)return;
@@ -21472,7 +21567,7 @@ function updateGatherFab(){
 }
 function exGatherTap(){
   const node=nearMatNode();
-  if(!node){toast('🧺 Lại gần bụi quả, khóm thuốc, cây gỗ hoặc mỏ khoáng (chấm màu trên minimap) rồi bấm Thu nhặt');return}
+  if(!node){toast('🧺 Lại gần bụi quả, khóm thuốc, cây gỗ hoặc mỏ khoáng (chấm màu trên minimap) rồi bấm nút thu thập');return}
   gatherMatNode(node);
 }
 /* --- Rơi lông vảy + cổ vật khi hạ thú --- */
@@ -21672,7 +21767,7 @@ document.addEventListener('keydown',e=>{
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
