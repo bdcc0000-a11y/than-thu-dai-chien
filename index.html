@@ -302,7 +302,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #saveFailBanner.on{display:block}#saveFailBanner button{margin-top:7px;background:#ffd34d;color:#3a2100;border-radius:10px;padding:7px 11px;font-weight:1000}
 
 /* Nghề thu nhặt + trang bị */
-#exGatherFab{right:160px;bottom:16px;width:58px;height:58px;font-size:21px;background:rgba(21,101,52,.45)}
+#exGatherFab{right:88px;bottom:96px;width:58px;height:58px;font-size:21px;background:rgba(21,101,52,.45)}
 #exGatherFab.on{background:rgba(22,163,74,.92);border-color:#bbf7d0}
 #exGatherFab svg{display:block;margin:0 auto}
 .matFrame{position:relative;display:inline-grid;place-items:center;width:52px;height:52px;flex:0 0 52px;border-radius:14px;background:radial-gradient(circle at 35% 28%,#ffffff2e,transparent 55%),linear-gradient(160deg,#1e2a5e,#0d1436);border:2px solid var(--rc,#cbd5e1);box-shadow:0 0 10px color-mix(in srgb,var(--rc,#cbd5e1) 55%,transparent),inset 0 0 0 2px #0006}
@@ -18938,7 +18938,7 @@ function finishOW(win,timeout=false){
       sub='Kéo đội vòng ra sau lưng địch, khóa mục tiêu pet yếu nhất và né vùng đỏ tuyệt kỹ nhé.';
       AudioSys.sfx('lose');vibrate(120);
     }
-    grantRewards(rewards);dropMatsFromKill(u);
+    grantRewards(rewards);
     const ups=petExpGain(win?58:12);
     save();renderRes();
     B=null;OW=null;
@@ -19934,7 +19934,7 @@ function exKill(u,killer){
       essence:Math.round((3+u.lv/3)*mult),gems:u.isBoss?(u.lootKey&&S.claimedLoot&&S.claimedLoot[u.lootKey]?0:80):(Math.random()<.18?6:0),orbs:Math.random()<.22?1:0,xp:14+u.lv*2};
     if(killer&&killer.pers==='mayman'&&Math.random()<.4){rewards.gems+=irand(4,12);rewards.food+=irand(6,18);setTimeout(()=>{if(EX)exFloater(u.x,u.y-112,'🍀 May mắn nhặt thêm đồ!','#86efac',true)},250)}
     if(u.lootKey){S.claimedLoot=S.claimedLoot||{};S.claimedLoot[u.lootKey]=1}
-    grantRewards(rewards);
+    grantRewards(rewards);dropMatsFromKill(u);
     if(killer&&!killer.dead&&kp){
       if(kp.k==='healkill'){const h=Math.round(killer.maxHp*kp.v/100);killer.hp=Math.min(killer.maxHp,killer.hp+h);exFloater(killer.x,killer.y-96,'🌿 +'+h,'#86efac',true)}
       if(kp.k==='shieldkill'){killer.shield=Math.max(killer.shield||0,Math.round(killer.maxHp*kp.v/100));exFloater(killer.x,killer.y-96,'🔰 Khiên thừa thắng','#7dd3fc',true)}
@@ -21458,9 +21458,12 @@ function drawMatNode(ctx,n,time){
       ctx.fillText('✦',Math.cos(a)*44,-34+Math.sin(a*1.4)*16)}ctx.globalAlpha=1}
   ctx.restore();
 }
+let _gatherFabState='';
 function updateGatherFab(){
   const btn=document.getElementById('exGatherFab');if(!btn)return;
   const node=(typeof EX!=='undefined'&&EX)?nearMatNode():null;
+  const state=node?node.id+':'+node.group+node.tier:'none';
+  if(state===_gatherFabState)return;_gatherFabState=state;
   if(node){const g=matGroup(node.group),m=MAT_BY_ID[node.group+node.tier];
     btn.classList.add('on');btn.title=g.verb+' — '+g.node+' '+MAT_RARITIES[node.tier].name;
     btn.innerHTML=matIcon(m,30)+'<span class="fabName">'+g.verb+'</span>';
