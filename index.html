@@ -12079,7 +12079,7 @@ function loadSave(){
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 loadSave();
 function owned(id){return S.owned[id]}
-function grantPet(id,shardsIfDup=0,tierBonus=0){
+function grantPet(id,shardsIfDup=0,tierBonus=0,opts=null){
   const tier=rollTier(tierBonus),pers=rollPersonality();
   if(S.owned[id]){
     const o=S.owned[id];
@@ -12087,9 +12087,9 @@ function grantPet(id,shardsIfDup=0,tierBonus=0){
     if(o.dupes.length>=20){
       const sh=shardsIfDup||(PET_BY_ID[id]._rar==='SSR'?12:PET_BY_ID[id]._rar==='SR'?8:5);
       o.shards+=sh;return{isNew:false,shards:sh,tier,pers,storageFull:true}}
-    o.dupes.push({tier,pers,at:Date.now()});
+    o.dupes.push({tier,pers,at:Date.now(),stage:opts?clamp(opts.stage||0,0,PET_BY_ID[id].stages.length-1):0,lv:opts?Math.max(1,opts.lv||1):1});
     return{isNew:false,shards:0,tier,pers,inStorage:true,dupeCount:o.dupes.length}}
-  S.owned[id]={lv:1,star:0,stage:0,shards:0,tier,pers};
+  S.owned[id]={lv:opts?Math.max(1,opts.lv||1):1,star:0,stage:opts?clamp(opts.stage||0,0,PET_BY_ID[id].stages.length-1):0,shards:0,tier,pers};
   if(S.team.length<5&&!S.team.includes(id))S.team.push(id);
   return{isNew:true,shards:0,tier,pers};
 }
@@ -12652,17 +12652,17 @@ function animateSpriteCanvas(canvas,pet,stageIdx,row=0,flip=false){
   detailAnim=requestAnimationFrame(loop);
 }
 let detailStage={};
-function dupeStats(id,tier,pers){
+function dupeStats(id,tier,pers,stage,lv){
   const o=owned(id);if(!o)return null;
   const keep={tier:o.tier,pers:o.pers};o.tier=tier;o.pers=pers;
-  const st=statsFor(id,o.lv,o.stage,o.star);
+  const st=statsFor(id,Math.max(o.lv,lv||1),stage!==undefined?stage:o.stage,o.star);
   o.tier=keep.tier;o.pers=keep.pers;return st;
 }
 function pickMainDupe(id,idx){
   const o=owned(id);if(!o||!o.dupes||!o.dupes[idx])return;
   const d=o.dupes[idx];
-  o.dupes[idx]={tier:o.tier||0,pers:o.pers||'tinhanh',at:Date.now()};
-  o.tier=d.tier;o.pers=d.pers;save();AudioSys.sfx('coin');vibrate(60);
+  o.dupes[idx]={tier:o.tier||0,pers:o.pers||'tinhanh',at:Date.now(),stage:o.stage,lv:o.lv};
+  o.tier=d.tier;o.pers=d.pers;if(d.stage!==undefined)o.stage=Math.max(o.stage,d.stage);o.lv=Math.max(o.lv,d.lv||1);save();AudioSys.sfx('coin');vibrate(60);
   toast(`⭐ Đã chọn con phẩm chất ${PET_TIERS[d.tier].name} làm pet chính! Con cũ vào kho trùng.`);
   openPet(id);
 }
@@ -12711,12 +12711,12 @@ function openPet(id,stageOverride=null){
       <span>Máu ${fmt(st.hp)} • Công ${st.atk} • Thủ ${st.def} • Tốc ${st.spd} • Chí mạng ${st.crit}%</span></div>
       <div class="cost">ĐANG DÙNG</div>
     </div>
-    ${(o.dupes||[]).map((d,i)=>{const ds=dupeStats(id,d.tier,d.pers);
+    ${(o.dupes||[]).map((d,i)=>{const ds=dupeStats(id,d.tier,d.pers,d.stage,d.lv);
       const dp=PERSONALITIES.find(x=>x.k===d.pers)||PERSONALITIES[3];
       const better=(ds.hp+ds.atk*6+ds.def*5)>(st.hp+st.atk*6+st.def*5);
       return `<div class="skillRow">
       <div class="sic" style="background:transparent;border:none;font-size:22px">📦</div>
-      <div><b>Con trùng ${i+1} • <span style="color:${PET_TIERS[d.tier].color}">Phẩm chất ${PET_TIERS[d.tier].name}</span> • ${dp.name} ${better?'• <span style="color:#52e6a8">mạnh hơn con chính!</span>':''}</b>
+      <div><b>Con trùng ${i+1} • Dạng ${(d.stage||0)+1} Lv${d.lv||1} • <span style="color:${PET_TIERS[d.tier].color}">Phẩm chất ${PET_TIERS[d.tier].name}</span> • ${dp.name} ${better?'• <span style="color:#52e6a8">mạnh hơn con chính!</span>':''}</b>
       <span>Máu ${fmt(ds.hp)} • Công ${ds.atk} • Thủ ${ds.def} • Tốc ${ds.spd} • Chí mạng ${ds.crit}%</span></div>
       <div style="display:flex;flex-direction:column;gap:5px">
         <button class="btn small" style="padding:7px 10px" onclick="G.pickMainDupe(${id},${i})">⭐ Chọn chính</button>
@@ -18167,7 +18167,7 @@ function throwOrb(){
   const success=Math.random()<chance;
   AudioSys.sfx('capture');vibrate([50,60,50]);
   if(success){
-    const gr=grantPet(target.id);
+    const gr=grantPet(target.id,0,0,{stage:target.stage,lv:target.lv});
     S.stats.captures++;B.captured=true;save();
     closeModal();B.paused=false;
     addFloater(target.x,target.y-80,gr.isNew?'🔮 BẮT THÀNH CÔNG!':`🔮 +${gr.shards} MẢNH`,'#ffd34d',true);
@@ -19200,26 +19200,23 @@ function exSpawnWild(nearBoss=false){
   const zone=exZoneAt(tx,ty);
   const dist=EX.cave?140:Math.hypot(tx-200,ty-200);
   const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/24)-2+irand(-1,2),1,75);
-  // Càng xa trung tâm -> tỉ lệ gặp Pet Hiếm (id>40 / id>60) & Biến Dị Hoàng Kim (isRare) càng cao!
-  const elemPool=PETS.filter(p=>p._elem===zone.elem);
-  const rarePool=PETS.filter(p=>p.id>40);
-  const mythicPool=PETS.filter(p=>p.id>60);
-  let pickPet=()=>{
-    if(dist>=165&&mythicPool.length&&Math.random()<.85)return pick(mythicPool);
-    if(dist>=122&&rarePool.length&&Math.random()<.68)return pick(rarePool);
-    if(dist>=62&&rarePool.length&&Math.random()<.28)return pick(rarePool);
-    return elemPool.length&&Math.random()<.72?pick(elemPool):pick(PETS);
-  };
+  // Phân bố hiếm theo khoảng cách từ Kinh Thành: trung tâm đa phần pet thường,
+  // càng xa SR tăng dần, SSR chỉ thật sự hiếm ở vùng xa/góc/hang sâu.
+  const band=dist<60?[.85,.14,.01]:dist<120?[.65,.30,.05]:dist<165?[.40,.45,.15]:[.20,.45,.35];
+  const poolByRar=r=>{const all=PETS.filter(p=>p._rar===r);const same=all.filter(p=>p._elem===zone.elem);
+    return same.length&&Math.random()<.7?same:all};
+  let pickPet=()=>{const r=Math.random();
+    return pick(poolByRar(r<band[0]?'R':r<band[0]+band[1]?'SR':'SSR'))};
   const pet=pickPet();
-  const rareChance=dist>=165?.48:dist>=122?.26:dist>=62?.08:.02;
+  const rareChance=dist>=165?.18:dist>=120?.08:dist>=60?.03:.01;
   const isRare=nearBoss||Math.random()<rareChance;
-  const stageBonus=dist>=165?2:dist>=122?1:0;
-  const stage=clamp((lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0)+stageBonus,0,pet.stages.length-1);
+  const stageBonus=0;const stageCap=dist<50?1:dist<100?2:99;
+  const stage=clamp((lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0)+stageBonus,0,Math.min(stageCap,pet.stages.length-1));
   const packSize=nearBoss?1:(Math.random()<.42?irand(2,3):1);
   const pack=[];
   for(let i=0;i<packSize;i++){
     const p2=i===0?pet:pickPet();
-    const st2=clamp((lv>=21?p2.stages.length-1:lv>=13?Math.min(2,p2.stages.length-1):lv>=6?1:0)+stageBonus,0,p2.stages.length-1);
+    const st2=clamp((lv>=21?p2.stages.length-1:lv>=13?Math.min(2,p2.stages.length-1):lv>=6?1:0)+stageBonus,0,Math.min(stageCap,p2.stages.length-1));
     const star=isRare?(dist>=165?3:2):0;
     const u=exMakeUnit('enemy',p2.id,lv+(isRare?2:0),st2,star,(tx+.5)*EX_TILE+rand(-46,46),(ty+.5)*EX_TILE+rand(-40,40),nearBoss);
     u.isRare=isRare&&i===0;
@@ -20141,10 +20138,10 @@ function throwGourd(gid){
   setTimeout(()=>{
     if(!EX)return;target.capturing=false;
     if(Math.random()<chance){
-      const gr=grantPet(target.id,0,g.id*.012);S.stats.captures++;save();renderRes();
+      const gr=grantPet(target.id,0,g.id*.012,{stage:target.stage,lv:target.lv});S.stats.captures++;save();renderRes();
       AudioSys.sfx('captureOk');exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':gr.inStorage?'📦 VÀO KHO PET TRÙNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
       EX.vfx.spawnSparks(target.x,target.y,[g.color,'#ffd34d','#fff'],40,240);
-      toast(gr.isNew?`🎉 Bắt được ${target.pet.name} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.inStorage?`📦 ${target.pet.name} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name} đã vào kho pet trùng (${gr.dupeCount} con) — mở chi tiết pet để so sánh, chọn con chính!`:`🍐 Kho trùng đầy, nhận +${gr.shards} mảnh ${target.pet.name}`);
+      toast(gr.isNew?`🎉 Bắt được ${target.pet.name} Dạng ${target.stage+1} Lv${target.lv} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.inStorage?`📦 ${target.pet.name} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name} đã vào kho pet trùng (${gr.dupeCount} con) — mở chi tiết pet để so sánh, chọn con chính!`:`🍐 Kho trùng đầy, nhận +${gr.shards} mảnh ${target.pet.name}`);
       target.hp=0;target.dead=true;target.deathT=0;
       if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
       setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
