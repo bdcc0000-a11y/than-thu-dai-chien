@@ -181,18 +181,20 @@
       const introduced = chapters.length && Math.min(...chapters) <= st.chapter;
       if (!introduced) return; // chưa tới đoạn của NPC này
       const inCurrentChapter = chapters.includes(st.chapter) && cur && cur.region === regionId;
-      const ambientHome = n.region === regionId && Math.min(...chapters) < st.chapter;
-      // Địch/thủ hộ của chương sau (vd Xích Nha Ch.11) không đứng chờ sẵn ở vùng nhà.
-      const futureBoss = chapters.some((c) => c > st.chapter) && CHAPTER_BOSS[st.chapter] !== n.id
-        && Object.values(CHAPTER_BOSS).includes(n.id) && !inCurrentChapter;
-      if (!inCurrentChapter && !(ambientHome && !futureBoss)) return;
+      // Chỉ NPC thật sự liên quan đoạn hiện tại mới xuất hiện: Boss chương,
+      // người cho mượn pet đoạn này, NPC lựa chọn của chương, Hắc Khôi lộ diện.
+      // NPC đoạn cũ không đứng đông ở trung tâm nữa — gặp lại khi truyện gọi tên.
+      const relevant = CHAPTER_BOSS[st.chapter] === n.id || isSupportSegment(n, st.chapter)
+        || (n.storyChoice && CHOICE_CHAPTER[n.storyChoice.flag] === st.chapter)
+        || n.id === 'npc_20_hac_khoi';
+      if (!inCurrentChapter || !relevant) return;
       let tx = n.pos[0], ty = n.pos[1];
       // Đoạn Chương 1 quanh Thị Trấn Trung Tâm vùng Điện để người chơi gặp ngay.
       if (st.chapter === 1 && regionId === 'dien') {
         const town = {
-          npc_01_xich_diem: [197, 205], npc_07_thiet_cuong: [206, 203],
-          npc_08_ba_muc_thao: [194, 201], npc_30_loi_thiet: [212, 206],
-          npc_31_loi_hoang_ho: [208, 204], npc_05_nguoi_gac: [203, 203],
+          npc_01_xich_diem: [196, 198], npc_07_thiet_cuong: [205, 198],
+          npc_08_ba_muc_thao: [192, 200],
+          npc_31_loi_hoang_ho: [214, 196],
         };
         if (town[n.id]) { tx = town[n.id][0]; ty = town[n.id][1]; }
       }
@@ -301,7 +303,7 @@
     const topY = groundY - size * 0.88 + bob;
 
     ctx.save();
-    const ringCol = isEnemy
+    const ringCol = n.town ? '#ffd34d' : isEnemy
       ? (defeated ? '#94a3b8' : '#ef4444')
       : isNeutral ? '#facc15'
       : active ? '#38bdf8' : '#22c55e';
@@ -322,7 +324,7 @@
     }
 
     // Floating quest / status badge
-    const badge = isEnemy
+    const badge = n.town ? n.roleLabel : isEnemy
       ? (defeated ? '✅ Đã phá Ấn' : '⚔️ PHE ĐỊCH')
       : isNeutral ? '🌟 THỦ HỘ'
       : active ? '⭐ PET MƯỢN' : supportNow ? '🤝 HỖ TRỢ' : recruited ? '💬 Đã gặp' : '❗ CỐT TRUYỆN';
@@ -331,16 +333,16 @@
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.88)';
     ctx.font = '900 15px system-ui';
     ctx.strokeText(badge, Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + ((global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750) - 110, n.x)), topY - 16);
-    ctx.fillStyle = isEnemy ? '#fda4af' : isNeutral ? '#fde047' : '#86efac';
+    ctx.fillStyle = n.town ? '#ffd34d' : isEnemy ? '#fda4af' : isNeutral ? '#fde047' : '#86efac';
     ctx.fillText(badge, Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + ((global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750) - 110, n.x)), topY - 16);
 
     ctx.font = '1000 17px system-ui';
     const shortName=n.name.replace(/\s*\([^)]*\)/,'');
     const _vw = (global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750;
     const _lx = Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + _vw - 110, n.x));
-    ctx.strokeText(`${shortName} (Lv.${n.level})`, _lx, topY - 3);
+    ctx.strokeText(n.town ? shortName : `${shortName} (Lv.${n.level})`, _lx, topY - 3);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${shortName} (Lv.${n.level})`, _lx, topY - 3);
+    ctx.fillText(n.town ? shortName : `${shortName} (Lv.${n.level})`, _lx, topY - 3);
     ctx.restore();
   }
 
@@ -406,7 +408,7 @@
       const doneCh = st.chapter;
       st.completedChapters.push(doneCh);
       st.dongTam = Math.min(100, (st.dongTam || 50) + 8);
-      if (global.grantRewards) global.grantRewards({ gems: 120, gold: 3000, essence: 45, orbs: 4 });
+      st.pendingReport = doneCh; // về báo Người Dẫn Truyện ở Kinh Thành mới nhận thưởng + mở chương kế
       // Hết đoạn: pet mượn của chương này tự trở về với NPC kèm lời chia tay.
       if (st.borrowed && st.borrowed.chapter === doneCh) {
         const line = farewellLine(borrowedNpc(st) || npc, doneCh);
@@ -416,15 +418,13 @@
         st.activeAllies = [];
         if (global.EX) { global.EX.allies = []; global.EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 }; }
       }
-      if (doneCh < 12) st.chapter = doneCh + 1;
       if (global.save) global.save();
       if (global.renderRes) global.renderRes();
       if (global.EX) {
-        const next = chapterData(st.chapter);
         global.EX.banner = doneCh >= 12
-          ? '🏆 ĐÃ PHÁ ẤN VÔ HỒN ĐẾ — ĐẠI KẾT CỤC!'
-          : `🏆 QUA CHƯƠNG ${doneCh}! Mở Chương ${st.chapter}: ${next ? next.title : ''}`;
-        global.EX.bannerT = 3.6;
+          ? '🏆 ĐÃ PHÁ ẤN VÔ HỒN ĐẾ! Về Kinh Thành báo Người Dẫn Truyện để nhận Đại Kết Cục!'
+          : `🏆 ĐÃ PHÁ ẤN BOSS CHƯƠNG ${doneCh}! Về Kinh Thành gặp 🧭 Người Dẫn Truyện báo cáo để mở chương kế!`;
+        global.EX.bannerT = 4.2;
       }
     } else if (global.EX) {
       global.EX.banner = `🏆 ĐÃ PHÁ ẤN ${npc.name.toUpperCase()}!`;
@@ -752,6 +752,11 @@
     supportHeal,
     supportChapters: (id) => supportChapters(getNpcById(id)),
     chapterBoss: () => CHAPTER_BOSS[ensureStoryState().chapter],
+    bossId: (ch) => CHAPTER_BOSS[ch],
+    chapterData: (ch) => chapterData(ch || ensureStoryState().chapter),
+    chapterRec: (ch) => chapterRec(ch || ensureStoryState().chapter),
+    npcById: (id) => getNpcById(id),
+    supportNpcs: (ch) => getStoryData().npcs.filter((n) => isSupportSegment(n, ch || ensureStoryState().chapter)),
     warp: warpToNpc,
     openJournal: openStoryJournal,
   };

@@ -381,7 +381,6 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
   <nav class="bottomnav" id="bottomNav">
     <button onclick="G.enterExplore()"><span class="ic">🧭</span>Khám phá</button>
     <button data-view="team"><span class="ic">⚔️</span>Đội hình</button>
-    <button data-view="hatch"><span class="ic">🥚</span>Ấp trứng</button>
     <button data-view="dex"><span class="ic">📖</span>Đồ giám</button>
   </nav>
 </div>
@@ -12793,11 +12792,9 @@ function openMenu(){
     <button class="skillRow" onclick="G.openRegionMap()"><div class="sic" style="--c1:#7dd3fc;--c2:#0369a1">🗺️</div><div><b>Bản đồ đại lục</b><span>7 vùng, khóa theo cốt truyện</span></div></button>
     <button class="skillRow" onclick="G.goView('team')"><div class="sic" style="--c1:#fda4af;--c2:#e11d48">⚔️</div><div><b>Đội hình</b><span>1 pet ra trận + 4 dự bị</span></div></button>
     <button class="skillRow" onclick="G.goView('dex')"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">📖</div><div><b>Đồ giám</b><span>${TOTAL_PETS} pet • ${TOTAL_STAGES} dạng • ${TOTAL_SKILLS} skill</span></div></button>
-    <button class="skillRow" onclick="G.goView('hatch')"><div class="sic" style="--c1:#fbcfe8;--c2:#db2777">🥚</div><div><b>Ấp trứng</b><span>Kho trứng lụm ngoài map (${(S.eggs||[]).length} trứng)</span></div></button>
     <button class="skillRow" onclick="G.openMatBag()"><div class="sic" style="--c1:#4ade80;--c2:#15803d">🧺</div><div><b>Túi đồ & 4 nghề</b><span>Thu nhặt Lv${profLv('gather')} • Chặt gỗ Lv${profLv('wood')} • Đào khoáng Lv${profLv('mine')} • Đi săn Lv${profLv('hunt')}</span></div></button>
     <button class="skillRow" onclick="G.openGear()"><div class="sic" style="--c1:#ffd34d;--c2:#b45309">🛡️</div><div><b>Trang bị nhân vật</b><span>Chế từ nguyên liệu, tăng sức mạnh pet ra trận</span></div></button>
-    <button class="skillRow" onclick="G.openCraftNPC('craft')"><div class="sic" style="--c1:#f0abfc;--c2:#a21caf">🏰</div><div><b>NPC Kinh Thành</b><span>Chế thức ăn/thuốc/hồ lô/trang bị, bán nguyên liệu lấy gold</span></div></button>
-    <button class="skillRow" onclick="G.openQuests()"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">🎯</div><div><b>Nhiệm vụ & thành tựu</b><span>Thưởng gold</span></div></button>
+    <button class="skillRow" onclick="G.warpTownNpc('guide')"><div class="sic" style="--c1:#f0abfc;--c2:#a21caf">🏰</div><div><b>Về Kinh Thành gặp NPC</b><span>Dẫn truyện • Nhiệm vụ • Chế tạo • Ấp trứng • Thương nhân</span></div></button>
     <button class="skillRow" onclick="G.openStoryJournal()"><div class="sic" style="--c1:#c4b5fd;--c2:#7c3aed">📖</div><div><b>Truyện</b><span>Cốt truyện 12 chương</span></div></button>
     <button class="skillRow" onclick="G.claimDaily()"><div class="sic" style="--c1:#fde047;--c2:#f59e0b">${dailyReady?'🌞':'✅'}</div><div><b>Quà ngày</b><span>${dailyReady?'Nhận gold hôm nay':'Hôm nay đã nhận'}</span></div></button>
     <button class="skillRow" onclick="G.claimIdle()"><div class="sic" style="--c1:#fda4af;--c2:#f43f5e">🎁</div><div><b>Rương treo máy</b><span>${idle.mins>=5?'Đã tích '+idle.mins+' phút — nhận gold':'Đang tích lũy gold'}</span></div></button>
@@ -12819,7 +12816,7 @@ function howTo(){
   🍐 Đánh pet hoang xuống dưới <b>45% máu</b> rồi bấm nút hồ lô để bắt. Vuốt ngang trên nút hồ lô để đổi 6 bậc bình, hồ lô càng xịn tỉ lệ bắt càng cao.<br>
   🍖 Vuốt ngang nút hồi máu để đổi món, bấm để dùng. 💬 gần NPC để nói chuyện, gần cửa hang nút đổi thành 🕳️ để vào hang.<br>
   🧺 <b>4 nghề hành tẩu:</b> Thu nhặt (quả + cây thuốc), Chặt gỗ, Đào khoáng, Đi săn (lông vảy + cổ vật từ hạ thú). Mỗi nghề cấp riêng, càng xa càng xịn, pet mang theo hợp nghề tăng tỉ lệ đồ xịn. Đứng gần bụi quả/khóm thuốc/cây gỗ/mỏ khoáng, <b>vòng thu thập chạy quanh nút tương tác</b> — đứng yên vòng đầy là thu được; nguyên liệu càng hiếm thu càng lâu, cấp nghề càng cao thu càng nhanh, bị địch đánh sẽ ngắt vòng.<br>🪙 <b>Gold là tiền tệ duy nhất.</b> Thức ăn, thuốc, hồ lô, trang bị đều phải <b>chế tạo</b> từ nguyên liệu tại NPC Kinh Thành; bán nguyên liệu/cổ vật nhận gold.<br>
-  🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), trứng càng đẹp phẩm chất càng cao.<br>
+  🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), đem về <b>NPC Ấp Trứng ở Kinh Thành</b> ấp nở. 🧭 <b>Người Dẫn Truyện</b> ở trung tâm chỉ mục tiêu chương, hạ Boss xong về báo cáo mới mở chương kế. 🎯 NPC Nhiệm Vụ giao việc hành tẩu thưởng gold.<br>
   🗺️ Map mở theo thứ tự cốt truyện 12 chương, càng xa Kinh Thành pet càng mạnh và càng hiếm. Lên cấp 6 / 13 / 21 để tiến hóa dạng mới.</p>
   <div class="actionRow"><button class="btn" onclick="G.closeModal()">Đã hiểu, chiến thôi!</button></div>`);
 }
@@ -13109,7 +13106,7 @@ function openPet(id,stageOverride=null){
       <button class="btn" ${canEvolve?'':'disabled'} onclick="G.evolve(${id})">🧬<br>Tiến hóa</button>
       <button class="btn pink" ${o.star<5?'':'disabled'} onclick="G.starUp(${id})">⭐<br>Nâng sao</button>`
     :`<button class="btn pink" onclick="G.closeModal();G.openRegionMap()">🍐<br>Đi săn pet</button>
-      <button class="btn" onclick="G.closeModal();G.showView('hatch')">🥚<br>Ấp trứng</button>`}
+      <button class="btn" onclick="G.warpTownNpc('hatch')">🥚<br>Ấp trứng tại NPC</button>`}
     </div>
   </div>
   <div class="formTabs">${p.stages.map((s,i)=>`<button class="chip ${i===stage?'on':''}" onclick="G.openPet(${id},${i})">${i===3?'👑 ':''}Dạng ${i+1}: ${esc(s.name)}${o&&i>o.stage?' 🔒':''}</button>`).join('')}</div>
@@ -17844,11 +17841,11 @@ function eggCss(elem,size,tier=1){let c=ELEM_EGG[elem]||ELEM_EGG['Linh'];
   const glow=tier===3?`,0 0 22px #f472b6,0 0 8px #ffd34d`:tier===2?`,0 0 15px ${tc}`:tier===1?`,0 0 7px ${tc}66`:'';
   const spots=tier===0?'':`,radial-gradient(circle at 68% 58%,${c[2]} 0 9%,transparent 10%),radial-gradient(circle at 30% 72%,${c[2]} 0 7%,transparent 8%),radial-gradient(circle at 58% 30%,${c[2]} 0 6%,transparent 7%)`;
   return `display:inline-block;width:${size}px;height:${Math.round(size*1.25)}px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:${tier===3?3:tier===2?2.5:2}px solid ${tc};background:${spots?spots.slice(1)+',':''}radial-gradient(circle at 32% 26%,#fff 0 12%,${c[0]} 26%,${c[1]} 62%,${c[2]} 100%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.35)${glow};position:relative`}
-function renderHatch(){
+function hatchHtml(){
   if(!Array.isArray(S.eggs))S.eggs=[];
   const groups={};S.eggs.forEach((e,i)=>{const k=e.id+'_'+(e.tier||0);(groups[k]=groups[k]||[]).push(i)});
   const ids=Object.keys(groups).map(k=>{const[a,b]=k.split('_');return{id:+a,tier:+b,key:k}}).sort((x,y)=>y.tier-x.tier);
-  $('#view-hatch').innerHTML=`
+  return `
   <div class="secTitle" style="margin-top:2px">🥚 Kho trứng lụm ngoài map <small>${S.eggs.length} trứng</small></div>
   <div class="card">
     <p class="smallMuted" style="margin:0">Trứng chỉ lụm ngoài map, không mua được. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ. <b>Trứng càng đẹp phẩm chất càng cao</b>: nhạt xám là Thường, đốm rõ Tinh anh, rực vân sáng Hoàn hảo, phát sáng lấp lánh là Siêu cấp.</p>
@@ -17863,11 +17860,18 @@ function renderHatch(){
   <div class="card mt center"><div style="font-size:44px">🪺</div>
   <b>Chưa có trứng nào</b>
   <p class="smallMuted">Ra khám phá thế giới mở, tìm chấm trứng trên minimap. Lại gần ổ, đàn pet cùng loài sẽ lao ra bảo vệ — thắng đàn rồi chạm vào ổ để lụm trứng.</p>
-  <button class="btn blue" onclick="G.startExplore()">🧭 Đi tìm ổ trứng</button></div>`}`;
+  <button class="btn blue" onclick="G.closeModal();G.startExplore()">🧭 Đi tìm ổ trứng</button></div>`}`;
+}
+function renderHatch(){$('#view-hatch').innerHTML=hatchHtml()}
+function openHatchNPC(){
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>🥚 Bà Ấp Trứng — Kinh Thành</h2>
+  <p class="sub">“Trứng lụm ngoài ổ đem về đây, ta ấp nở đúng loài, đúng phẩm chất cho. Trứng càng đẹp nở pet càng xịn!”</p>
+  ${hatchHtml()}`);
 }
 function hatch(i){
   if(!Array.isArray(S.eggs))S.eggs=[];
-  const egg=S.eggs[i];if(!egg){toast('🥚 Không còn trứng này trong kho');renderHatch();return}
+  const egg=S.eggs[i];if(!egg){toast('🥚 Không còn trứng này trong kho');openHatchNPC();return}
   S.eggs.splice(i,1);S.stats.hatches=(S.stats.hatches||0)+1;
   const id=egg.id,g=grantPet(id,0,0,{tier:egg.tier}),p=PET_BY_ID[id];
   save();AudioSys.sfx('hatch');vibrate([40,30,80]);renderRes();
@@ -17876,7 +17880,7 @@ function hatch(i){
   <button class="hatchCard" onclick="G.openPet(${id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0,'spriteBox','',g.tier)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span style="color:${PET_TIERS[g.tier].color}">Phẩm chất ${PET_TIERS[g.tier].name}</span><span>${g.isNew?'🆕 PET MỚI!':g.inStorage?`📦 Vào kho trùng • Phẩm chất ${PET_TIERS[g.tier].name}`:`+${g.shards} mảnh`}</span></button>
   </div>
   <p class="smallMuted center mt">Chạm vào pet để xem chi tiết. Còn ${S.eggs.length} trứng trong kho.</p>
-  <div class="actionRow"><button class="btn ghost" onclick="G.closeModal();G.renderHatch()">Đóng</button>
+  <div class="actionRow"><button class="btn ghost" onclick="G.openHatchNPC()">🥚 Về kho trứng của Bà</button>
   ${S.eggs.length?`<button class="btn pink" onclick="G.hatch(0)">🥚 Ấp tiếp</button>`:''}</div>`);
 }
 
@@ -17908,7 +17912,7 @@ function claimQuest(id){
   const q=QUESTS.find(x=>x.id===id);if(!q||S.questsClaimed[id]||q.get()<q.goal)return;
   S.questsClaimed[id]=true;grantRewards(q.reward);save();AudioSys.sfx('coin');toast(`🎯 Nhận ${rewardText(q.reward).join(' • ')}`);renderRes();openQuests();
 }
-function openShop(){toast('🛠️ Không còn cửa hàng tiền tệ — mọi thứ chế tạo tại NPC Kinh Thành, bán nguyên liệu lấy gold');openCraftNPC('craft')}
+function openShop(){toast('🛠️ Không còn cửa hàng tiền tệ — về Kinh Thành gặp NPC chế tạo/thương nhân');warpTownNpc('merchant')}
 function buyItem(){openShop()}
 /* ---------- Modes setup ---------- */
 function avgTeamLv(){return S.team.length?S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length:1}
@@ -19796,10 +19800,12 @@ async function startExplore(regionId,subIdx){
   $('#exZone').textContent=exZoneAt(Math.floor(EX.x/EX_TILE),Math.floor(EX.y/EX_TILE)).name;
   window.S=S;window.EX=EX;window.PETS=PETS;window.PET_BY_ID=PET_BY_ID;window.AudioSys=AudioSys;
   if(window.StorySys)StorySys.initRegion(EX,regionId);
+  spawnTownNpcs();
   $('#explore').classList.add('on');
   layoutExplore();renderExPets();updateExButtons();
   AudioSys.ensure();AudioSys.startMusic(regionId);
-  toast(region.name+' 400×400 • 16 hang động • 12 Bí Mật Cổ (chấm lam) • 4 Thánh Vực góc xa!');
+  const _obj=storyObjective();
+  toast('🧭 Mục tiêu: '+_obj.text);
   EX.raf=requestAnimationFrame(exLoop);
 }
 function layoutExplore(){
@@ -20381,7 +20387,7 @@ function exLoop(now){
           if(!Array.isArray(S.eggs))S.eggs=[];
           S.eggs.push({id:nest.petId,tier:nest.tier||0,at:Date.now()});S.stats.eggs=(S.stats.eggs||0)+1;S.stats.nests=(S.stats.nests||0)+1;save();renderRes();
           const pet=PET_BY_ID[nest.petId];
-          EX.banner='🥚 Lụm được Trứng '+pet.name+' phẩm chất '+PET_TIERS[nest.tier||0].name+'! Vào Ấp trứng để nở.';EX.bannerT=2.8;
+          EX.banner='🥚 Lụm được Trứng '+pet.name+' phẩm chất '+PET_TIERS[nest.tier||0].name+'! Đem về NPC Ấp Trứng ở Kinh Thành để nở.';EX.bannerT=2.8;
           exFloater(nest.x,nest.y-84,'🥚 +1 Trứng '+pet.name,'#ffd34d',true);
           EX.vfx.spawnSparks(nest.x,nest.y-24,['#ffd34d','#fff','#f0abfc'],40,240);
           AudioSys.sfx('win');vibrate([40,30,80]);
@@ -20589,8 +20595,9 @@ function drawExplore(time){
       ctx.arc(mx+s.x/(EX_W*EX_TILE)*mw,my+s.y/(EX_H*EX_TILE)*mh,2.5,0,7);ctx.fill()});
     // 36 NPC Cốt Truyện (Xanh lá = Phe ta, Đỏ cam = Tướng địch, Vàng = Thủ hộ)
     if(EX.npcs)EX.npcs.forEach(n=>{
-      ctx.fillStyle=n.faction==='enemy'?'#f97316':n.faction==='neutral'?'#fde047':'#22c55e';
-      ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,2.9,0,7);ctx.fill();
+      ctx.fillStyle=n.town?'#ffd34d':n.faction==='enemy'?'#f97316':n.faction==='neutral'?'#fde047':'#22c55e';
+      ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,n.town?3.4:2.9,0,7);ctx.fill();
+      if(n.town){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}
     });
   }
   (EX.matNodes||[]).forEach(n=>{if(n.taken)return;
@@ -21167,6 +21174,35 @@ function setupDemo(kind){
     renderGatherRingUI();EX.paused=true;
     const tt=document.getElementById('toast');if(tt)tt.style.display='none'},400);
   else if(kind==='team')showView('team');
+  else if(kind==='npccenter')setTimeout(async()=>{S.tamer='hoa';S.started=true;
+    S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:0,pendingReport:null};
+    await startExplore('dien');EX.x=200.5*EX_TILE;EX.y=206.5*EX_TILE;
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none'},400);
+  else if(kind==='npc2test')setTimeout(async()=>{const out=[];
+    S.tamer='hoa';S.started=true;ensureProf();
+    S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:0,pendingReport:null};
+    S.eggs=[{id:2,tier:1,at:Date.now()}];MAT_ITEMS.forEach(m=>{S.mats[m.id]=10});S.gold=5000;S.townQuest=null;S.townQuestDone=0;
+    await startExplore('dien');
+    const town=(EX.npcs||[]).filter(n=>n.town),story=(EX.npcs||[]).filter(n=>!n.town);
+    out.push('townNpcs='+town.map(n=>n.role).join(','),'storyNpcs='+story.length+':'+story.map(n=>n.id).join(','));
+    openGuideNpc();out.push('guideCh1='+document.getElementById('modalBox').textContent.includes('Chương 1'));
+    out.push('objective='+storyObjective().step);
+    openQuestNpc();acceptTownQuest();out.push('questAccepted='+!!S.townQuest.accepted);
+    S.prof.gathered=(S.townQuest.base||0)+S.townQuest.goal;const g0=S.gold;claimTownQuest();
+    out.push('questGold='+(S.gold-g0),'questDone='+S.townQuestDone);
+    openCraftNPC('craft','craft');out.push('craftNpc='+document.getElementById('modalBox').textContent.includes('Dược Sư'));
+    const f0=S.food;craftRecipe('meal');out.push('craftedMeal='+(S.food-f0));
+    openHatchNPC();out.push('hatchNpc='+document.getElementById('modalBox').textContent.includes('Bà Ấp Trứng'),'eggs='+S.eggs.length);
+    hatch(0);out.push('hatchedEggsLeft='+S.eggs.length);
+    openMenu();const menu=document.getElementById('modalBox').textContent;
+    out.push('menuGuideNpc='+menu.includes('Về Kinh Thành gặp NPC'));
+    S.story.pendingReport=1;const g1=S.gold;claimStoryReport();
+    out.push('reportChapter='+S.story.chapter,'reportGold='+(S.gold-g1));
+    closeModal();EX.x=200.5*EX_TILE;EX.y=208*EX_TILE;
+    const d=document.createElement('div');d.id='npc2test';d.textContent='NPC2TEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },400);
   else if(kind==='tower')setTimeout(()=>startTower(),300);
   else if(kind==='capture')setTimeout(()=>{startCapture(0);setTimeout(()=>{const t=B.enemies[0];t.hp=t.maxHp*.4;updateCaptureBtn()},400)},300);
   else if(kind==='battle2')setTimeout(()=>{startCampaign(30);setTimeout(()=>{B.players.concat(B.enemies).forEach(u=>{u.x=u.baseX;u.entered=1;u.animRow=0});B.energy=90;B.time=2;playCard(0)},500)},300);
@@ -21572,7 +21608,7 @@ function exInteractCandidate(){
   if(typeof EX==='undefined'||!EX)return null;
   const cands=[];
   const npc=window.StorySys?StorySys.findNearNpc(EX):null;
-  if(npc)cands.push({kind:'npc',obj:npc,d:Math.hypot(npc.x-EX.x,npc.y-EX.y),icon:'💬',label:'Nói chuyện',title:'Nói chuyện: '+npc.name});
+  if(npc)cands.push({kind:'npc',obj:npc,d:Math.hypot(npc.x-EX.x,npc.y-EX.y),icon:npc.town?npc.icon:'💬',label:npc.town?npc.actionLabel:'Nói chuyện',title:(npc.town?npc.roleLabel+' — ':'Nói chuyện: ')+npc.name});
   const cave=exNearCave();
   if(cave){const d=cave==='exit'?Math.hypot(EX.x-15.5*EX_TILE,EX.y-28*EX_TILE):Math.hypot(cave.x-EX.x,cave.y-EX.y);
     cands.push({kind:'cave',obj:cave,d,icon:EX.cave?'🚪':'🕳️',label:EX.cave?'Ra hang':'Vào hang',title:EX.cave?'Ra hang':'Vào hang'})}
@@ -21586,7 +21622,6 @@ function exInteractCandidate(){
     cands.push({kind:'gather',obj:node,d:Math.hypot(node.x-EX.x,node.y-EX.y),
       icon:matIcon(m,30),label:g.verb,title:g.verb+' — '+m.name+' ('+MAT_RARITIES[node.tier].name+'), đứng yên '+gatherNodeTime(node).toFixed(1)+'s vòng đầy là thu'})}
   if(cands.length)return cands.sort((a,b)=>a.d-b.d)[0];
-  if(nearCraftCenter())return{kind:'craft',obj:null,d:999,icon:'🛠️',label:'Chế tạo',title:'NPC Kinh Thành: chế tạo / rèn trang bị / bán nguyên liệu'};
   return null;
 }
 let _interactState='';
@@ -21605,12 +21640,11 @@ function exInteractTap(){
   const c=exInteractCandidate();
   if(!c){toast('💬 Gần NPC để nói chuyện, gần bụi quả/cây gỗ/mỏ khoáng để thu thập, gần cửa hang để vào hang');return}
   AudioSys.sfx('click');
-  if(c.kind==='npc')StorySys.talk(c.obj);
+  if(c.kind==='npc'){if(c.obj.town)openTownNpc(c.obj.role);else StorySys.talk(c.obj)}
   else if(c.kind==='cave')exToggleCave();
   else if(c.kind==='gather'){const ch=EX.gatherChan;
     if(ch&&ch.nodeId===c.obj.id)toast('🧺 Đang '+matGroup(c.obj.group).verb.toLowerCase()+' — đứng yên, vòng đầy là thu được (còn '+Math.max(0,ch.dur-ch.t).toFixed(1)+'s)');
     else updateGatherRing(0)}
-  else if(c.kind==='craft')openCraftNPC('craft');
   else if(c.kind==='nest'){const alive=c.obj.guards.filter(g=>!g.dead).length;
     toast(alive?'🥚 Đàn canh còn '+alive+' con — hạ hết mới lụm được trứng!':'🥚 Lại sát ổ trứng để lụm!')}
   _interactState='';renderInteractFab();
@@ -21690,9 +21724,9 @@ function openMatBag(){
   ${MAT_GROUPS.map(g=>`<div class="secTitle" style="margin:12px 0 7px">${jobOf(jobOfGroup(g.k)).icon} ${g.name} <small>${jobOf(jobOfGroup(g.k)).name} Lv${profLv(jobOfGroup(g.k))} • ${g.verb}${g.node?' • '+g.node:' • rơi khi hạ thú'}</small></div>
   <div class="matGrid">${g.items.map((nm,t)=>{const m=MAT_BY_ID[g.k+t],n=matCount(m.id),r=MAT_RARITIES[t];
     return `<div class="matCell ${n?'':'empty'}">${matFrame(m,n,54)}<b>${nm}</b><span style="color:${r.color}">${r.name}</span><span>Bán ${fmt(m.price)} vàng</span></div>`}).join('')}</div>`).join('')}
-  <div class="actionRow"><button class="btn" onclick="G.openCraftNPC('craft')">🛠️ NPC Kinh Thành: chế tạo</button>
-  <button class="btn blue" onclick="G.openGear()">🛡️ Trang bị nhân vật</button></div>
-  <div class="actionRow"><button class="btn ghost" onclick="G.openCraftNPC('sell')">💰 Bán nguyên liệu lấy vàng</button></div>`);
+  <p class="sub">🛠️ Chế tạo/bán nguyên liệu làm tại <b>NPC quanh Kinh Thành</b>: Dược Sư nấu thuốc, Thợ Rèn chế hồ lô + rèn trang bị, Thương Nhân thu mua.</p>
+  <div class="actionRow"><button class="btn" onclick="G.warpTownNpc('craft')">🏰 Về Kinh Thành gặp NPC</button>
+  <button class="btn blue" onclick="G.openGear()">🛡️ Trang bị nhân vật</button></div>`);
 }
 const RECIPES=[
  {id:'meal',npc:'Dược sư',name:'Bữa Ăn Hành Tẩu',desc:'+90 thức ăn cho đội',cost:{fruit0:3,herb0:2},fee:0,
@@ -21715,14 +21749,23 @@ const RECIPES=[
   icon:()=>gourdSvg(GOURDS[4],40),give:()=>{gourdStock()[4]++}},
  {id:'gourd5',npc:'Thợ rèn',name:'Hồ Lô Thần Thánh ×1',desc:'Sức bắt ×3.4, gần như chắc chắn',cost:{wood4:1,mineral4:1,feather4:1,relic3:1},fee:1500,
   icon:()=>gourdSvg(GOURDS[5],40),give:()=>{gourdStock()[5]++}}];
-let craftTab='craft';
-function openCraftNPC(tab){
-  ensureProf();craftTab=tab||craftTab||'craft';
-  const tabs=[['craft','🛠️ Chế tạo'],['gear','⚒️ Rèn trang bị'],['sell','💰 Bán lấy vàng']];
+let craftTab='craft',craftRole='craft';
+const CRAFT_NPC={
+ craft:{title:'🛠️ Dược Sư Chế Vật Phẩm — Kinh Thành',tabs:[['craft','🛠️ Chế thức ăn / linh dược']]},
+ smith:{title:'🔨 Thợ Rèn — Kinh Thành',tabs:[['craft','🍐 Chế hồ lô'],['gear','⚒️ Rèn trang bị']]},
+ merchant:{title:'🧑‍🌾 Thương Nhân — Kinh Thành',tabs:[['sell','💰 Bán lấy gold']]}};
+function openCraftNPC(tab,role){
+  ensureProf();if(role)craftRole=role;
+  if(tab==='sell')craftRole='merchant';else if(tab==='gear')craftRole='smith';
+  else if(tab==='craft'&&!['craft','smith'].includes(craftRole))craftRole='craft';
+  craftTab=tab||craftTab||'craft';
+  const npcInfo=CRAFT_NPC[craftRole]||CRAFT_NPC.craft;
+  const tabs=npcInfo.tabs;
   let body='';
   if(craftTab==='craft'){
-    body=`<p class="sub">👩‍⚕️ <b>Dược sư</b> nấu thức ăn/thuốc, 🔨 <b>Thợ rèn</b> chế hồ lô từ nguyên liệu thu nhặt trên đường hành tẩu.</p>
-    <div class="skillList">${RECIPES.map(r=>{const ok=canAfford(r.cost,r.fee);
+    const myRecipes=RECIPES.filter(r=>craftRole==='smith'?r.npc==='Thợ rèn':r.npc==='Dược sư');
+    body=`<p class="sub">${craftRole==='smith'?'🔨 <b>Thợ Rèn</b> chế hồ lô bắt pet từ gỗ/khoáng/lông thu nhặt trên đường hành tẩu.':'👩‍⚕️ <b>Dược Sư</b> nấu thức ăn, thuốc tiến hóa, linh dược từ quả + cây thuốc.'}</p>
+    <div class="skillList">${myRecipes.map(r=>{const ok=canAfford(r.cost,r.fee);
       return `<div class="craftRow"><div class="craftIcon">${r.icon()}</div>
       <div style="flex:1;min-width:0"><b>${r.name}</b><span>${r.desc} • ${r.npc}${r.fee?' • phí '+fmt(r.fee)+' vàng':''}</span>
       <div class="costLine">${costText(r.cost)}</div></div>
@@ -21750,7 +21793,7 @@ function openCraftNPC(tab){
     <div class="actionRow"><button class="btn" onclick="G.sellAllMats()">💰 Bán tất cả (+${fmt(totalVal)} vàng)</button></div>`
     :'<p class="sub">Túi trống — ra khám phá hái quả, chặt gỗ, đào khoáng, hạ thú nhặt lông/cổ vật rồi về đây bán.</p>'}`;
   }
-  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🏰 NPC Kinh Thành</h2>
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>${npcInfo.title}</h2>
   ${profHeader()}
   <div class="craftTabs">${tabs.map(([k,nm])=>`<button class="chip ${craftTab===k?'on':''}" onclick="G.openCraftNPC('${k}')">${nm}</button>`).join('')}</div>
   ${body}
@@ -21759,28 +21802,28 @@ function openCraftNPC(tab){
 function craftRecipe(id){
   const r=RECIPES.find(x=>x.id===id);if(!r||!canAfford(r.cost,r.fee)){toast('⚠️ Chưa đủ nguyên liệu/vàng');return}
   payCost(r.cost,r.fee);r.give();ensureProf();S.prof.crafted++;
-  save();renderRes();AudioSys.sfx('win');toast('🛠️ Đã chế tạo '+r.name+'!');openCraftNPC('craft');
+  save();renderRes();AudioSys.sfx('win');toast('🛠️ Đã chế tạo '+r.name+'!');openCraftNPC('craft',craftRole);
 }
 function craftGear(id){
   const gd=GEAR_BY_ID[id];if(!gd||!canAfford(gd.cost,gd.fee)){toast('⚠️ Chưa đủ nguyên liệu/vàng để rèn');return}
   payCost(gd.cost,gd.fee);ensureProf();S.gear.inv[id]=(S.gear.inv[id]||0)+1;S.prof.crafted++;
   save();renderRes();AudioSys.sfx('win');
   toast('⚒️ Rèn xong '+gd.name+' ('+MAT_RARITIES[gd.tier].name+')! Vào Trang bị nhân vật để đeo.');
-  openCraftNPC('gear');
+  openCraftNPC('gear','smith');
 }
 function sellMat(id,n){
   ensureProf();const m=MAT_BY_ID[id],have=matCount(id);n=Math.min(n,have);
   if(!m||n<=0)return;
   S.mats[id]-=n;if(S.mats[id]<=0)delete S.mats[id];
   const gain=m.price*n;S.gold+=gain;S.prof.sold+=n;S.prof.earned+=gain;addProfXp(1,m.group);
-  save();renderRes();AudioSys.sfx('coin');toast('💰 Bán '+n+' '+m.name+' +'+fmt(gain)+' vàng');openCraftNPC('sell');
+  save();renderRes();AudioSys.sfx('coin');toast('💰 Bán '+n+' '+m.name+' +'+fmt(gain)+' vàng');openCraftNPC('sell','merchant');
 }
 function sellAllMats(){
   ensureProf();let gain=0,count=0;
   MAT_ITEMS.forEach(m=>{const n=matCount(m.id);if(n){gain+=m.price*n;count+=n;delete S.mats[m.id]}});
   if(!count){toast('🧺 Túi trống, chưa có gì để bán');return}
   S.gold+=gain;S.prof.sold+=count;S.prof.earned+=gain;
-  save();renderRes();AudioSys.sfx('win');toast('💰 Bán '+count+' nguyên liệu +'+fmt(gain)+' vàng');openCraftNPC('sell');
+  save();renderRes();AudioSys.sfx('win');toast('💰 Bán '+count+' nguyên liệu +'+fmt(gain)+' vàng');openCraftNPC('sell','merchant');
 }
 function openGear(){
   ensureProf();const gs=gearStats();
@@ -21806,7 +21849,7 @@ function openGear(){
     ${worn?`<button class="btn small ghost" onclick="G.unequipGear('${gd.slot}')">Tháo</button>`
       :`<button class="btn small" onclick="G.equipGear('${gd.id}')">Đeo</button>`}</div>`}).join('')}</div>`
   :'<p class="sub">Chưa có trang bị nào. Thu nhặt gỗ/khoáng/lông/cổ vật/quả thuốc rồi tới NPC Kinh Thành rèn vũ khí, giáp, giày, bùa, nhẫn.</p>'}
-  <div class="actionRow"><button class="btn" onclick="G.openCraftNPC('gear')">⚒️ Rèn trang bị tại NPC</button>
+  <div class="actionRow"><button class="btn" onclick="G.warpTownNpc('smith')">⚒️ Về Kinh Thành gặp Thợ Rèn</button>
   <button class="btn ghost" onclick="G.openMatBag()">🧺 Túi nguyên liệu</button></div>`);
 }
 function applyGearToExplore(){
@@ -21837,10 +21880,162 @@ document.addEventListener('keydown',e=>{
   if((e.key==='f'||e.key==='F')&&typeof EX!=='undefined'&&EX&&document.getElementById('explore').classList.contains('on'))exGatherTap();
 });
 
+/* ===== NPC chức năng quanh Kinh Thành + mạch truyện dẫn dắt =====
+   Trung tâm chỉ còn NPC có việc rõ ràng, trò chuyện được hết:
+   Dẫn Truyện / Nhiệm Vụ / Dược Sư / Thợ Rèn / Thương Nhân / Ấp Trứng.
+   Chế tạo + ấp trứng + nhiệm vụ nằm ở NPC, không nằm trong menu. */
+const TOWN_NPCS=[
+ {role:'guide',name:'Người Dẫn Truyện',roleLabel:'🧭 DẪN TRUYỆN',actionLabel:'Dẫn truyện',icon:'🧭',skin:'loi',skinStage:3,tx:200,ty:205},
+ {role:'quest',name:'Đội Trưởng Nhiệm Vụ',roleLabel:'🎯 NHIỆM VỤ',actionLabel:'Nhiệm vụ',icon:'🎯',skin:'hoa',skinStage:2,tx:197,ty:204},
+ {role:'craft',name:'Dược Sư Chế Vật Phẩm',roleLabel:'🛠️ CHẾ VẬT PHẨM',actionLabel:'Chế vật phẩm',icon:'🛠️',skin:'moc',skinStage:2,tx:203,ty:204},
+ {role:'smith',name:'Thợ Rèn',roleLabel:'🔨 RÈN / HỒ LÔ',actionLabel:'Thợ rèn',icon:'🔨',skin:'hoa',skinStage:3,tx:203,ty:208},
+ {role:'merchant',name:'Thương Nhân',roleLabel:'💰 THƯƠNG NHÂN',actionLabel:'Bán đồ',icon:'💰',skin:'thuy',skinStage:2,tx:197,ty:208},
+ {role:'hatch',name:'Bà Ấp Trứng',roleLabel:'🥚 ẤP TRỨNG',actionLabel:'Ấp trứng',icon:'🥚',skin:'moc',skinStage:3,tx:200,ty:210}];
+function spawnTownNpcs(){
+  if(typeof EX==='undefined'||!EX)return;
+  EX.npcs=(EX.npcs||[]).filter(n=>!n.town);
+  TOWN_NPCS.forEach(d=>EX.npcs.push({...d,id:'town_'+d.role,town:true,faction:'ally_support',
+    level:'',x:(d.tx+.5)*EX_TILE,y:(d.ty+.5)*EX_TILE,animT:Math.random()*4}));
+}
+function warpTownNpc(role){
+  const go=async()=>{
+    closeModal();
+    if(typeof EX==='undefined'||!EX||!document.getElementById('explore').classList.contains('on')){
+      await startExplore(S.region&&regionUnlocked(S.region)?S.region:undefined,0);
+    }
+    if(!EX)return;
+    if(EX.cave)exToggleCave();
+    const d=TOWN_NPCS.find(x=>x.role===role)||TOWN_NPCS[0];
+    EX.x=(d.tx+.5)*EX_TILE;EX.y=(d.ty+2.2)*EX_TILE;EX.engagedPack=null;
+    _interactState='';renderInteractFab();
+    toast('🏰 Kinh Thành — trước mặt là '+d.icon+' '+d.name+', bấm nút '+d.actionLabel+' để trò chuyện');
+  };
+  go();
+}
+function storyObjective(){
+  const st=S.story||{chapter:1};
+  const ch=st.chapter||1;
+  const data=window.StorySys?StorySys.chapterData(ch):null;
+  const boss=window.StorySys?StorySys.npcById(StorySys.bossId(ch)):null;
+  if(st.pendingReport)return{step:'report',ch,data,boss,
+    text:'Về Kinh Thành gặp 🧭 Người Dẫn Truyện báo cáo phá Ấn Chương '+st.pendingReport+' để nhận thưởng + mở chương kế'};
+  if(st.guideSeenChapter!==ch)return{step:'meet',ch,data,boss,
+    text:'Gặp 🧭 Người Dẫn Truyện ở Kinh Thành nhận mục tiêu Chương '+ch+(data?' — '+data.title:'')};
+  return{step:'boss',ch,data,boss,
+    text:'Phá Vô Hồn Ấn Boss Chương '+ch+(boss?' — '+boss.name:'')+(data?' ('+data.title+')':'')+', xong về báo Người Dẫn Truyện'};
+}
+function openGuideNpc(){
+  if(!S.story)S.story={chapter:1,completedChapters:[],talked:[],choices:{}};
+  const st=S.story,obj=storyObjective();
+  const support=window.StorySys?StorySys.supportNpcs(obj.ch):[];
+  let body='';
+  if(obj.step==='report'){
+    const doneCh=st.pendingReport,gold=800+doneCh*250;
+    body=`<p class="sub">“Ấn Chương ${doneCh} đã phá, ta cảm nhận được Thiên Trụ rung lên rồi. Đây là thưởng của ngươi!”</p>
+    <div class="card center"><b style="font-size:18px">🏆 Hoàn thành Chương ${doneCh}</b>
+    <p class="smallMuted">Thưởng báo cáo: <b>🪙 ${fmt(gold)} gold</b>${doneCh<12?' + mở Chương '+(doneCh+1):' — Đại Kết Cục!'}</p></div>
+    <div class="actionRow"><button class="btn" onclick="G.claimStoryReport()">🏆 Báo cáo + nhận thưởng</button></div>`;
+  }else{
+    if(st.guideSeenChapter!==obj.ch){st.guideSeenChapter=obj.ch;save()}
+    body=`<p class="sub">“${obj.step==='meet'?'Tới đúng lúc lắm. ':'Nghe rõ mục tiêu nhé. '}Chương ${obj.ch}${obj.data?' — <b>'+obj.data.title+'</b>':''}: ${obj.data?obj.data.mechanic:''}.”</p>
+    <div class="card">
+      <b>🎯 Mục tiêu hiện tại</b>
+      <p class="smallMuted" style="margin:6px 0 0">1️⃣ Chuẩn bị đội (khuyến nghị Lv${window.StorySys?StorySys.chapterRec(obj.ch):5}+) — thiếu thức ăn/hồ lô thì gặp Dược Sư/Thợ Rèn quanh đây.<br>
+      2️⃣ ${support.length?'Gặp <b>'+support.map(n=>n.name).join(', ')+'</b> mượn pet hỗ trợ đoạn này (hết chương pet tự về).<br>':''}
+      ${support.length?'3️⃣':'2️⃣'} Đối đầu Boss <b>${obj.boss?obj.boss.name:''}</b> phá Vô Hồn Ấn.<br>
+      ${support.length?'4️⃣':'3️⃣'} Thắng xong <b>về đây báo cáo</b> để nhận thưởng + mở chương/vùng kế.</p>
+    </div>
+    <div class="actionRow">
+      ${obj.boss?`<button class="btn pink" onclick="StorySys.warp('${obj.boss.id}')">🧭 Tới mục tiêu (Boss)</button>`:''}
+      <button class="btn ghost" onclick="G.openStoryJournal()">📖 Sổ truyện</button>
+    </div>`;
+  }
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>🧭 Người Dẫn Truyện — Kinh Thành</h2>${body}
+  <p class="smallMuted">Quanh trung tâm: 🎯 Nhiệm Vụ • 👩‍⚕️ Dược Sư chế tạo • 🔨 Thợ Rèn hồ lô/trang bị • 💰 Thương Nhân • 🥚 Bà Ấp Trứng.</p>`);
+}
+function claimStoryReport(){
+  const st=S.story;if(!st||!st.pendingReport)return;
+  const doneCh=st.pendingReport,gold=800+doneCh*250;
+  st.pendingReport=null;S.gold+=gold;
+  if(doneCh<12)st.chapter=doneCh+1;
+  st.guideSeenChapter=0;save();renderRes();AudioSys.sfx('win');
+  const next=window.StorySys?StorySys.chapterData(st.chapter):null;
+  toast(doneCh>=12?'🏆 Đại Kết Cục! +'+fmt(gold)+' gold'
+    :'🏆 Mở Chương '+st.chapter+(next?' — '+next.title:'')+'! +'+fmt(gold)+' gold');
+  if(typeof EX!=='undefined'&&EX&&window.StorySys)StorySys.initRegion(EX,EX.region.id),spawnTownNpcs();
+  openGuideNpc();
+}
+/* --- NPC Nhiệm Vụ hành tẩu --- */
+const TOWN_QUEST_POOL=[
+ {type:'gather',icon:'🌿',name:'Thu nhặt nguyên liệu',goal:8,unit:'nguyên liệu thu nhặt',get:()=>S.prof?S.prof.gathered||0:0},
+ {type:'kill',icon:'⚔️',name:'Hạ pet hoang',goal:6,unit:'pet hoang đã hạ',get:()=>S.worldKills||0},
+ {type:'capture',icon:'🍐',name:'Bắt pet hoang',goal:2,unit:'pet bắt thành công',get:()=>S.stats?S.stats.captures||0:0},
+ {type:'deliver',icon:'🧺',name:'Giao nguyên liệu cho Kinh Thành',goal:5,unit:'nguyên liệu thường giao nộp',mat:'fruit0'},
+ {type:'deliver',icon:'🪵',name:'Giao gỗ dựng thành',goal:5,unit:'Gỗ Thường giao nộp',mat:'wood0'},
+ {type:'deliver',icon:'⛏️',name:'Giao khoáng cho thợ rèn',goal:4,unit:'Đá Cuội giao nộp',mat:'mineral0'}];
+function townQuest(){
+  ensureProf();
+  if(!S.townQuest||typeof S.townQuest!=='object'){
+    const done=S.townQuestDone||0;
+    const base=TOWN_QUEST_POOL[done%TOWN_QUEST_POOL.length];
+    const scale=1+Math.floor(done/TOWN_QUEST_POOL.length);
+    S.townQuest={...base,get:undefined,goal:base.goal*scale,base:base.get?base.get():0,
+      reward:350+done*60,accepted:false};
+    delete S.townQuest.get;save();
+  }
+  return S.townQuest;
+}
+function townQuestProgress(q){
+  if(q.type==='deliver')return Math.min(q.goal,matCount(q.mat));
+  const base=TOWN_QUEST_POOL.find(x=>x.type===q.type);
+  return Math.max(0,Math.min(q.goal,(base&&base.get?base.get():0)-(q.base||0)));
+}
+function openQuestNpc(){
+  const q=townQuest(),prog=townQuestProgress(q),done=q.accepted&&prog>=q.goal;
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
+  <h2>🎯 Đội Trưởng Nhiệm Vụ — Kinh Thành</h2>
+  <p class="sub">“Đường hành tẩu thiếu người làm việc. Nhận việc, làm xong về đây ta trả gold sòng phẳng!”</p>
+  <div class="card">
+    <b>${q.icon} ${q.name}</b>
+    <p class="smallMuted" style="margin:6px 0">Mục tiêu: <b>${prog}/${q.goal}</b> ${q.unit} • Thưởng <b>🪙 ${fmt(q.reward)} gold</b> • Đã hoàn thành ${S.townQuestDone||0} việc</p>
+    <div class="progress" style="height:8px"><i style="width:${Math.round(prog/q.goal*100)}%"></i></div>
+  </div>
+  <div class="actionRow">
+    ${!q.accepted?`<button class="btn" onclick="G.acceptTownQuest()">🎯 Nhận nhiệm vụ</button>`
+      :done?`<button class="btn" onclick="G.claimTownQuest()">💰 Trả việc + nhận ${fmt(q.reward)} gold</button>`
+      :`<button class="btn ghost" onclick="G.closeModal()">🧭 Đi làm nhiệm vụ (${prog}/${q.goal})</button>`}
+    <button class="btn ghost" onclick="G.openQuests()">🏆 Thành tựu</button>
+  </div>`);
+}
+function acceptTownQuest(){
+  const q=townQuest();q.accepted=true;
+  const base=TOWN_QUEST_POOL.find(x=>x.type===q.type);
+  if(base&&base.get)q.base=base.get();
+  save();AudioSys.sfx('click');toast('🎯 Đã nhận: '+q.name+' '+q.goal+' '+q.unit);openQuestNpc();
+}
+function claimTownQuest(){
+  const q=townQuest();if(!q.accepted||townQuestProgress(q)<q.goal)return;
+  if(q.type==='deliver'){S.mats[q.mat]-=q.goal;if(S.mats[q.mat]<=0)delete S.mats[q.mat]}
+  S.gold+=q.reward;S.townQuestDone=(S.townQuestDone||0)+1;S.townQuest=null;
+  save();renderRes();AudioSys.sfx('coin');
+  toast('💰 Trả việc xong +'+fmt(q.reward)+' gold! Đội trưởng giao việc mới.');
+  openQuestNpc();
+}
+function openTownNpc(role){
+  AudioSys.sfx('npc');
+  if(role==='guide')openGuideNpc();
+  else if(role==='quest')openQuestNpc();
+  else if(role==='craft')openCraftNPC('craft','craft');
+  else if(role==='smith')openCraftNPC('craft','smith');
+  else if(role==='merchant')openCraftNPC('sell','merchant');
+  else if(role==='hatch')openHatchNPC();
+}
+
 window.G={showView,enterExplore,goView,openStoryJournal,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
- playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
+ playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,openTownNpc,warpTownNpc,openGuideNpc,claimStoryReport,openQuestNpc,acceptTownQuest,claimTownQuest,openHatchNPC,spawnTownNpcs,storyObjective,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
 </body>
