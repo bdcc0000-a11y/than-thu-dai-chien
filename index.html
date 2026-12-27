@@ -12187,6 +12187,7 @@ function openMenu(){
     <button class="skillRow" onclick="G.toggleSetting('vibrate')"><div class="sic" style="--c1:#52e6a8;--c2:#0ea371">📳</div><div><b>Rung: ${S.vibrate?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
     <button class="skillRow" onclick="G.exportSave()"><div class="sic" style="--c1:#fda4af;--c2:#f43f5e">💾</div><div><b>Sao lưu tiến trình</b><span>Copy mã lưu / nhập mã lưu</span></div></button>
     <button class="skillRow" onclick="G.howTo()"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">❓</div><div><b>Cách chơi</b><span>Combo thẻ skill, phản ứng nguyên tố, bắt pet</span></div></button>
+    <button class="skillRow" onclick="G.resetSave()"><div class="sic" style="--c1:#ff8fa3;--c2:#e11d48">🔄</div><div><b>Chơi lại từ đầu</b><span>Xóa tiến trình, chọn lại nhân vật main</span></div></button>
   </div>`);
 }
 function toggleSetting(k){S[k]=!S[k];save();if(k==='music'){if(S.music)AudioSys.startMusic(false);else AudioSys.stopMusic()}openMenu()}
@@ -12207,11 +12208,17 @@ function exportSave(){
   <p class="sub">Copy mã này để giữ tiến trình, hoặc dán mã cũ vào ô dưới rồi bấm Nhập.</p>
   <textarea id="saveCode" style="width:100%;height:110px;margin-top:10px;background:#0b1334;color:#cfe6ff;border:1px solid #ffffff33;border-radius:14px;padding:10px;font-size:11px">${code}</textarea>
   <div class="actionRow"><button class="btn blue" onclick="G.copySave()">📋 Copy mã</button><button class="btn" onclick="G.importSave()">⬇️ Nhập mã</button></div>
-  <div class="actionRow"><button class="btn ghost" onclick="G.resetSave()">🗑️ Chơi lại từ đầu</button></div>`);
+  <div class="actionRow"><button class="btn ghost" onclick="G.resetSave()">🔄 Chơi lại từ đầu</button></div>`);
 }
 function copySave(){const t=$('#saveCode');t.select();try{navigator.clipboard.writeText(t.value);toast('📋 Đã copy mã lưu')}catch(e){document.execCommand('copy');toast('📋 Đã copy mã lưu')}}
 function importSave(){try{const data=JSON.parse(decodeURIComponent(escape(atob($('#saveCode').value.trim()))));if(!data.owned)throw 0;S=Object.assign(defaultSave(),data);save();closeModal();showView('home');toast('✅ Đã nhập tiến trình')}catch(e){toast('❌ Mã lưu không hợp lệ')}}
-function resetSave(){if(confirm('Xóa toàn bộ tiến trình và chơi lại từ đầu?')){localStorage.removeItem(SAVE_KEY);location.reload()}}
+function resetSave(){
+  openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🔄 Chơi lại từ đầu?</h2>
+  <p class="sub" style="font-size:13.5px;line-height:1.55">Xóa hết pet, cấp độ, vật phẩm, cốt truyện và main đã chọn. Bạn chọn lại <b>nhân vật main</b> + <b>pet khởi đầu</b> như người chơi mới. <b style="color:#ff8fa3">Không khôi phục lại được.</b></p>
+  <div class="actionRow"><button class="btn ghost" onclick="G.closeModal()">Hủy</button>
+  <button class="btn" style="background:linear-gradient(180deg,#ff8fa3,#e11d48);color:#fff;box-shadow:0 6px 0 #881337,0 12px 22px #0007" onclick="G.confirmResetSave()">🗑️ Xóa và chơi lại</button></div>`);
+}
+function confirmResetSave(){localStorage.removeItem(SAVE_KEY);location.reload()}
 
 /* ---------- Home ---------- */
 function featuredPet(){
@@ -12241,6 +12248,7 @@ function renderHome(){
   <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
     <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838);${regionUnlocked(id)?'':'opacity:.5;filter:grayscale(.7)'}" onclick="${regionUnlocked(id)?`G.startExplore('${id}')`:`G.lockedToast('${id}')`}">
     <span>${regionUnlocked(id)?ic:'🔒'}</span>${nm}<small>${regionUnlocked(id)?'400×400':'Ch.'+regionReq(id)}</small></button>`).join('')}</div>
+  <button class="btn ghost" style="width:100%;margin-top:9px;padding:11px 6px;font-size:14px;white-space:nowrap;color:#ffb3c1;border:1.5px solid #e11d4888;background:#e11d4818" onclick="G.resetSave()">🔄 Chơi lại từ đầu <small style="font-weight:700;opacity:.85">• chọn lại main</small></button>
   ${S.tamer?`<div class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px">
     <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
     <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
@@ -20057,7 +20065,7 @@ function runAutotest(){
 }
 window.G={showView,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
- claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,
+ claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
  playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
 init();
 </script>
