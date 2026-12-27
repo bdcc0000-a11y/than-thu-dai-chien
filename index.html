@@ -12075,7 +12075,7 @@ const PASSIVE_FAMILIES=[
  {k:'revive',icon:'🕊️',title:'Bất Diệt',desc:v=>`Mỗi chuyến khám phá, gục lần đầu sẽ hồi sinh với ${v}% máu`,pool:['support','tank','main']},
  {k:'comboamp',icon:'💥',title:'Kích Nổ',desc:v=>`Kích nổ combo (địch đang cháy/độc/băng/dấu ấn) gây thêm ${v}% sát thương`,pool:['mage','main','assassin']},
 ];
-const PASSIVE_BASE={shield:14,regen:1.6,lifesteal:9,reflect:16,thorns:22,critdmg:45,dodge:8,atkspeed:18,energy:30,capture:9,gold:22,xp:18,resist:26,burnhit:26,freezehit:16,poisonhit:28,slowhit:30,markhit:30,execute:34,opener:55,lowhp:30,fullhp:20,vsboss:30,vspack:9,healkill:9,shieldkill:11,counter:26,cdr:20,ultpow:26,guard:18,revive:32,comboamp:38};
+const PASSIVE_BASE={shield:12,regen:1.1,lifesteal:7,reflect:12,thorns:16,critdmg:35,dodge:8,atkspeed:14,energy:22,capture:9,gold:18,xp:15,resist:20,burnhit:20,freezehit:11,poisonhit:20,slowhit:22,markhit:22,execute:26,opener:40,lowhp:24,fullhp:16,vsboss:24,vspack:7,healkill:7,shieldkill:9,counter:20,cdr:15,ultpow:20,guard:14,revive:26,comboamp:28};
 function roleKey(pet){const r=pet._role||'';
   return r.includes('Đỡ đòn')?'tank':r.includes('Sát thủ')?'assassin':r.includes('Hỗ trợ')?'support':r.includes('Khống chế')?'control':r.includes('Pháp sư')?'mage':'main'}
 function passiveKeyword(pet){
@@ -12092,9 +12092,13 @@ function passiveOf(pet){
   /* hệ đặc trưng ưu tiên họ mồi combo đúng hệ */
   const elemFam={'Hỏa':'burnhit','Băng':'freezehit','Mộc':'poisonhit','Ám':'markhit','Lôi':'energy','Thủy':'regen','Phong':'dodge','Nham':'shield','Quang':'ultpow','Thép':'critdmg','Linh':'comboamp'}[pet._elem];
   if(pet._rar==='SSR'&&elemFam&&(pet.id%3!==0)){const ef=PASSIVE_FAMILIES.find(f=>f.k===elemFam);if(ef&&!pool.includes(ef))pool=[ef,...pool]}
-  const fam=pool[(pet.id*7+Math.floor(pet.id/6))%pool.length];
-  const scale=(pet._rar==='SSR'?1.35:1)*(0.9+(pet.id%5)*0.06);
-  const v=Math.max(1,Math.round(PASSIVE_BASE[fam.k]*scale));
+  let fam=pool[(pet.id*7+Math.floor(pet.id/6))%pool.length];
+  /* đảm bảo họ Thu Phục/Dấu Ấn/Phản Kích có loài sở hữu thật */
+  if(rk==='support'&&pet.id%8===0)fam=PASSIVE_FAMILIES.find(f=>f.k==='capture');
+  else if(rk==='assassin'&&pet.id%5===0)fam=PASSIVE_FAMILIES.find(f=>f.k==='markhit');
+  else if(rk==='tank'&&pet.id%4===1)fam=PASSIVE_FAMILIES.find(f=>f.k==='counter');
+  const scale=(pet._rar==='SSR'?1.3:1)*(0.95+(pet.id%3)*0.05);
+  const v=fam.k==='regen'?Math.round(PASSIVE_BASE[fam.k]*scale*10)/10:Math.max(1,Math.round(PASSIVE_BASE[fam.k]*scale));
   const p={k:fam.k,icon:fam.icon,v,name:`${fam.icon} ${passiveKeyword(pet)} ${fam.title}`,desc:fam.desc(v),fam:fam.title};
   _passiveCache[pet.id]=p;return p;
 }
@@ -12106,28 +12110,28 @@ function passiveHtml(pet,compact=false){
 /* --- Cơ chế skill: chỉ SR/SSR; R giữ sát thương thẳng --- */
 const MECH={
  barrage:{icon:'🎯',label:'Liên hoàn đa mục tiêu',desc:'Nhiều hit dồn dập, tia lan sang địch kề bên',delivery:'barrage',dmg:.95,cd:.9},
- pierce:{icon:'➹',label:'Xuyên phá',desc:'Xuyên qua mục tiêu, địch phía sau cũng trúng, giảm công địch',delivery:'beam',dmg:.95,cd:1},
- rain:{icon:'☄️',label:'Mưa diện rộng',desc:'Giáng xuống cả khu vực quanh mục tiêu',delivery:'meteor',dmg:.85,cd:1.15,aoe:190},
- nova:{icon:'💥',label:'Bùng nổ hất văng',desc:'Nổ diện rộng và hất văng địch ra xa',delivery:'nova',dmg:.9,cd:1.15,aoe:170,knock:130},
- vortex:{icon:'🌀',label:'Xoáy hút tâm',desc:'Hút địch về tâm xoáy và làm chậm',delivery:'vortex',dmg:.85,cd:1.1,aoe:200,pull:1,status:'slow'},
- wave:{icon:'🌊',label:'Sóng chấn lan tỏa',desc:'Sóng mặt đất lan tròn, địch càng gần tâm càng đau',delivery:'wave',dmg:.88,cd:1.05,aoe:210},
- dash:{icon:'🗡️',label:'Lao chém kết liễu',desc:'Lao xuyên chém, địch yếu máu chịu sát thương cực lớn',delivery:'dash',dmg:1,cd:.9,execute:.7},
- trap:{icon:'🪤',label:'Bẫy mặt đất',desc:'Đặt ấn bẫy dưới chân địch, 0,9 giây sau bùng nổ diện rộng',delivery:'trap',dmg:1.35,cd:1.25,aoe:165,delay:.9},
- chain:{icon:'⚡',label:'Chuỗi lan truyền',desc:'Năng lượng nhảy sang tối đa 3 địch kề nhau',delivery:'chain',dmg:.92,cd:1,chain:3},
+ pierce:{icon:'➹',label:'Xuyên phá',desc:'Xuyên qua mục tiêu, địch phía sau cũng trúng, giảm công địch',delivery:'beam',dmg:.92,cd:1},
+ rain:{icon:'☄️',label:'Mưa diện rộng',desc:'Giáng xuống cả khu vực quanh mục tiêu',delivery:'meteor',dmg:.8,cd:1.15,aoe:190},
+ nova:{icon:'💥',label:'Bùng nổ hất văng',desc:'Nổ diện rộng và hất văng địch ra xa',delivery:'nova',dmg:.85,cd:1.15,aoe:170,knock:130},
+ vortex:{icon:'🌀',label:'Xoáy hút tâm',desc:'Hút địch về tâm xoáy và làm chậm',delivery:'vortex',dmg:.8,cd:1.1,aoe:200,pull:1,status:'slow'},
+ wave:{icon:'🌊',label:'Sóng chấn lan tỏa',desc:'Sóng mặt đất lan tròn, địch càng gần tâm càng đau',delivery:'wave',dmg:.84,cd:1.05,aoe:210},
+ dash:{icon:'🗡️',label:'Lao chém kết liễu',desc:'Lao xuyên chém, địch yếu máu chịu sát thương cực lớn',delivery:'dash',dmg:1,cd:.95,execute:.55},
+ trap:{icon:'🪤',label:'Bẫy mặt đất',desc:'Đặt ấn bẫy dưới chân địch, 0,9 giây sau bùng nổ diện rộng',delivery:'trap',dmg:1.05,cd:1.35,aoe:165,delay:.9},
+ chain:{icon:'⚡',label:'Chuỗi lan truyền',desc:'Năng lượng nhảy sang tối đa 3 địch kề nhau',delivery:'chain',dmg:.85,cd:1.05,chain:3},
  burn:{icon:'🔥',label:'Thiêu đốt (mồi combo)',desc:'Gắn cháy 3,5 giây — skill kích nổ lên địch đang cháy gây thêm sát thương',delivery:'orb',dmg:.88,cd:.95,status:'burn',primer:1},
  poison:{icon:'☠️',label:'Độc tố (mồi combo)',desc:'Gắn độc 4,5 giây — skill kích nổ lên địch trúng độc gây thêm sát thương',delivery:'orb',dmg:.88,cd:.95,status:'poison',primer:1},
- freeze:{icon:'❄️',label:'Đóng băng (mồi combo)',desc:'Đóng băng địch 1,4 giây — đánh vỡ băng gây thêm sát thương',delivery:'pillar',dmg:.9,cd:1.1,status:'freeze',primer:1},
- stun:{icon:'💫',label:'Choáng',desc:'Làm choáng địch 1,1 giây, ngắt nhịp tấn công',delivery:'pillar',dmg:.92,cd:1.1,status:'stun'},
+ freeze:{icon:'❄️',label:'Đóng băng (mồi combo)',desc:'Đóng băng địch 1,15 giây (Boss kháng mạnh) — đánh vỡ băng gây thêm sát thương',delivery:'pillar',dmg:.95,cd:1.25,status:'freeze',primer:1},
+ stun:{icon:'💫',label:'Choáng',desc:'Làm choáng địch 0,95 giây (Boss kháng mạnh), ngắt nhịp tấn công',delivery:'pillar',dmg:.95,cd:1.25,status:'stun'},
  slow:{icon:'🐌',label:'Làm chậm',desc:'Chậm 50% tốc độ và nhịp đánh trong 3 giây',delivery:'wave',dmg:.92,cd:.95,status:'slow'},
  weaken:{icon:'📉',label:'Suy yếu',desc:'Giảm 30% công của địch trong 4 giây',delivery:'beam',dmg:.92,cd:1,status:'weaken'},
  curse:{icon:'👁️',label:'Nguyền rủa',desc:'Nguyền theo % máu tối đa của địch trong 4 giây',delivery:'curse',dmg:.85,cd:1.15,status:'curse',primer:1},
- mark:{icon:'🎯',label:'Đánh dấu (mồi combo)',desc:'Gắn Dấu Ấn 6 giây — skill kích nổ gây thêm 45% sát thương',delivery:'mark',dmg:.9,cd:.9,status:'mark',primer:1},
- lifesteal:{icon:'🩸',label:'Hút máu',desc:'Hồi máu bằng 35% sát thương gây ra',delivery:'dash',dmg:.95,cd:1,lifesteal:.35},
- shield:{icon:'🛡️',label:'Khiên hộ thể',desc:'Gây sát thương đồng thời dựng khiên cho bản thân',delivery:'shield',dmg:.82,cd:1.05,shield:.16},
- heal:{icon:'💚',label:'Hồi phục',desc:'Gây sát thương đồng thời hồi máu bản thân',delivery:'heal',dmg:.82,cd:1.05,heal:.14},
- buff:{icon:'⬆️',label:'Cuồng nộ',desc:'Tăng 30% công bản thân trong 5 giây',delivery:'buff',dmg:.88,cd:1.1,buff:.3},
- execute:{icon:'☠️',label:'Đòn kết liễu',desc:'Địch dưới 35% máu chịu thêm 80% sát thương',delivery:'execute',dmg:1,cd:1.05,execute:.8},
- detonate:{icon:'💥',label:'KÍCH NỔ COMBO',desc:'Địch đang cháy/độc/băng/nguyền/có Dấu Ấn: kích nổ gây thêm 50% sát thương và tiêu hao trạng thái',delivery:'nova',dmg:1,cd:1.1,detonate:.5,aoe:150},
+ mark:{icon:'🎯',label:'Đánh dấu (mồi combo)',desc:'Gắn Dấu Ấn 6 giây — skill kích nổ lên địch có dấu gây thêm sát thương lớn',delivery:'mark',dmg:.92,cd:.95,status:'mark',primer:1},
+ lifesteal:{icon:'🩸',label:'Hút máu',desc:'Hồi máu bằng 28% sát thương gây ra',delivery:'dash',dmg:.95,cd:1,lifesteal:.28},
+ shield:{icon:'🛡️',label:'Khiên hộ thể',desc:'Gây sát thương đồng thời dựng khiên cho bản thân',delivery:'shield',dmg:.88,cd:1.05,shield:.12},
+ heal:{icon:'💚',label:'Hồi phục',desc:'Gây sát thương đồng thời hồi máu bản thân',delivery:'heal',dmg:.88,cd:1.05,heal:.11},
+ buff:{icon:'⬆️',label:'Cuồng nộ',desc:'Tăng 25% công bản thân trong 5 giây',delivery:'buff',dmg:.9,cd:1.1,buff:.25},
+ execute:{icon:'☠️',label:'Đòn kết liễu',desc:'Địch dưới 35% máu chịu thêm 65% sát thương',delivery:'execute',dmg:1,cd:1.05,execute:.65},
+ detonate:{icon:'💥',label:'KÍCH NỔ COMBO',desc:'Địch đang cháy/độc/băng/nguyền/có Dấu Ấn: kích nổ gây thêm 45% sát thương và tiêu hao trạng thái',delivery:'nova',dmg:1,cd:1.1,detonate:.45,aoe:150},
 };
 function skillMech(pet,skill){
   if(!pet||pet._rar==='R')return null; /* pet thường: không cơ chế */
@@ -12166,8 +12170,8 @@ function skillMech(pet,skill){
   }
   if(skill.ult&&pet._rar==='SSR'&&k!=='detonate')k='detonate';
   const m={k,...MECH[k]};
-  if(skill.divine){m.label='👑 THẦN SKILL KÍCH NỔ';m.detonate=.85;m.aoe=230;m.desc='Thần Skill dấu ấn loài: diện rộng, địch đang có trạng thái/Dấu Ấn bị kích nổ +85% sát thương';}
-  else if(skill.ult&&k==='detonate'){m.detonate=.65;m.desc='Tuyệt Kỹ kích nổ: địch đang cháy/độc/băng/có Dấu Ấn chịu thêm 65% sát thương';}
+  if(skill.divine){m.label='👑 THẦN SKILL KÍCH NỔ';m.detonate=.7;m.aoe=230;m.desc='Thần Skill dấu ấn loài: diện rộng, địch đang có trạng thái/Dấu Ấn bị kích nổ +70% sát thương';}
+  else if(skill.ult&&k==='detonate'){m.detonate=.55;m.desc='Tuyệt Kỹ kích nổ: địch đang cháy/độc/băng/có Dấu Ấn chịu thêm 55% sát thương';}
   skill._mech=m;return m;
 }
 function comboHint(pet){
@@ -12175,17 +12179,22 @@ function comboHint(pet){
   const primers=pet.skills.filter(sk=>{const m=skillMech(pet,sk);return m&&m.primer}).map(sk=>sk.name);
   const dets=pet.skills.filter(sk=>{const m=skillMech(pet,sk);return m&&m.detonate}).map(sk=>sk.name);
   if(!primers.length||!dets.length)return'';
-  return`<div class="card mt" style="border:2px solid #e879f9;background:linear-gradient(135deg,#2e1065,#1c1a2e)"><b style="color:#f0abfc">💥 Combo SSR</b><div class="smallMuted" style="color:#e7e5e4">Mồi bằng <b>${primers.join(' / ')}</b> (gắn trạng thái/Dấu Ấn) rồi kích nổ bằng <b>${dets.join(' / ')}</b> để gây thêm 50–85% sát thương. Bị động riêng hỗ trợ thêm combo này.</div></div>`;
+  return`<div class="card mt" style="border:2px solid #e879f9;background:linear-gradient(135deg,#2e1065,#1c1a2e)"><b style="color:#f0abfc">💥 Combo SSR</b><div class="smallMuted" style="color:#e7e5e4">Mồi bằng <b>${primers.join(' / ')}</b> (gắn trạng thái/Dấu Ấn) rồi kích nổ bằng <b>${dets.join(' / ')}</b> để gây thêm 45–70% sát thương. Bị động riêng hỗ trợ thêm combo này.</div></div>`;
 }
 function applyStatus(u,kind,srcAtk){
   if(!u||u.dead)return;
   u.status=u.status||{};
-  const dpsBase=Math.max(2,(srcAtk||50)*.16);
-  if(kind==='burn')u.status.burn={t:3.5,dps:dpsBase};
-  else if(kind==='poison')u.status.poison={t:4.5,dps:dpsBase*.85};
-  else if(kind==='curse')u.status.curse={t:4,dps:Math.max(3,u.maxHp*.012)};
-  else if(kind==='freeze')u.status.freeze={t:1.4};
-  else if(kind==='stun')u.status.stun={t:1.1};
+  const dpsBase=Math.max(2,(srcAtk||50)*.13);
+  const bossy=!!(u.isBoss||u.giant);
+  if(kind==='burn')u.status.burn={t:3.5,dps:Math.max(dpsBase,(u.status.burn||{}).dps||0)};
+  else if(kind==='poison')u.status.poison={t:4.5,dps:Math.max(dpsBase*.8,(u.status.poison||{}).dps||0)};
+  else if(kind==='curse')u.status.curse={t:4,dps:Math.min(u.maxHp*.01,Math.max(3,(srcAtk||50)*.3))};
+  else if(kind==='freeze'||kind==='stun'){
+    const now=(typeof EX!=='undefined'&&EX)?EX.time:performance.now()/1000;
+    if(u._ccImmuneUntil&&now<u._ccImmuneUntil)return; /* chống khóa cứng liên tục */
+    const dur=(kind==='freeze'?1.15:.95)*(bossy?.35:1);
+    u.status[kind]={t:dur};u._ccImmuneUntil=now+dur+(bossy?3.5:2.2);
+  }
   else if(kind==='slow')u.status.slow={t:3};
   else if(kind==='weaken')u.status.weaken={t:4};
   else if(kind==='mark')u.status.mark={t:6};
@@ -12269,12 +12278,12 @@ function persPickTarget(u,foes,anchor){
 }
 function persPickSkill(u,usable,foeCount){
   const mode=persAI(u).skillPick,bySlot=usable.slice().sort((a,b)=>a.slot-b.slot);
-  if(mode==='strong')return bySlot[bySlot.length-1];
-  if(mode==='fast')return bySlot[0];
-  if(mode==='mid')return bySlot[Math.min(1,bySlot.length-1)];
+  if(mode==='strong')return bySlot.length>2&&Math.random()<.55?bySlot[bySlot.length-1]:bySlot[Math.max(0,bySlot.length-2)];
+  if(mode==='fast')return Math.random()<.7?bySlot[0]:bySlot[Math.min(1,bySlot.length-1)];
+  if(mode==='mid')return bySlot[Math.min(1+Math.floor(Math.random()*2),bySlot.length-1)];
   if(mode==='smart'){
     if(foeCount>=2){const aoe=usable.find(sk=>{const m=typeof skillMech==='function'?skillMech(u.pet,sk):null;return sk.divine||(m&&m.aoe)||['meteor_rain','ring_barrage','vortex_nova'].includes(sk.vfx&&sk.vfx.template)});if(aoe)return aoe}
-    return bySlot[bySlot.length-1];
+    return bySlot.length>2&&Math.random()<.5?bySlot[bySlot.length-1]:bySlot[Math.max(0,bySlot.length-2)];
   }
   return pick(usable);
 }
@@ -18038,7 +18047,7 @@ function pickTarget(attacker,foes){
   if(front.length&&!role.includes('Pháp sư')&&!role.includes('Hỗ trợ'))return pick(front);
   return pick(list);
 }
-function damageCalc(attacker,target,mult,isSkill){
+function damageCalc(attacker,target,mult,isSkill,opts={}){
   let dmg=attacker.atk*mult*rand(.9,1.12);
   const ap=attacker.passive,tp=target.passive;
   if(attacker.status&&attacker.status.weaken)dmg*=.7;
@@ -19734,7 +19743,21 @@ function exDamage(attacker,target,mult,isSkill=false,opts={}){
     if(target.pers==='mayman')target.critChain=(target.critChain||0)+1;
     return 0;
   }
+  const ap=attacker.passive,tp=target.passive;
   let dmg=attacker.atk*mult*rand(.9,1.12);
+  if(attacker.status&&attacker.status.weaken)dmg*=.7;
+  if(attacker.buffAtkT>0)dmg*=1.25;
+  if(ap){
+    if(ap.k==='execute'&&target.hp/target.maxHp<.35)dmg*=1+ap.v/100;
+    if(ap.k==='lowhp'&&attacker.hp/attacker.maxHp<.4)dmg*=1+ap.v/100;
+    if(ap.k==='fullhp'&&attacker.hp/attacker.maxHp>.8)dmg*=1+ap.v/100;
+    if(ap.k==='vsboss'&&(target.isBoss||target.giant||target.isRare))dmg*=1+ap.v/100;
+    if(ap.k==='vspack'&&EX&&EX.engagedPack)dmg*=1+ap.v/100*Math.min(4,Math.max(0,EX.engagedPack.filter(w=>!w.dead).length-1));
+    if(ap.k==='opener'&&isSkill&&!attacker._openerUsed){attacker._openerUsed=true;dmg*=1+ap.v/100;passiveProc(attacker,ap.name+'!')}
+    if(ap.k==='ultpow'&&opts.skill&&(opts.skill.ult||opts.skill.divine))dmg*=1+ap.v/100;
+  }
+  if(tp&&tp.k==='resist'&&COUNTER[attacker.pet._elem]===target.pet._elem)dmg*=1-tp.v/100;
+  if(tp&&tp.k==='guard'&&target.side==='player'&&EX&&Math.hypot(target.x-EX.x,target.y-EX.y)<260)dmg*=1-tp.v/100;
   if(attacker.pers==='dungmanh')dmg*=1+(1-attacker.hp/attacker.maxHp)*.45;
   if(target.vulnT>0)dmg*=1.28;
   if(target.pers==='kiendinh'&&target.guardX!==undefined&&Math.hypot(target.x-target.guardX,target.y-target.guardY)<240)dmg*=tai.guardDef;
@@ -19748,7 +19771,7 @@ function exDamage(attacker,target,mult,isSkill=false,opts={}){
   else if(COUNTER[target.pet._elem]===attacker.pet._elem)dmg*=.78;
   const crit=Math.random()*100<(attacker.crit+(attacker.side==='player'&&S.tamer==='loi'?10:0)+(attacker.critChain||0)*9);
   if(attacker.pers==='mayman')attacker.critChain=crit?Math.min(4,(attacker.critChain||0)+1):0;
-  if(crit)dmg*=1.7;
+  if(crit)dmg*=1.7*((ap&&ap.k==='critdmg')?1+ap.v/100:1);
   dmg*=100/(100+target.def);
   dmg=Math.max(1,Math.round(dmg));
   if(target.shield>0){const ab=Math.min(target.shield,dmg);target.shield-=ab;dmg-=ab}
@@ -19756,14 +19779,14 @@ function exDamage(attacker,target,mult,isSkill=false,opts={}){
   if(dmg>0)exFloater(target.x,target.y-54,(crit?'CRITICAL ':'')+fmt(dmg),crit?'#ffd34d':'#fff',crit);
   if(ap&&ap.k==='lifesteal'&&dmg>0&&!attacker.dead){const h=Math.round(dmg*ap.v/100);if(h>0){attacker.hp=Math.min(attacker.maxHp,attacker.hp+h);passiveProc(attacker,'🩸 +'+h,'#fda4af')}}
   if(ap&&dmg>0&&!target.dead&&!opts.noStatus){
-    const roll=Math.random()*100,chance=isSkill?1:.55;
+    const roll=Math.random()*100,chance=isSkill?.45:.3;
     if(ap.k==='burnhit'&&roll<ap.v*chance){applyStatus(target,'burn',attacker.atk);passiveProc(attacker,'🔥 Thiêu đốt!','#fdba74')}
     else if(ap.k==='freezehit'&&roll<ap.v*chance){applyStatus(target,'freeze',attacker.atk);passiveProc(attacker,'❄️ Đóng băng!','#bae6fd')}
     else if(ap.k==='poisonhit'&&roll<ap.v*chance){applyStatus(target,'poison',attacker.atk);passiveProc(attacker,'☠️ Trúng độc!','#bef264')}
     else if(ap.k==='slowhit'&&roll<ap.v*chance){applyStatus(target,'slow',attacker.atk);passiveProc(attacker,'🐌 Làm chậm!','#a5f3fc')}
     else if(ap.k==='markhit'&&roll<ap.v*chance){applyStatus(target,'mark',attacker.atk);passiveProc(attacker,'🎯 Dấu Ấn!','#fde68a')}
   }
-  if(attacker.side==='player')EX.energy=clamp(EX.energy+dmg/target.maxHp*20*((ap&&ap.k==='energy')?1+ap.v/100:1),0,100);
+  if(attacker.side==='player')EX.energy=clamp(EX.energy+dmg/target.maxHp*14*((ap&&ap.k==='energy')?1+ap.v/100:1),0,100);
   if(target.hp<=0){exKill(target,attacker);return dmg}
   if(tp&&attacker&&!attacker.dead&&!opts.noReflect&&dmg>0){
     if(tp.k==='reflect'){const rd=Math.max(1,Math.round(dmg*tp.v/100));passiveProc(target,'🪞 Phản '+rd,'#c4b5fd');
@@ -19986,8 +20009,8 @@ function exCastSkill(caster,skill,scale=1){
   exFloater(caster.x,caster.y-84,skill.name+'!',caster.side==='player'?'#aef4ff':'#fda4af',skill.ult||skill.divine);
   const mech=skillMech(caster.pet,skill);
   let targets=[main];
-  if(mech&&mech.aoe)targets=foes.filter(t=>Math.hypot(t.x-main.x,t.y-main.y)<=mech.aoe);
-  else if(skill.divine||['meteor_rain','ring_barrage','vortex_nova'].includes(skill.vfx.template))targets=foes;
+  if(mech&&mech.aoe)targets=foes.filter(t=>Math.hypot(t.x-main.x,t.y-main.y)<=mech.aoe).sort((a,b)=>Math.hypot(a.x-main.x,a.y-main.y)-Math.hypot(b.x-main.x,b.y-main.y)).slice(0,5);
+  else if(skill.divine||['meteor_rain','ring_barrage','vortex_nova'].includes(skill.vfx.template))targets=foes.slice().sort((a,b)=>Math.hypot(a.x-main.x,a.y-main.y)-Math.hypot(b.x-main.x,b.y-main.y)).slice(0,5);
   else if(mech&&mech.k==='chain')targets=foes.slice().sort((a,b)=>Math.hypot(a.x-main.x,a.y-main.y)-Math.hypot(b.x-main.x,b.y-main.y)).slice(0,mech.chain||3);
   else if(mech&&mech.k==='pierce'){const dx=main.x-caster.x,dy=main.y-caster.y,dl=Math.max(1,Math.hypot(dx,dy));
     targets=[main,...foes.filter(t=>t!==main&&((t.x-caster.x)*dx+(t.y-caster.y)*dy)/dl>dl*.7&&Math.abs((t.x-caster.x)*dy-(t.y-caster.y)*dx)/dl<70)]}
@@ -20004,17 +20027,18 @@ function exCastSkill(caster,skill,scale=1){
     let dealt=0;
     targets.forEach((t,idx)=>{
       if(t.dead)return;
-      let m=skill.damage_mult/total*(idx===0?1:.62)*scale*dmgMul;
+      let m=skill.damage_mult/total*(idx===0?1:idx===1?.62:.45)*scale*dmgMul;
       if(mech&&mech.execute&&t.hp/t.maxHp<.35){m*=1+mech.execute;exFloater(t.x,t.y-96,'☠️ KẾT LIỄU!','#f43f5e',true)}
       if(mech&&mech.detonate&&hasComboState(t)){
         let bonus=mech.detonate;
         if(caster.passive&&caster.passive.k==='comboamp')bonus+=caster.passive.v/100;
         if(caster.passive&&caster.passive.k==='ultpow'&&(skill.ult||skill.divine))bonus+=caster.passive.v/200;
+        bonus=Math.min(.95,bonus); /* trần kích nổ combo */
         m*=1+bonus;exFloater(t.x,t.y-110,'💥 KÍCH NỔ +'+Math.round(bonus*100)+'%!','#f0abfc',true);
         EX.vfx.spawnSparks(t.x,t.y-20,['#f0abfc','#fde68a','#fff'],34,240);
         consumeComboState(t);
       }
-      dealt+=exDamage(caster,t,m,true,{skill});
+      dealt+=exDamage(caster,t,m,true,{skill,noStatus:h>0});
       if(mech&&mech.status&&h===0)applyStatus(t,mech.status,caster.atk);
       if(mech&&mech.knock&&!t.dead){const d=Math.max(1,Math.hypot(t.x-main.x,t.y-main.y));
         exTryMove(t,(t.x-main.x)/d*mech.knock*.55,(t.y-main.y)/d*mech.knock*.55)}
@@ -20024,7 +20048,7 @@ function exCastSkill(caster,skill,scale=1){
       if(mech.lifesteal&&dealt>0){const heal=Math.round(dealt*mech.lifesteal);caster.hp=Math.min(caster.maxHp,caster.hp+heal);exFloater(caster.x,caster.y-96,'🩸 +'+heal,'#fda4af',true)}
       if(mech.shield){caster.shield=Math.max(caster.shield||0,Math.round(caster.maxHp*mech.shield));exFloater(caster.x,caster.y-96,'🛡️ Khiên','#7dd3fc',true)}
       if(mech.heal){const heal=Math.round(caster.maxHp*mech.heal);caster.hp=Math.min(caster.maxHp,caster.hp+heal);exFloater(caster.x,caster.y-96,'💚 +'+heal,'#86efac',true)}
-      if(mech.buff){caster.buffAtkT=5;exFloater(caster.x,caster.y-96,'⬆️ Cuồng nộ +30% công','#fde68a',true)}
+      if(mech.buff){caster.buffAtkT=5;exFloater(caster.x,caster.y-96,'⬆️ Cuồng nộ +25% công','#fde68a',true)}
     }
     AudioSys.sfx('hit');
   },delayMs+h*170);
@@ -20052,10 +20076,11 @@ function exUpdateFighter(u,dt,foes,anchor){
   // May mắn: nhịp thất thường, đổi khoảng cách giữ liên tục
   if(u.pers==='mayman'){u.moodT=(u.moodT||0)-dt;if(u.moodT<=0){u.moodT=rand(1.2,2.6);u.moodDist=rand(.55,1.55);u.orbitDir=Math.random()<.5?1:-1}}
   const target=persPickTarget(u,foes,guard);
+  const slowMul=st.slow?.55:1;
   const baseRange=owRange(u);
   let range=Math.max(42,baseRange*ai.dist*(u.pers==='mayman'?(u.moodDist||1):1));
   if(u.pers==='lanhlung'&&baseRange<=100&&u.skillCool>.6)range=155; // chờ hở mới áp sát tung chiêu
-  if(st.stun){u.moving=false;u.animRow=0}
+  if(st.stun||st.freeze){u.moving=false;u.animRow=0}
   else if(target&&u.engaged){
     const d=Math.hypot(target.x-u.x,target.y-u.y);
     const guardDist=Math.hypot(target.x-guard.x,target.y-guard.y);
@@ -20104,11 +20129,11 @@ function exUpdateFighter(u,dt,foes,anchor){
     u.skillCool-=dt*(u.side==='player'&&S.tamer==='hoa'?1.25:1)*((u.passive&&u.passive.k==='cdr')?1+u.passive.v/100:1);
     if(u.skillCool<=0&&d<440&&!leashed&&!st.stun&&!st.freeze){
       const o={lv:u.lv,stage:u.stage,star:u.star};
-      const usable=u.pet.skills.filter(sk=>skillUnlocked(sk,o)&&sk.slot<=3);
+      const usable=u.pet.skills.filter(sk=>skillUnlocked(sk,o)&&sk.slot<=4);
       let casted=null;
-      if(usable.length){casted=persPickSkill(u,usable,foes.filter(f=>!f.dead).length);exCastSkill(u,casted,u.side==='enemy'?.82:.85)}
+      if(usable.length){casted=persPickSkill(u,usable,foes.filter(f=>!f.dead).length);exCastSkill(u,casted,u.side==='enemy'?.78:.92)}
       const mechCd=casted&&skillMech(u.pet,casted)?skillMech(u.pet,casted).cd:1;
-      u.skillCool=rand(2.6,4.4)*ai.skillCd*mechCd*(u.pers==='mayman'?rand(.55,1.45):1);
+      u.skillCool=rand(2.6,4.4)*ai.skillCd*mechCd*(casted&&casted.slot===4?1.35:casted&&casted.slot===3?1.15:1)*(u.pers==='mayman'?rand(.55,1.45):1);
     }
   }else if(anchor){
     // bám chủ mượt: vận tốc nội suy, vùng chết rộng, không vọt qua điểm bám gây rung
@@ -20145,7 +20170,7 @@ function exLoop(now){
     EX.time+=dt;
     if(EX.bannerT>0)EX.bannerT-=dt;
     if(EX.actionT>0){EX.actionT-=dt;if(EX.actionT<=0)EX.actionRow=0}
-    EX.energy=clamp(EX.energy+dt*3.2*(S.tamer==='loi'?1.35:1)*((exActive()&&exActive().passive&&exActive().passive.k==='energy')?1+exActive().passive.v/100:1),0,100);
+    EX.energy=clamp(EX.energy+dt*2.6*(S.tamer==='loi'?1.35:1)*((exActive()&&exActive().passive&&exActive().passive.k==='energy')?1+exActive().passive.v/100:1),0,100);
     if((EX.energy>=70)!==!!EX.ultWasReady){EX.ultWasReady=EX.energy>=70;renderExPets()}
     // nhân vật chạy theo joystick
     EX.moving=false;
