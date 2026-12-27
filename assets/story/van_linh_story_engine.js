@@ -323,9 +323,10 @@
     ctx.fillText(badge, n.x, topY - 16);
 
     ctx.font = '1000 11.5px system-ui';
-    ctx.strokeText(`${n.name} (Lv.${n.level})`, n.x, topY - 3);
+    const shortName=n.name.replace(/\s*\([^)]*\)/,'');
+    ctx.strokeText(`${shortName} (Lv.${n.level})`, n.x, topY - 3);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${n.name} (Lv.${n.level})`, n.x, topY - 3);
+    ctx.fillText(`${shortName} (Lv.${n.level})`, n.x, topY - 3);
     ctx.restore();
   }
 
@@ -350,8 +351,9 @@
     if (typeof global.closeModal === 'function') global.closeModal();
 
     const petObj = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || (global.PETS && global.PETS[0]);
-    const avgLv = Math.max(10, Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 10), 0) / Math.max(1, (global.S.team || []).length)));
-    const bossLv = Math.max(npc.level || 15, avgLv + (npc.tier && String(npc.tier).includes('4') ? 6 : 3));
+    const avgLv = Math.max(3, Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 10), 0) / Math.max(1, (global.S.team || []).length)));
+    const stCh = ensureStoryState().chapter;
+    const bossLv = stCh <= 2 ? Math.max(6, avgLv + 3) : Math.max(npc.level || 15, avgLv + (npc.tier && String(npc.tier).includes('4') ? 6 : 3));
     const stage = Math.min(petObj.stages.length - 1, Math.max(1, (npc.skinStage || 2) - 1));
     const star = npc.skinStage >= 4 ? 3 : 2;
     const boss = global.exMakeUnit('enemy', petObj.id, bossLv, stage, star, npc.x + 88, npc.y + 18, true);
@@ -626,10 +628,11 @@
     const ty = found.ty;
     global.EX.cave = null;
     global.EX.x = (tx + 0.5) * T;
-    global.EX.y = (ty + 1.4) * T;
+    global.EX.y = (ty + 3.2) * T; // đứng cách Boss một khoảng an toàn, không sát hang/địch
     global.EX.engagedPack = null;
     if (global.EX.allies) global.EX.allies.forEach((a, i) => { a.x = global.EX.x + (i ? 60 : -60); a.y = global.EX.y + 30; });
-    if (global.toast) global.toast(`🧭 Đã dịch chuyển đến gặp ${npc.name}!`);
+    const avgLv2 = Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 5), 0) / Math.max(1, (global.S.team || []).length));
+    if (global.toast) global.toast(`🧭 Tới gần ${npc.name} (khuyến nghị đội Lv${Math.max(5, (npc.level || 10) - 3)}+, đội bạn Lv${avgLv2})${avgLv2 + 4 < (npc.level || 10) ? ' — ⚠️ hơi vượt cấp, cân nhắc luyện thêm!' : ''}`);
   }
 
   function openStoryJournal(tab = 'chapters') {
@@ -661,7 +664,7 @@
                 <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#64748b'}">${done ? '✅' : cur ? '🔥' : '🔒'} Ch.${c.ch}: ${c.title}</b>
                 ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : `<button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Tới Boss</button>`}
               </div>
-              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • ${c.mechanic}</div>
+              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${4 + c.ch * 3}+ • ${c.mechanic}</div>
             </div>`;
           }).join('')}
         </div>`;

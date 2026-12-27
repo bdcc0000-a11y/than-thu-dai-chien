@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d1538">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%89%3C/text%3E%3C/svg%3E">
 <title>Thần Thú Đại Chiến — 126 Pet • 464 Dạng • 716 Skill</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#070b1d;--panel:#111936;--panel2:#18224a;--line:#2b3a75;--text:#f4f7ff;--muted:#a9b6dd;--gold:#ffd34d;--cyan:#45e3ff;--pink:#ff5da2;--green:#52e6a8;--red:#ff5d6c;--purple:#b388ff}
@@ -257,6 +258,29 @@ button.exPetChip{color:#fff;cursor:pointer;font-family:inherit}
 #exTalkFab.near{opacity:1;background:rgba(34,197,94,.85);border-color:#bbf7d0;box-shadow:0 0 18px rgba(74,222,128,.9);animation:talkPulse 1s infinite alternate}
 @keyframes talkPulse{from{transform:scale(1)}to{transform:scale(1.09)}}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-action:manipulation}
+
+/* fixbug6 layout */
+.toast{top:calc(64px + env(safe-area-inset-top));bottom:auto}
+.topbar{padding-top:calc(9px + env(safe-area-inset-top))}
+.logo{font-size:13.5px;padding-top:2px;flex:0 0 auto}
+.res{overflow:visible;gap:4px;flex:1;min-width:0;justify-content:flex-end}.pill{flex:0 0 auto}.res .pill:nth-child(3){display:flex}
+.pill{font-size:11px;padding:3px 6px}
+.kicker{font-size:9px;letter-spacing:1.1px;white-space:nowrap}
+.heroText{max-width:64%}
+.modal{max-height:96dvh}
+.regionRow{grid-template-columns:repeat(12,1fr)}
+.regionBtn{grid-column:span 3}
+.regionBtn:nth-child(n+5){grid-column:span 4}
+.formTabs{display:flex;flex-wrap:wrap;gap:6px}
+.formTabs .chip{flex:1 1 42%;white-space:normal}
+.questRow{width:100%;box-sizing:border-box}
+.hand{display:flex;justify-content:center}
+.hand>*{flex:0 1 23.5%}
+#exTitle{flex:0 1 auto;min-width:0}
+#exStory{white-space:nowrap;flex:0 0 auto}
+#exZone{max-width:36%;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.tamerGrid{max-height:52dvh;overflow-y:auto}
+@media(max-width:430px){.topbar{gap:4px;padding-left:7px;padding-right:7px}.logo{font-size:10.5px;letter-spacing:0}.logo small{font-size:7.5px;letter-spacing:1.3px}.pill{font-size:10px;padding:2px 4px}.iconbtn{width:30px;height:30px;flex-basis:30px}}
 </style>
 </head>
 <body>
@@ -12163,13 +12187,13 @@ function addPlayerXp(x){
 }
 function grantRewards(r){
   if(!r)return;
-  S.gold+=r.gold||0;S.gems+=r.gems||0;S.essence+=r.essence||0;S.food+=r.food||0;S.orbs+=r.orbs||0;
+  S.gold+=r.gold||0;S.gems+=r.gems||0;S.essence+=r.essence||0;S.food+=r.food||0;if(r.orbs){if(!S.gourds)S.gourds=[12,3,1,0,0,0];S.gourds[0]+=r.orbs}
   if(r.xp)addPlayerXp(r.xp);
 }
 function rewardText(r){
   const out=[];
   if(r.gold)out.push(`🪙 ${fmt(r.gold)}`);if(r.gems)out.push(`💎 ${r.gems}`);if(r.essence)out.push(`🔷 ${r.essence}`);
-  if(r.food)out.push(`🍖 ${r.food}`);if(r.orbs)out.push(`🔮 ${r.orbs}`);if(r.xp)out.push(`⭐ ${r.xp} EXP`);
+  if(r.food)out.push(`🍖 ${r.food}`);if(r.orbs)out.push(`🍐 ${r.orbs} hồ lô Tre`);if(r.xp)out.push(`⭐ ${r.xp} EXP`);
   return out;
 }
 
@@ -12443,7 +12467,8 @@ function openModal(html){$('#modalBox').innerHTML=html;$('#modalWrap').classList
 function closeModal(){$('#modalWrap').classList.remove('on');stopDetailAnim()}
 $('#modalWrap').addEventListener('click',e=>{if(e.target.id==='modalWrap')closeModal()});
 function renderRes(){
-  $('#resBar').innerHTML=`<span class="pill">🪙 ${fmt(S.gold)}</span><span class="pill">💎 ${fmt(S.gems)}</span><span class="pill">🔷 ${fmt(S.essence)}</span>`;
+  const fs=v=>v>=10000?Math.round(v/1000)+'k':fmt(v);
+  $('#resBar').innerHTML=`<span class="pill">🪙 ${fs(S.gold)}</span><span class="pill">💎 ${fs(S.gems)}</span><span class="pill" title="Tinh hoa tiến hóa">🔷 ${fs(S.essence)}</span>`;
   $('#soundBtn').textContent=S.sound?'🔊':'🔇';
 }
 let currentView='home';
@@ -12452,7 +12477,7 @@ function showView(v){
   $$('.view').forEach(el=>el.classList.toggle('on',el.id==='view-'+v));
   $$('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   renderRes();
-  if(v==='home')renderHome();else if(v==='campaign')renderCampaign();else if(v==='team')renderTeam();
+  if(v==='home')renderHome();else if(v==='campaign'){showView('home');openRegionMap();return}else if(v==='team')renderTeam();
   else if(v==='hatch')renderHatch();else if(v==='dex')renderDex();
   window.scrollTo(0,0);
 }
@@ -12468,7 +12493,7 @@ function openMenu(){
     <button class="skillRow" onclick="G.toggleSetting('music')"><div class="sic" style="--c1:#b388ff;--c2:#7c4dff">🎵</div><div><b>Nhạc nền: ${S.music?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
     <button class="skillRow" onclick="G.toggleSetting('vibrate')"><div class="sic" style="--c1:#52e6a8;--c2:#0ea371">📳</div><div><b>Rung: ${S.vibrate?'BẬT':'TẮT'}</b><span>Chạm để đổi</span></div></button>
     <button class="skillRow" onclick="G.exportSave()"><div class="sic" style="--c1:#fda4af;--c2:#f43f5e">💾</div><div><b>Sao lưu tiến trình</b><span>Copy mã lưu / nhập mã lưu</span></div></button>
-    <button class="skillRow" onclick="G.howTo()"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">❓</div><div><b>Cách chơi</b><span>Combo thẻ skill, phản ứng nguyên tố, bắt pet</span></div></button>
+    <button class="skillRow" onclick="G.howTo()"><div class="sic" style="--c1:#fde68a;--c2:#f59e0b">❓</div><div><b>Cách chơi</b><span>Khám phá, bắt hồ lô, cốt truyện 12 chương</span></div></button>
     <button class="skillRow" onclick="G.resetSave()"><div class="sic" style="--c1:#ff8fa3;--c2:#e11d48">🔄</div><div><b>Chơi lại từ đầu</b><span>Xóa tiến trình, chọn lại nhân vật main</span></div></button>
   </div>`);
 }
@@ -12476,12 +12501,12 @@ function toggleSetting(k){S[k]=!S[k];save();if(k==='music'){if(S.music)AudioSys.
 function howTo(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>❓ Cách chơi</h2>
   <p class="sub" style="font-size:14px;line-height:1.65">
-  ⚔️ Pet tự đánh thường. <b>Thẻ skill</b> của cả đội được xáo thành bộ bài — chạm thẻ khi đủ ⚡ năng lượng.<br>
-  🔥 Chơi skill liên tiếp trong 4 giây để tăng <b>COMBO</b>. Nối hai nguyên tố hợp nhau (Hỏa→Mộc, Lôi→Thủy, Thủy→Hỏa…) kích hoạt <b>PHẢN ỨNG</b> nổ diện rộng.<br>
-  🛡️ Khi địch tung tuyệt kỹ sẽ có cảnh báo — bấm <b>CHẶN ĐÒN</b> đúng lúc để giảm 75% sát thương và phản đòn.<br>
-  🔮 Ở chế độ Săn Pet, đánh pet hoang xuống dưới 55% máu rồi bấm <b>Bắt pet</b>, chạm khi kim dừng ở vùng xanh/vàng.<br>
-  🧬 Lên cấp 6 / 13 / 21 để <b>tiến hóa</b> dạng mới, mở skill mạnh hơn. Pet Thần Hóa có dạng 4 và Thần Skill.<br>
-  🗼 Tháp Vô Tận: chọn cửa, nhặt thánh vật cộng dồn, máu đội mang sang tầng sau.</p>
+  🧭 Khám phá thế giới mở bằng joystick trái, 1 pet ra trận tự đánh, chạm avatar pet trong thanh đội để đổi pet.<br>
+  ⚡ Đủ 70 nộ avatar pet nhấp nháy vàng — chạm vào avatar (hoặc pet trên map) để tung <b>Tuyệt kỹ</b>.<br>
+  🍐 Đánh pet hoang xuống dưới <b>45% máu</b> rồi bấm nút hồ lô để bắt. Vuốt ngang trên nút hồ lô để đổi 6 bậc bình, hồ lô càng xịn tỉ lệ bắt càng cao.<br>
+  🍖 Vuốt ngang nút hồi máu để đổi món, bấm để dùng. 💬 gần NPC để nói chuyện, gần cửa hang nút đổi thành 🕳️ để vào hang.<br>
+  🥚 Lụm trứng ở ổ trứng ngoài map (hạ hết đàn canh trước), trứng càng đẹp phẩm chất càng cao.<br>
+  🗺️ Map mở theo thứ tự cốt truyện 12 chương, càng xa Kinh Thành pet càng mạnh và càng hiếm. Lên cấp 6 / 13 / 21 để tiến hóa dạng mới.</p>
   <div class="actionRow"><button class="btn" onclick="G.closeModal()">Đã hiểu, chiến thôi!</button></div>`);
 }
 function exportSave(){
@@ -12554,7 +12579,7 @@ function renderHome(){
   <div class="regionRow">${regionBtns.map(([id,ic,nm,c1,c2])=>`
     <button class="regionBtn" style="background:linear-gradient(160deg,${c1},#101838);${regionUnlocked(id)?'':'opacity:.5;filter:grayscale(.7)'}" onclick="${regionUnlocked(id)?`G.startExplore('${id}')`:`G.lockedToast('${id}')`}">
     <span>${regionUnlocked(id)?ic:'🔒'}</span>${nm}<small>${regionUnlocked(id)?'400×400':'Ch.'+regionReq(id)}</small></button>`).join('')}</div>
-  <button class="btn ghost" style="width:100%;margin-top:9px;padding:11px 6px;font-size:14px;white-space:nowrap;color:#ffb3c1;border:1.5px solid #e11d4888;background:#e11d4818" onclick="G.resetSave()">🔄 Chơi lại từ đầu <small style="font-weight:700;opacity:.85">• chọn lại main</small></button>
+  <button class="btn ghost" style="width:auto;margin:9px auto 0;display:block;padding:7px 14px;font-size:12px;white-space:nowrap;color:#c9a7b4;border:1px solid #ffffff2a;background:transparent;opacity:.85" onclick="G.resetSave()">🔄 Chơi lại từ đầu • chọn lại main</button>
   ${S.tamer?`<div class="card" style="width:100%;display:flex;gap:10px;align-items:center;text-align:left;margin-top:10px">
     <span class="spriteBox" style="width:58px;height:58px;flex:0 0 58px;background-image:url('${assetUrl(tamerSprite(tamerOf(),tamerStage()))}');background-size:800% 600%;background-position:14.28% 0"></span>
     <span style="flex:1"><b>${tamerOf().element} ${esc(tamerOf().stages[tamerStage()])}</b> <span style="color:#ffd34d;font-weight:1000;font-size:11px">${tamerOf().passiveName}</span><br>
@@ -12586,7 +12611,7 @@ function claimIdle(){
 function claimDaily(){
   const today=new Date().toDateString();
   if(S.dailyDate===today){toast('✅ Hôm nay đã nhận rồi');return}
-  S.dailyDate=today;grantRewards({gems:60,orbs:3,food:40});save();AudioSys.sfx('coin');toast('🌞 Nhận 💎60 • 🔮3 • 🍖40');renderHome();renderRes();
+  S.dailyDate=today;grantRewards({gems:60,orbs:3,food:40});save();AudioSys.sfx('coin');toast('🌞 Nhận 💎60 • 🍐3 hồ lô Tre • 🍖40');renderHome();renderRes();
 }
 
 /* ---------- Campaign ---------- */
@@ -12637,7 +12662,7 @@ function openStage(g){
   const first=g===S.campaignUnlocked&&!S.stars[g];
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h2>${info.type==='boss'?'👹':info.type==='elite'?'⭐':'⚔️'} Ải ${g} — ${z.name}</h2>
-  <p class="sub">Đội địch Lv ${enemies[0].lv}~${Math.max(...enemies.map(e=>e.lv))} • Lực chiến đội mình <b>${fmt(teamPower())}</b>${first?' • <b style="color:#ffd34d">Thưởng lần đầu x2</b>':''}</p>
+  <p class="sub">Đội địch Lv ${enemies[0].lv===Math.max(...enemies.map(e=>e.lv))?enemies[0].lv:enemies[0].lv+'~'+Math.max(...enemies.map(e=>e.lv))} • Lực chiến đội mình <b>${fmt(teamPower())}</b>${first?' • <b style="color:#ffd34d">Thưởng lần đầu x2</b>':''}</p>
   <div class="enemyPreview mt">${enemies.map(e=>{const p=PET_BY_ID[e.id];return`<div class="miniPet">${spriteDiv(p,e.stage)}${ELEM_ICON[p._elem]} ${esc(p.name)}<br>Lv${e.lv} • Dạng ${e.stage+1}</div>`}).join('')}</div>
   <div class="actionRow"><button class="btn ghost" onclick="G.showView('team');G.closeModal()">⚔️ Chỉnh đội</button>
   <button class="btn" onclick="G.startCampaign(${g})">▶️ Vào trận</button></div>`);
@@ -12660,15 +12685,16 @@ function renderTeam(){
     return`<button class="formSlot" onclick="G.pickForSlot(${i})"><span class="lv" style="position:absolute;top:6px;left:6px;background:#000a;border:1px solid #fff3;border-radius:999px;font-size:10px;font-weight:1000;padding:2px 6px">Lv${o.lv}</span><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,o.stage)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p._role} • Dạng ${o.stage+1} • ${'★'.repeat(o.star)}${o.star?'':'☆'} • ⚔️${fmt(powerOf(id,o))}</span></button>`};
   $('#view-team').innerHTML=`
   <div class="secTitle" style="margin-top:2px">⚔️ Đội hình <small>Lực chiến ${fmt(teamPower())}</small></div>
-  <p class="smallMuted" style="margin-top:0">Hai pet <b>hàng trước</b> chịu đòn nhiều hơn, ba pet <b>hàng sau</b> an toàn để tung skill. Chạm ô để đổi pet.</p>
+  <p class="smallMuted" style="margin-top:0">Đội đem theo 5 pet, <b>1 pet ra trận</b> ngoài thế giới mở, chạm avatar để đổi pet. Chạm ô để xếp lại đội.</p>
   <div class="formation">
     <div class="formCol front"><div class="center smallMuted"><b>HÀNG TRƯỚC</b></div>${slotHtml(0)}${slotHtml(1)}</div>
     <div class="formCol back"><div class="center smallMuted"><b>HÀNG SAU</b></div>${slotHtml(2)}${slotHtml(3)}${slotHtml(4)}</div>
   </div>
   <div class="secTitle">Duyên đội hình</div>
   <div class="card"><div class="synergy">${synergyList().length?synergyList().map(s=>`<span>${s}</span>`).join(''):'<span style="background:#ffffff10;border-color:#ffffff2b;color:#cbd8ff">Xếp 2 pet cùng hệ để kích duyên</span>'}</div>
-  <div class="actionRow"><button class="btn blue" onclick="G.autoTeam()">✨ Tự xếp đội mạnh nhất</button><button class="btn" onclick="G.showView('campaign')">▶️ Đi chiến đấu</button></div></div>
-  <div class="secTitle">Pet đã sở hữu <small>${Object.keys(S.owned).length}/74</small></div>
+  <div class="actionRow"><button class="btn blue" onclick="G.autoTeam()">✨ Tự xếp đội mạnh nhất</button><button class="btn" onclick="G.openRegionMap()">🧭 Khám phá thế giới mở</button></div></div>
+  <div class="card" style="margin-top:10px"><b>⚔️ Khắc hệ (+35% sát thương)</b><p class="smallMuted" style="margin:6px 0 0;line-height:1.7">${Object.entries(COUNTER).map(([a,b])=>`${ELEM_ICON[a]} ${a} khắc ${ELEM_ICON[b]} ${b}`).join(' • ')}</p></div>
+  <div class="secTitle">Pet đã sở hữu <small>${Object.keys(S.owned).length}/${TOTAL_PETS}</small></div>
   <div class="dexGrid">${Object.keys(S.owned).map(Number).sort((a,b)=>powerOf(b,S.owned[b])-powerOf(a,S.owned[a])).map(id=>dexCard(id)).join('')||'<p class="smallMuted">Chưa có pet nào.</p>'}</div>`;
 }
 function autoTeam(){
@@ -12699,7 +12725,7 @@ function dexCard(id,lazy=false){
   return`<button class="dexCard ${o?'':'notOwned'}" onclick="G.openPet(${id})">${o?'<span class="ownedDot">✓</span>':''}<span class="rar ${p._rar}">${p._rar}</span>${lazy?`<div class="spriteBox lazySpr${o?' tierB'+(o.tier||0):''}" data-bg="${assetUrl(p.stages[o?o.stage:p.stages.length-1].file)}"></div>`:spriteDiv(p,o?o.stage:p.stages.length-1)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>#${String(id).padStart(2,'0')} • ${p.stages.length} dạng • ${p.skills.length} skill${o?` • Lv${o.lv}`:''}</span></button>`;
 }
 function renderDex(){
-  const filters=[['all','Tất cả '+TOTAL_PETS],['owned','Đã có'],['R','R'],['SR','SR'],['SSR','SSR Thần'],['Hỏa','🔥 Hỏa'],['Thủy','🌊 Thủy'],['Mộc','🌿 Mộc'],['Lôi','⚡ Lôi'],['Băng','❄️ Băng'],['Ám','🌑 Ám'],['Quang','✨ Quang']];
+  const filters=[['all','Tất cả '+TOTAL_PETS],['owned','Đã có'],['R','R'],['SR','SR'],['SSR','SSR Thần'],['Hỏa','🔥 Hỏa'],['Thủy','🌊 Thủy'],['Mộc','🌿 Mộc'],['Lôi','⚡ Lôi'],['Băng','❄️ Băng'],['Ám','🌑 Ám'],['Quang','✨ Quang'],['Nham','🪨 Nham'],['Phong','🌪️ Phong'],['Thép','⚔️ Thép'],['Linh','🔮 Linh']];
   let list=PETS.filter(p=>{
     if(dexFilter==='owned'&&!owned(p.id))return false;
     if(['R','SR','SSR'].includes(dexFilter)&&p._rar!==dexFilter)return false;
@@ -12711,10 +12737,10 @@ function renderDex(){
   <div class="secTitle" style="margin-top:2px">📖 Đồ giám thần thú <small>${Object.keys(S.owned).length}/${TOTAL_PETS} đã sở hữu</small></div>
   <input class="search" id="dexSearch" placeholder="🔍 Tìm tên pet hoặc số #..." value="${esc(dexQuery)}">
   <div class="filters">${filters.map(([k,label])=>`<button class="chip ${dexFilter===k?'on':''}" onclick="G.setDexFilter('${k}')">${label}</button>`).join('')}</div>
-  <div class="dexGrid">${list.map(p=>dexCard(p.id,true)).join('')||'<p class="smallMuted">Không tìm thấy pet nào.</p>'}</div>
+  <div class="dexGrid">${list.map(p=>dexCard(p.id,list.length>24)).join('')||'<p class="smallMuted">Không tìm thấy pet nào.</p>'}</div>
   <p class="smallMuted mt">Chạm vào bất kỳ pet nào để xem đủ các dạng tiến hóa và <b>thử toàn bộ skill</b> của nó, kể cả khi chưa sở hữu.</p>`;
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.backgroundImage=`url('${e.target.dataset.bg}')`;io.unobserve(e.target)}}),{rootMargin:'240px'});
-  $$('#view-dex .lazySpr').forEach(el=>io.observe(el));
+  $$('#view-dex .lazySpr').forEach(el=>io.observe(el));setTimeout(()=>$$('#view-dex .lazySpr').forEach(el=>{if(!el.style.backgroundImage)el.style.backgroundImage=`url('${el.dataset.bg}')`}),700);
   const inp=$('#dexSearch');
   inp.addEventListener('input',()=>{dexQuery=inp.value.trim().toLowerCase();const pos=inp.selectionStart;renderDex();const n=$('#dexSearch');n.focus();n.setSelectionRange(pos,pos)});
 }
@@ -12784,7 +12810,7 @@ function openPet(id,stageOverride=null){
       <button class="btn blue" onclick="G.levelUp(${id},10)">⏫<br>+10 cấp</button>
       <button class="btn" ${canEvolve?'':'disabled'} onclick="G.evolve(${id})">🧬<br>Tiến hóa</button>
       <button class="btn pink" ${o.star<5?'':'disabled'} onclick="G.starUp(${id})">⭐<br>Nâng sao</button>`
-    :`<button class="btn pink" onclick="G.closeModal();G.startCaptureMenu()">🍐<br>Đi săn pet</button>
+    :`<button class="btn pink" onclick="G.closeModal();G.openRegionMap()">🍐<br>Đi săn pet</button>
       <button class="btn" onclick="G.closeModal();G.showView('hatch')">🥚<br>Ấp trứng</button>`}
     </div>
   </div>
@@ -12808,7 +12834,7 @@ function openPet(id,stageOverride=null){
         <button class="btn small" style="padding:7px 10px" onclick="G.pickMainDupe(${id},${i})">⭐ Chọn chính</button>
         <button class="btn ghost small" style="padding:7px 10px" onclick="G.releaseDupe(${id},${i})">🍃 Thả +${[3,5,9,16][d.tier]} mảnh</button>
       </div></div>`}).join('')}
-    ${!(o.dupes||[]).length?'<p class="smallMuted" style="margin:0">Chưa có pet trùng. Bắt/ấp ra con giống loài này sẽ tự vào kho này để anh so sánh phẩm chất + tính cách, chọn con chính xịn nhất. Cấp/sao/dạng giữ nguyên khi đổi con chính.</p>':''}
+    ${!(o.dupes||[]).length?'<p class="smallMuted" style="margin:0">Chưa có pet trùng. Bắt/ấp ra con giống loài này sẽ tự vào kho này để bạn so sánh phẩm chất + tính cách, chọn con chính xịn nhất. Cấp/sao/dạng giữ nguyên khi đổi con chính.</p>':''}
   </div>
   <p class="smallMuted" style="margin:0">Mảnh pet: <b>${o.shards}</b> • Nâng sao cần ${[10,20,35,55,80][o.star]||'—'} mảnh ${o.star>=5?'(đã tối đa)':''} • Tiến hóa dạng tiếp theo cần Lv${canEvolve?stageReq(o.stage+1):'—'} + 🔷${evolveCost}</p>
   <div class="actionRow"><button class="btn ghost" onclick="G.toggleTeam(${id})">${S.team.includes(id)?'➖ Gỡ khỏi đội':'➕ Thêm vào đội'}</button></div>`
@@ -12825,7 +12851,7 @@ function levelCost(lv){return{food:8+lv*2,gold:60+lv*35}}
 function levelUp(id,n){
   const o=owned(id);let done=0;
   for(let i=0;i<n;i++){const c=levelCost(o.lv);if(S.food<c.food||S.gold<c.gold)break;S.food-=c.food;S.gold-=c.gold;o.lv++;done++}
-  if(!done){toast('🍖 Thiếu thức ăn hoặc vàng — đi chiến dịch / mở rương treo máy');return}
+  if(!done){toast('🍖 Thiếu thức ăn hoặc vàng — khám phá thế giới mở / mở rương treo máy');return}
   save();AudioSys.sfx('heal');toast(`⬆️ ${PET_BY_ID[id].name} lên Lv${o.lv}`);renderRes();openPet(id);
 }
 function evolve(id){
@@ -12833,9 +12859,9 @@ function evolve(id){
   if(o.stage>=p.stages.length-1)return;
   const req=stageReq(o.stage+1),cost=[0,30,70,140][o.stage+1];
   if(o.lv<req){toast(`🧬 Cần Lv${req} để tiến hóa (hiện Lv${o.lv})`);return}
-  if(S.essence<cost){toast(`🔷 Cần ${cost} tinh hoa (hiện ${S.essence}) — săn Boss / Tháp để kiếm`);return}
+  if(S.essence<cost){toast(`🔷 Cần ${cost} tinh hoa (hiện ${S.essence}) — săn Boss / mở rương để kiếm`);return}
   S.essence-=cost;o.stage++;S.stats.evolutions++;save();AudioSys.sfx('evolve');vibrate([60,40,120]);
-  toast(`🧬✨ ${p.name} tiến hóa thành <b>${p.stages[o.stage].name}</b>!`);
+  toast(`🧬✨ ${p.stages[o.stage-1].name} tiến hóa thành <b>${p.stages[o.stage].name}</b> (Dạng ${o.stage+1})!`);
   detailStage[id]=o.stage;renderRes();openPet(id,o.stage);
 }
 function starUp(id){
@@ -17526,15 +17552,15 @@ const QUESTS=[
  {id:'ownAll',icon:'👑',name:'Sưu tầm đủ '+TOTAL_PETS+' pet',get:()=>Object.keys(S.owned).length,goal:TOTAL_PETS,reward:{gems:1000,essence:300}},
  {id:'kill50',icon:'⚔️',name:'Hạ 50 pet hoang ngoài thế giới mở',get:()=>S.worldKills||0,goal:50,reward:{gold:3000,food:60}},
  {id:'kill300',icon:'🏆',name:'Hạ 300 pet hoang ngoài thế giới mở',get:()=>S.worldKills||0,goal:300,reward:{gems:250}},
- {id:'cap5',icon:'🔮',name:'Bắt thành công 5 pet hoang',get:()=>S.stats.captures,goal:5,reward:{orbs:8,gems:60}},
- {id:'cap20',icon:'🌿',name:'Bắt thành công 20 pet hoang',get:()=>S.stats.captures,goal:20,reward:{gems:300,orbs:10}},
+ {id:'cap5',icon:'🍐',name:'Bắt thành công 5 pet hoang',get:()=>S.stats.captures,goal:5,reward:{orbs:8,gems:60}},
+ {id:'cap20',icon:'🍐',name:'Bắt thành công 20 pet hoang',get:()=>S.stats.captures,goal:20,reward:{gems:300,orbs:10}},
  {id:'evo5',icon:'🧬',name:'Tiến hóa 5 lần',get:()=>S.stats.evolutions,goal:5,reward:{essence:120}},
  {id:'evo20',icon:'👑',name:'Tiến hóa 20 lần',get:()=>S.stats.evolutions,goal:20,reward:{essence:400,gems:200}},
- {id:'react20',icon:'🔥',name:'Kích hoạt 20 phản ứng nguyên tố',get:()=>S.stats.reactions,goal:20,reward:{gems:150}},
- {id:'tower10',icon:'🗼',name:'Leo tới tầng 10 Tháp Vô Tận',get:()=>S.towerBest,goal:10,reward:{essence:150,gems:100}},
- {id:'tower25',icon:'🗼',name:'Leo tới tầng 25 Tháp Vô Tận',get:()=>S.towerBest,goal:25,reward:{essence:400,gems:300}},
- {id:'stage30',icon:'🗺️',name:'Mở khóa ải 30 chiến dịch',get:()=>S.campaignUnlocked,goal:30,reward:{gems:200,food:150}},
- {id:'stage60',icon:'🏛️',name:'Chinh phục ải 60',get:()=>S.campaignUnlocked,goal:61,reward:{gems:800,essence:500}},
+ {id:'egg5',icon:'🥚',name:'Lụm 5 trứng từ ổ trứng ngoài map',get:()=>S.stats.eggs||0,goal:5,reward:{gems:150}},
+ {id:'chap3',icon:'📖',name:'Hoàn thành Chương 3 cốt truyện',get:()=>(S.story&&S.story.completedChapters||[]).length,goal:3,reward:{essence:150,gems:100}},
+ {id:'chap8',icon:'📚',name:'Hoàn thành Chương 8 cốt truyện',get:()=>(S.story&&S.story.completedChapters||[]).length,goal:8,reward:{essence:400,gems:300}},
+ {id:'nest15',icon:'🪺',name:'Phá 15 ổ trứng ngoài thế giới mở',get:()=>S.stats.nests||0,goal:15,reward:{gems:200,food:150}},
+ {id:'chap12',icon:'🏆',name:'Hoàn thành cốt truyện 12 chương',get:()=>(S.story&&S.story.completedChapters||[]).length,goal:12,reward:{gems:800,essence:500}},
 ];
 function openQuests(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🎯 Nhiệm vụ & thành tựu</h2>
@@ -17552,30 +17578,31 @@ function openShop(){
    {icon:'🪙',name:'5.000 vàng',cost:30,reward:{gold:5000}},
    {icon:'🍖',name:'120 thức ăn',cost:30,reward:{food:120}},
    {icon:'🔷',name:'80 tinh hoa tiến hóa',cost:50,reward:{essence:80}},
-   {icon:'🔮',name:'5 cầu bắt pet',cost:40,reward:{orbs:5}},
-   ...GOURDS.map(g=>({icon:'🍐',name:g.name+' ×3',cost:Math.round(g.price/10),gourd:g.id,reward:{}})),
-   {icon:'🎁',name:'Gói hỗn hợp',cost:90,reward:{gold:4000,food:80,essence:60,orbs:3}},
+   ...GOURDS.map(g=>({icon:'🍐',name:g.name+' ×3',cost:Math.round(g.price/10),gourd:g.id,reward:{},desc:g.desc+' • sức bắt ×'+g.rate})),
+   {icon:'🎁',name:'Gói hỗn hợp',cost:90,reward:{gold:4000,food:80,essence:60,orbs:3},desc:'Vàng + thức ăn + tinh hoa + 3 hồ lô Tre'},
   ];
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🛒 Cửa hàng</h2>
   <p class="sub">Kim cương hiện có: <b>💎 ${fmt(S.gems)}</b>. Mọi tài nguyên đều kiếm được khi chơi, không cần nạp.</p>
-  <div class="skillList">${items.map((it,i)=>`<button class="skillRow" onclick="G.buyItem(${i})"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">${it.icon}</div><div><b>${it.name}</b><span>Nhận ngay vào túi</span></div><div class="cost">💎${it.cost}</div></button>`).join('')}</div>`);
+  <div class="skillList">${items.map((it,i)=>`<button class="skillRow" onclick="G.buyItem(${i})"><div class="sic" style="--c1:#ffd34d;--c2:#ff8a3d">${it.icon}</div><div><b>${it.name}</b><span>${it.desc||'Nhận ngay vào túi'}</span></div><div class="cost">💎${it.cost}</div></button>`).join('')}</div>`);
   window.__shopItems=items;
 }
 function buyItem(i){
   const it=window.__shopItems[i];
   if(S.gems<it.cost){toast('💎 Thiếu kim cương');return}
-  S.gems-=it.cost;grantRewards(it.reward);if(it.gourd!==undefined)gourdStock()[it.gourd]+=3;save();AudioSys.sfx('coin');toast(`🛒 Đã mua ${it.name}`);renderRes();openShop();
+  S.gems-=it.cost;grantRewards(it.reward);if(it.gourd!==undefined)gourdStock()[it.gourd]+=3;save();AudioSys.sfx('coin');toast(`🛒 Đã mua ${it.name}`);renderRes();if(currentView==='home')renderHome();openShop();
 }
 
 /* ---------- Modes setup ---------- */
 function avgTeamLv(){return S.team.length?S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length:1}
 function startCampaign(g){
+  toast('🧭 Game chỉ còn thế giới mở — khám phá theo cốt truyện nhé!');openRegionMap();return;
   closeModal();
   const info=stageInfo(g);
   startBattle({mode:'campaign',stage:g,title:`Ải ${g} • ${ZONES[info.zone].name}`,theme:ZONES[info.zone].theme,
     enemies:enemyTeamForStage(g),capturePossible:info.type==='wild'});
 }
 function startCaptureMenu(){
+  toast('🧭 Game chỉ còn thế giới mở — khám phá theo cốt truyện nhé!');openRegionMap();return;
   if(S.orbs<=0){toast('🔮 Hết cầu bắt pet — mua ở cửa hàng hoặc nhận quà ngày');openShop();return}
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🌿 Săn pet hoang</h2>
   <p class="sub">Chọn vùng đất. Pet hoang xuất hiện ngẫu nhiên, ưu tiên pet bạn <b>chưa sở hữu</b>. Đánh xuống dưới 55% máu rồi ném cầu 🔮 (đang có ${S.orbs}).</p>
@@ -17597,6 +17624,7 @@ function startCapture(zoneIdx){
     enemies:[{id:target.id,lv,stage,star:target._rar==='SSR'?1:0,boss:true,captureTarget:true},...minions]});
 }
 function startArena(){
+  toast('🧭 Game chỉ còn thế giới mở — khám phá theo cốt truyện nhé!');openRegionMap();return;
   const lv=Math.max(3,Math.round(avgTeamLv()+rand(-1,2)));
   const enemies=Array.from({length:5},()=>{const p=pick(PETS);
     const stage=p.stages.length===4?(lv>=21?3:lv>=13?2:lv>=6?1:0):(lv>=13?2:lv>=6?1:0);
@@ -17632,6 +17660,7 @@ function towerMods(){
   return m;
 }
 function startTower(){
+  toast('🧭 Game chỉ còn thế giới mở — khám phá theo cốt truyện nhé!');openRegionMap();return;
   towerRun={floor:1,relics:[],hpFrac:{}};
   towerDoor();
 }
@@ -18278,8 +18307,8 @@ function startOpenWorldMenu(){
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
   const avg=Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length);
   openModal(`<h2>🌍 Đại Chiến Mở</h2>
-  <p class="sub">Hai đội 5v5 chạy tự do khắp bản đồ lớn như trận VS trong video! <b>Kéo ngón tay</b> để điều cả đội di chuyển, chạm vào địch để <b>khóa mục tiêu</b>, pet tự đánh + tự tung skill, anh bấm thẻ skill để tung chiêu lớn. Né tuyệt kỹ địch bằng cách kéo đội chạy khỏi vùng đỏ!</p>
-  <p class="sub">Đội địch ngang cấp đội anh (Lv~${avg}). Thắng khi hạ hết đội địch, hoặc hơn điểm hạ gục khi hết 3 phút. Đã thắng: <b>${S.openWins||0}</b> trận.</p>
+  <p class="sub">Hai đội 5v5 chạy tự do khắp bản đồ lớn như trận VS trong video! <b>Kéo ngón tay</b> để điều cả đội di chuyển, chạm vào địch để <b>khóa mục tiêu</b>, pet tự đánh + tự tung skill, bạn bấm thẻ skill để tung chiêu lớn. Né tuyệt kỹ địch bằng cách kéo đội chạy khỏi vùng đỏ!</p>
+  <p class="sub">Đội địch ngang cấp đội bạn (Lv~${avg}). Thắng khi hạ hết đội địch, hoặc hơn điểm hạ gục khi hết 3 phút. Đã thắng: <b>${S.openWins||0}</b> trận.</p>
   <div class="actionRow" style="flex-direction:column">
     <button class="btn" onclick="G.startOpenWorld(0)">⚔️ Thường — địch Lv${avg} • thưởng cơ bản</button>
     <button class="btn pink" onclick="G.startOpenWorld(1)">🔥 Khó — địch Lv${avg+3} • thưởng x1,6</button>
@@ -18888,7 +18917,7 @@ function openRegionMap(){
   ${[...REGIONS].sort((x,y)=>regionOrderIdx(x.id)-regionOrderIdx(y.id)).map(r=>{const un=regionUnlocked(r.id);return `<div class="secTitle">${un?'':'🔒 '}${r.name} <small>${un?r.desc:'Hoàn thành Chương '+(regionReq(r.id)-1)+' cốt truyện để mở khóa'}</small></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',0)`:`G.lockedToast('${r.id}')`}"><b>${un?'🏰':'🔒'} Kinh Thành</b><span style="display:block;font-size:11px;color:var(--muted)">Điểm bắt đầu, hồi máu, pet hiền</span></button>
-    ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',${i+1})`:`G.lockedToast('${r.id}')`}"><b>${un?['🧭','⛰️','💎','🌋'][i]:'🔒'} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} mạnh hơn</span></button>`).join('')}
+    ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',${i+1})`:`G.lockedToast('${r.id}')`}"><b>${un?['🧭','⛰️','💎','🌋'][i]:'🔒'} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} • khuyến nghị Lv${5+regionOrderIdx(r.id)*4+i*3}+</span></button>`).join('')}
   </div>`}).join('')}
   <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
   drawContinent($('#continentCanvas'));
@@ -18921,7 +18950,7 @@ function drawContinent(cv){
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(z.label,z.lx+2,z.ly+2);
     ctx.fillStyle='#fff';ctx.fillText(z.label,z.lx,z.ly);
     ctx.font='700 13px system-ui';ctx.fillStyle='rgba(255,255,255,.92)';
-    ctx.fillText('4 vòng • 16 hang • 12 bí mật',z.lx,z.ly+22);
+    if(z.ly<330)ctx.fillText('16 hang • 12 bí mật',z.lx,z.ly+22);
   });
   ctx.font='1000 17px system-ui';ctx.textAlign='left';ctx.fillStyle='#f5e6b8';
   ctx.fillText('🌊 ĐẠI LỤC THẦN THÚ',16,28);
@@ -19287,7 +19316,7 @@ function exSpawnWild(nearBoss=false){
   }while(([3,4,5,7,8,13].includes(EX_WORLD_DATA.terrain[ty*MW+tx])||(!EX.cave&&Math.hypot(tx-200,ty-200)<18))&&tries<60);
   const zone=exZoneAt(tx,ty);
   const dist=EX.cave?140:Math.hypot(tx-200,ty-200);
-  const lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/24)-2+irand(-1,2),1,75);
+  let lv=clamp(avgLv+zone.lvAdd+Math.floor(dist/24)-2+irand(-1,2),1,75);if(!EX.cave&&dist<45)lv=clamp(Math.min(lv,avgLv-1),1,75);
   // Phân bố hiếm theo khoảng cách từ Kinh Thành: trung tâm đa phần pet thường,
   // càng xa SR tăng dần, SSR chỉ thật sự hiếm ở vùng xa/góc/hang sâu.
   const band=dist<60?[.85,.14,.01]:dist<120?[.65,.30,.05]:dist<165?[.40,.45,.15]:[.20,.45,.35];
@@ -19300,7 +19329,7 @@ function exSpawnWild(nearBoss=false){
   const isRare=nearBoss||Math.random()<rareChance;
   const stageBonus=0;const stageCap=dist<50?1:dist<100?2:99;
   const stage=clamp((lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0)+stageBonus,0,Math.min(stageCap,pet.stages.length-1));
-  const packSize=nearBoss?1:(Math.random()<.42?irand(2,3):1);
+  const packSize=nearBoss?1:((!EX.cave&&dist<45)?(Math.random()<.18?2:1):(Math.random()<.42?irand(2,3):1));
   const pack=[];
   for(let i=0;i<packSize;i++){
     const p2=i===0?pet:pickPet();
@@ -19533,7 +19562,7 @@ function exKill(u,killer){
         renderExPets()}
     }
     if(EX.pets.every(p=>p.dead)){
-      EX.banner='💀 Đội đã gục — về Kinh Thành hồi phục';EX.bannerT=2.2;
+      EX.banner='💀 Cả đội đã gục! Đang về Kinh Thành hồi phục đầy máu…';EX.bannerT=3;toast('💀 Cả đội đã gục — về Kinh Thành hồi phục. Gợi ý: hồi máu sớm hơn, tránh khu vượt cấp, mượn pet NPC đoạn này.');
       setTimeout(()=>{if(EX)exTeleportHome(true)},1400);
     }
   }
@@ -19557,6 +19586,7 @@ async function exToggleCave(){
   }else{
     const cave=exNearCave();if(!cave||cave==='exit')return;
     EX.caveReturn={x:cave.x,y:cave.y};
+    toast('🕳️ Vào '+cave.name+' — khuyến nghị đội Lv'+(cave.tier===3?'35':cave.tier===2?'20':'8')+'+, quái trong hang mạnh hơn ngoài trời!');
     EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;EX.surfaceNests=EX.nests;
     const world=buildCaveMap(EX.region,9000+cave.tx*131+cave.ty*17+REGIONS.indexOf(EX.region)*1000);
     exRenderer=null;EX_WORLD_DATA=world;
@@ -19927,7 +19957,7 @@ function exLoop(now){
         }else{
           nest.taken=true;
           if(!Array.isArray(S.eggs))S.eggs=[];
-          S.eggs.push({id:nest.petId,tier:nest.tier||0,at:Date.now()});save();renderRes();
+          S.eggs.push({id:nest.petId,tier:nest.tier||0,at:Date.now()});S.stats.eggs=(S.stats.eggs||0)+1;S.stats.nests=(S.stats.nests||0)+1;save();renderRes();
           const pet=PET_BY_ID[nest.petId];
           EX.banner='🥚 Lụm được Trứng '+pet.name+' phẩm chất '+PET_TIERS[nest.tier||0].name+'! Vào Ấp trứng để nở.';EX.bannerT=2.8;
           exFloater(nest.x,nest.y-84,'🥚 +1 Trứng '+pet.name,'#ffd34d',true);
@@ -20030,7 +20060,7 @@ function drawExplore(time){
     ctx.strokeText(txt,n.x,n.y-78);ctx.fillStyle=alive?'#fde68a':'#4ade80';ctx.fillText(txt,n.x,n.y-78)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
-    ctx.strokeText('🕳️ '+c.name,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText('🕳️ '+c.name,c.x,c.y-64)});
+    const cl='🕳️ '+c.name+' • Lv'+(c.tier===3?'35+':c.tier===2?'20+':'8+');ctx.strokeText(cl,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText(cl,c.x,c.y-64)});
   if(!EX.cave&&EX.secrets)EX.secrets.forEach(s=>{
     if(s.triggered||Math.hypot(s.x-EX.x,s.y-EX.y)>760)return;
     const pulse=24+Math.sin(time*4+s.tx)*6;
@@ -20326,7 +20356,7 @@ function drawExUnit(ctx,u,time){
     const g=GOURDS[S.selGourd],cap=document.getElementById('exCapFab');
     if(cap)cap.innerHTML=gourdSvg(g,26)+`<span class="fabName">${g.name.replace('Hồ Lô ','')} ×${gourdStock()[S.selGourd]}</span><span class="fabDots">◀${dots(6,S.selGourd)}▶</span>`;
     const h=HEALS[S.selHeal],hb=document.getElementById('exHealFab');
-    if(hb)hb.innerHTML=`${h.icon}<span class="fabName">${h.name} ${h.cost}${h.cur==='food'?'🍖':'💎'}</span><span class="fabDots">◀${dots(3,S.selHeal)}▶</span>`;
+    if(hb)hb.innerHTML=`${h.icon}<span class="fabName">${h.heal>=1?'Hồi đầy':'Hồi '+Math.round(h.heal*100)+'%'} • ${h.cost}${h.cur==='food'?'🍖':'💎'}</span><span class="fabDots">◀${dots(3,S.selHeal)}▶</span>`;
   };
   function swipeBind(el,onSwipe,onTap){
     let sx=null,sy=null,swiped=false;
@@ -20334,6 +20364,7 @@ function drawExUnit(ctx,u,time){
     el.addEventListener('pointermove',e=>{if(sx==null||swiped)return;const dx=e.clientX-sx;
       if(Math.abs(dx)>24){swiped=true;onSwipe(dx>0?1:-1)}});
     el.addEventListener('pointerup',e=>{if(sx!=null&&!swiped)onTap();sx=null});
+    el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()},true);
     el.addEventListener('pointercancel',()=>{sx=null});
   }
   swipeBind(document.getElementById('exCapFab'),
@@ -20451,7 +20482,7 @@ function showStarter(){
   <div class="starterGrid">${gift.map(id=>{const p=PET_BY_ID[id],o=S.owned[id];
     return`<div class="starter sel">${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p.element} • ${p._role} • Lv${o.lv}</span><span style="display:block;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}</span><span style="display:block">${persOf(o).name} — ${persOf(o).style}</span></div>`}).join('')}</div>
   <div class="actionRow"><button class="btn" style="font-size:16px;padding:15px" onclick="G.confirmStarter()">▶️ Bắt đầu phiêu lưu</button></div>
-  <p class="smallMuted center">Quà tân thủ: 💎300 • 🪙2.500 • 🔮12 cầu bắt pet</p>`);
+  <p class="smallMuted center">Quà tân thủ: 💎300 • 🪙2.500 • 🍐12 hồ lô Tre</p>`);
 }
 function pickStarter(id){starterPick=id}
 function confirmStarter(){
