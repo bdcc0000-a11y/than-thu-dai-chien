@@ -59,6 +59,8 @@ main{padding:12px 12px 92px}
 .slot{position:relative;aspect-ratio:.78;border-radius:16px;background:radial-gradient(80% 60% at 50% 75%,#45e3ff33,transparent),linear-gradient(180deg,#22306e,#111a40);border:1px solid #ffffff2b;overflow:hidden;padding:4px}
 .slot.empty{display:grid;place-items:center;color:#8fa2d8;font-size:24px;border-style:dashed}
 .slot .spr{width:100%;height:72%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 6px 5px #0009)}
+.tierB0{border:2px solid #94a3b8!important;border-radius:12px}.tierB1{border:2px solid #4ade80!important;border-radius:12px;box-shadow:0 0 7px #4ade8066}.tierB2{border:2.5px solid #38bdf8!important;border-radius:12px;box-shadow:0 0 11px #38bdf899}.tierB3{border:3px solid #f472b6!important;border-radius:12px;box-shadow:0 0 14px #f472b6cc,0 0 4px #ffd34d;animation:tierPulse 1.1s ease-in-out infinite alternate}
+@keyframes tierPulse{from{box-shadow:0 0 8px #f472b688,0 0 3px #ffd34d}to{box-shadow:0 0 18px #f472b6,0 0 8px #ffd34d}}
 .spriteBox{background-repeat:no-repeat;background-size:800% 300%;background-position:0 0;image-rendering:pixelated}
 .slot .nm{font-size:9.5px;font-weight:900;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .lv{position:absolute;top:4px;left:4px;background:#000a;border:1px solid #fff3;border-radius:999px;font-size:9px;font-weight:1000;padding:2px 5px}
@@ -11961,9 +11963,11 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function assetUrl(path){return (window.__ASSETS__&&window.__ASSETS__[path])||path}
-function spriteDiv(pet,stageIdx,cls='spriteBox',extra=''){
+function spriteDiv(pet,stageIdx,cls='spriteBox',extra='',tier){
   const st=pet.stages[clamp(stageIdx,0,pet.stages.length-1)];
-  return `<div class="${cls}" style="background-image:url('${assetUrl(st.file)}');${extra}"></div>`;
+  if(tier===undefined&&typeof S!=='undefined'&&S.owned&&S.owned[pet.id])tier=S.owned[pet.id].tier||0;
+  const tb=tier===undefined||tier===null?'':' tierB'+tier;
+  return `<div class="${cls}${tb}" style="background-image:url('${assetUrl(st.file)}');${extra}"></div>`;
 }
 function elemOf(pet){
   const e=pet.element;
@@ -12122,7 +12126,7 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 loadSave();
 function owned(id){return S.owned[id]}
 function grantPet(id,shardsIfDup=0,tierBonus=0,opts=null){
-  const tier=rollTier(tierBonus),pers=(opts&&opts.pers)||rollPersonality();
+  const tier=(opts&&opts.tier!==undefined&&opts.tier!==null)?opts.tier:rollTier(tierBonus),pers=(opts&&opts.pers)||rollPersonality();
   if(S.owned[id]){
     const o=S.owned[id];
     o.dupes=o.dupes||[];
@@ -12652,7 +12656,7 @@ function setSlot(i,id){
 let dexFilter='all',dexQuery='';
 function dexCard(id,lazy=false){
   const p=PET_BY_ID[id],o=owned(id);
-  return`<button class="dexCard ${o?'':'notOwned'}" onclick="G.openPet(${id})">${o?'<span class="ownedDot">✓</span>':''}<span class="rar ${p._rar}">${p._rar}</span>${lazy?`<div class="spriteBox lazySpr" data-bg="${assetUrl(p.stages[o?o.stage:p.stages.length-1].file)}"></div>`:spriteDiv(p,o?o.stage:p.stages.length-1)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>#${String(id).padStart(2,'0')} • ${p.stages.length} dạng • ${p.skills.length} skill${o?` • Lv${o.lv}`:''}</span></button>`;
+  return`<button class="dexCard ${o?'':'notOwned'}" onclick="G.openPet(${id})">${o?'<span class="ownedDot">✓</span>':''}<span class="rar ${p._rar}">${p._rar}</span>${lazy?`<div class="spriteBox lazySpr${o?' tierB'+(o.tier||0):''}" data-bg="${assetUrl(p.stages[o?o.stage:p.stages.length-1].file)}"></div>`:spriteDiv(p,o?o.stage:p.stages.length-1)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>#${String(id).padStart(2,'0')} • ${p.stages.length} dạng • ${p.skills.length} skill${o?` • Lv${o.lv}`:''}</span></button>`;
 }
 function renderDex(){
   const filters=[['all','Tất cả '+TOTAL_PETS],['owned','Đã có'],['R','R'],['SR','SR'],['SSR','SSR Thần'],['Hỏa','🔥 Hỏa'],['Thủy','🌊 Thủy'],['Mộc','🌿 Mộc'],['Lôi','⚡ Lôi'],['Băng','❄️ Băng'],['Ám','🌑 Ám'],['Quang','✨ Quang']];
@@ -12734,7 +12738,7 @@ function openPet(id,stageOverride=null){
       <div class="stat"><b>${st.spd}</b><span>💨 Tốc</span></div>
       <div class="stat"><b>${st.crit}%</b><span>🎯 Chí mạng</span></div>
     </div>
-    <div class="detailCanvasWrap"><canvas id="detailCanvas" width="300" height="220"></canvas></div>
+    <div class="detailCanvasWrap" ${o?`style="border:3px solid ${tierOf(o).color};box-shadow:0 0 14px ${tierOf(o).color}88"`:''}><canvas id="detailCanvas" width="300" height="220"></canvas></div>
     <div class="actCol">${o?`
       <button class="btn blue" onclick="G.levelUp(${id},1)">🍖 Lên cấp<br><small>${levelCost(o.lv).food} thức ăn</small></button>
       <button class="btn blue" onclick="G.levelUp(${id},10)">⏫<br>+10 cấp</button>
@@ -12747,7 +12751,7 @@ function openPet(id,stageOverride=null){
   <div class="formTabs">${p.stages.map((s,i)=>`<button class="chip ${i===stage?'on':''}" onclick="G.openPet(${id},${i})">${i===3?'👑 ':''}Dạng ${i+1}: ${esc(s.name)}${o&&i>o.stage?' 🔒':''}</button>`).join('')}</div>
   ${o?`<div class="secTitle">📦 Kho pet trùng <small>${(o.dupes||[]).length} con — so sánh rồi chọn con chính</small></div>
   <div class="skillList">
-    <div class="skillRow" style="border:2px solid #ffd34d">
+    <div class="skillRow" style="border:2.5px solid ${tierOf(o).color}">
       <div class="sic" style="background:transparent;border:none;font-size:22px">⭐</div>
       <div><b>Con chính • <span style="color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}</span> • ${persOf(o).name}</b>
       <span>Máu ${fmt(st.hp)} • Công ${st.atk} • Thủ ${st.def} • Tốc ${st.spd} • Chí mạng ${st.crit}%</span></div>
@@ -12756,7 +12760,7 @@ function openPet(id,stageOverride=null){
     ${(o.dupes||[]).map((d,i)=>{const ds=dupeStats(id,d.tier,d.pers,d.stage,d.lv);
       const dp=PERSONALITIES.find(x=>x.k===d.pers)||PERSONALITIES[3];
       const better=(ds.hp+ds.atk*6+ds.def*5)>(st.hp+st.atk*6+st.def*5);
-      return `<div class="skillRow">
+      return `<div class="skillRow" style="border:2.5px solid ${PET_TIERS[d.tier].color}">
       <div class="sic" style="background:transparent;border:none;font-size:22px">📦</div>
       <div><b>Con trùng ${i+1} • Dạng ${(d.stage||0)+1} Lv${d.lv||1} • <span style="color:${PET_TIERS[d.tier].color}">Phẩm chất ${PET_TIERS[d.tier].name}</span> • ${dp.name} ${better?'• <span style="color:#52e6a8">mạnh hơn con chính!</span>':''}</b>
       <span>Máu ${fmt(ds.hp)} • Công ${ds.atk} • Thủ ${ds.def} • Tốc ${ds.spd} • Chí mạng ${ds.crit}%</span></div>
@@ -17433,23 +17437,27 @@ function studioDraw(ctx,dt){
 
 /* ---------- Hatch ---------- */
 const ELEM_EGG={'Hỏa':['#ffedd5','#f97316','#dc2626'],'Thủy':['#e0f2fe','#38bdf8','#0369a1'],'Mộc':['#dcfce7','#4ade80','#15803d'],'Băng':['#f0fdff','#a5f3fc','#0891b2'],'Lôi':['#fef9c3','#facc15','#7c3aed'],'Nham':['#fef3c7','#d97706','#78350f'],'Phong':['#ecfeff','#5eead4','#0f766e'],'Ám':['#ede9fe','#8b5cf6','#1e1b4b'],'Quang':['#fffbeb','#fde68a','#f59e0b'],'Thép':['#f1f5f9','#94a3b8','#334155'],'Linh':['#fae8ff','#e879f9','#86198f']};
-function eggCss(elem,size){const c=ELEM_EGG[elem]||ELEM_EGG['Linh'];
-  return `display:inline-block;width:${size}px;height:${Math.round(size*1.25)}px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 32% 26%,#fff 0 12%,${c[0]} 26%,${c[1]} 62%,${c[2]} 100%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.35);position:relative`}
+function eggCss(elem,size,tier=1){let c=ELEM_EGG[elem]||ELEM_EGG['Linh'];
+  if(tier===0)c=['#e8e4da','#b8b0a0','#7d7668'];
+  const tc=PET_TIERS[tier].color;
+  const glow=tier===3?`,0 0 22px #f472b6,0 0 8px #ffd34d`:tier===2?`,0 0 15px ${tc}`:tier===1?`,0 0 7px ${tc}66`:'';
+  const spots=tier===0?'':`,radial-gradient(circle at 68% 58%,${c[2]} 0 9%,transparent 10%),radial-gradient(circle at 30% 72%,${c[2]} 0 7%,transparent 8%),radial-gradient(circle at 58% 30%,${c[2]} 0 6%,transparent 7%)`;
+  return `display:inline-block;width:${size}px;height:${Math.round(size*1.25)}px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:${tier===3?3:tier===2?2.5:2}px solid ${tc};background:${spots?spots.slice(1)+',':''}radial-gradient(circle at 32% 26%,#fff 0 12%,${c[0]} 26%,${c[1]} 62%,${c[2]} 100%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.35)${glow};position:relative`}
 function renderHatch(){
   if(!Array.isArray(S.eggs))S.eggs=[];
-  const groups={};S.eggs.forEach((e,i)=>{(groups[e.id]=groups[e.id]||[]).push(i)});
-  const ids=Object.keys(groups).map(Number);
+  const groups={};S.eggs.forEach((e,i)=>{const k=e.id+'_'+(e.tier||0);(groups[k]=groups[k]||[]).push(i)});
+  const ids=Object.keys(groups).map(k=>{const[a,b]=k.split('_');return{id:+a,tier:+b,key:k}}).sort((x,y)=>y.tier-x.tier);
   $('#view-hatch').innerHTML=`
   <div class="secTitle" style="margin-top:2px">🥚 Kho trứng lụm ngoài map <small>${S.eggs.length} trứng</small></div>
   <div class="card">
-    <p class="smallMuted" style="margin:0">Trứng không mua bằng kim cương nữa. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ.</p>
+    <p class="smallMuted" style="margin:0">Trứng không mua bằng kim cương nữa. Ngoài bản đồ khám phá có <b>ổ trứng</b> màu sặc sỡ theo hệ, được <b>5–7 con cùng loài</b> bao quanh bảo vệ — hạ hết đàn canh mới lụm được trứng. Loài càng hiếm, ổ càng ở xa Kinh Thành hoặc trong hang sâu. Ấp nở đúng loài của ổ. <b>Trứng càng đẹp phẩm chất càng cao</b>: nhạt xám là Thường, đốm rõ Tinh anh, rực vân sáng Hoàn hảo, phát sáng lấp lánh là Siêu cấp.</p>
   </div>
-  ${ids.length?ids.map(id=>{const p=PET_BY_ID[id];if(!p)return'';return`
-  <div class="card mt" style="display:flex;align-items:center;gap:14px">
-    <span style="${eggCss(p._elem,54)}"></span>
-    <div style="flex:1"><b style="font-size:16px">Trứng ${ELEM_ICON[p._elem]||''} ${esc(p.name)}</b>
-    <div class="smallMuted"><span class="rar ${p._rar}">${p._rar}</span> Hệ ${p._elem} • có ${groups[id].length} trứng • nở đúng loài này</div></div>
-    <button class="btn pink" onclick="G.hatch(${groups[id][0]})">🥚 Ấp trứng</button>
+  ${ids.length?ids.map(g=>{const p=PET_BY_ID[g.id];if(!p)return'';const tq=PET_TIERS[g.tier];return`
+  <div class="card mt" style="display:flex;align-items:center;gap:14px;border:2px solid ${tq.color}">
+    <span style="${eggCss(p._elem,54,g.tier)}"></span>
+    <div style="flex:1"><b style="font-size:16px">Trứng ${ELEM_ICON[p._elem]||''} ${esc(p.name)}${g.tier>=2?' ✨':''}</b>
+    <div class="smallMuted"><span class="rar ${p._rar}">${p._rar}</span> Hệ ${p._elem} • <b style="color:${tq.color}">Phẩm chất ${tq.name}</b> • có ${groups[g.key].length} trứng • nở đúng loài + phẩm chất này</div></div>
+    <button class="btn pink" onclick="G.hatch(${groups[g.key][0]})">🥚 Ấp trứng</button>
   </div>`}).join(''):`
   <div class="card mt center"><div style="font-size:44px">🪺</div>
   <b>Chưa có trứng nào</b>
@@ -17460,11 +17468,11 @@ function hatch(i){
   if(!Array.isArray(S.eggs))S.eggs=[];
   const egg=S.eggs[i];if(!egg){toast('🥚 Không còn trứng này trong kho');renderHatch();return}
   S.eggs.splice(i,1);S.stats.hatches=(S.stats.hatches||0)+1;
-  const id=egg.id,g=grantPet(id),p=PET_BY_ID[id];
+  const id=egg.id,g=grantPet(id,0,0,{tier:egg.tier}),p=PET_BY_ID[id];
   save();AudioSys.sfx('hatch');vibrate([40,30,80]);renderRes();
   openModal(`<h2 class="center">✨ Trứng nở rồi!</h2>
   <div class="hatchGrid" style="grid-template-columns:1fr;max-width:190px;margin-left:auto;margin-right:auto">
-  <button class="hatchCard" onclick="G.openPet(${id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${g.isNew?'🆕 PET MỚI!':g.inStorage?`📦 Vào kho trùng • Phẩm chất ${PET_TIERS[g.tier].name}`:`+${g.shards} mảnh`}</span></button>
+  <button class="hatchCard" onclick="G.openPet(${id})"><span class="rar ${p._rar}">${p._rar}</span>${spriteDiv(p,0,'spriteBox','',g.tier)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span style="color:${PET_TIERS[g.tier].color}">Phẩm chất ${PET_TIERS[g.tier].name}</span><span>${g.isNew?'🆕 PET MỚI!':g.inStorage?`📦 Vào kho trùng • Phẩm chất ${PET_TIERS[g.tier].name}`:`+${g.shards} mảnh`}</span></button>
   </div>
   <p class="smallMuted center mt">Chạm vào pet để xem chi tiết. Còn ${S.eggs.length} trứng trong kho.</p>
   <div class="actionRow"><button class="btn ghost" onclick="G.closeModal();G.renderHatch()">Đóng</button>
@@ -18202,7 +18210,7 @@ function throwOrb(){
   const success=Math.random()<chance;
   AudioSys.sfx('capture');vibrate([50,60,50]);
   if(success){
-    const gr=grantPet(target.id,0,0,{stage:target.stage,lv:target.lv,pers:target.pers});
+    const gr=grantPet(target.id,0,0,{stage:target.stage,lv:target.lv,pers:target.pers,tier:target.tier});
     S.stats.captures++;B.captured=true;save();
     closeModal();B.paused=false;
     addFloater(target.x,target.y-80,gr.isNew?'🔮 BẮT THÀNH CÔNG!':`🔮 +${gr.shards} MẢNH`,'#ffd34d',true);
@@ -19216,10 +19224,11 @@ let EX_WORLD_DATA=null;
 function exMakeUnit(side,petId,lv,stage,star,x,y,giant=false){
   const p=PET_BY_ID[petId],st=statsFor(petId,lv,stage,star);
   const pers=side==='player'?((S.owned[petId]||{}).pers||'tinhanh'):rollPersonality();
+  const tier=side==='player'?((S.owned[petId]||{}).tier||0):rollTier();
   const ps=PERSONALITIES.find(q=>q.k===pers)||PERSONALITIES[3];
   const em=side==='enemy'?ps:{};
   const maxHp=Math.round(st.hp*(em.hp||1)*(giant?3.4:1));
-  return{side,id:petId,pet:p,lv,stage,star,giant,pers,maxHp,hp:maxHp,
+  return{side,id:petId,pet:p,lv,stage,star,giant,pers,tier,maxHp,hp:maxHp,
     atk:st.atk*(em.atk||1)*(giant?1.3:1),def:st.def*(em.def||1),spd:st.spd*(em.spd||1),crit:st.crit+(em.crit||0),
     x,y,face:side==='player'?1:-1,cool:rand(.5,1.4),skillCool:rand(2.5,5)*ps.ai.first,orbitDir:Math.random()<.5?1:-1,
     animRow:0,animT:rand(0,1),
@@ -19290,7 +19299,7 @@ function exSpawnNest(inCave){
   const pet=exNestSpecies(dist,zone);
   const lv=clamp(avgLv+(zone.lvAdd||0)+Math.floor(dist/24)-1+irand(0,2),1,75);
   const stage=clamp(lv>=21?pet.stages.length-1:lv>=13?Math.min(2,pet.stages.length-1):lv>=6?1:0,0,pet.stages.length-1);
-  const nest={id:_nestUid++,x:(tx+.5)*EX_TILE,y:(ty+.5)*EX_TILE,tx,ty,petId:pet.id,guards:[],taken:false,warnT:0,inCave:!!inCave};
+  const nest={id:_nestUid++,x:(tx+.5)*EX_TILE,y:(ty+.5)*EX_TILE,tx,ty,petId:pet.id,tier:rollTier(dist>=165?.03:dist>=120?.015:0),guards:[],taken:false,warnT:0,inCave:!!inCave};
   const n=irand(5,7),pack=[];
   for(let i=0;i<n;i++){
     const ang=i/n*Math.PI*2+rand(-.25,.25),rad=rand(92,148);
@@ -19301,7 +19310,10 @@ function exSpawnNest(inCave){
   return nest;
 }
 function drawEggNest(ctx,nest,time){
-  const pet=PET_BY_ID[nest.petId],c=ELEM_EGG[pet._elem]||ELEM_EGG['Linh'];
+  const pet=PET_BY_ID[nest.petId],tier=nest.tier||0;
+  let c=ELEM_EGG[pet._elem]||ELEM_EGG['Linh'];
+  if(tier===0)c=['#e8e4da','#b8b0a0','#7d7668']; // Thường: nhạt, đơn giản
+  const tc=PET_TIERS[tier].color;
   const pulse=1+Math.sin(time*3+nest.id)*.05;
   ctx.save();ctx.translate(nest.x,nest.y);ctx.scale(1.4,1.4);
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,16,62,17,0,0,7);ctx.fill();
@@ -19318,20 +19330,31 @@ function drawEggNest(ctx,nest,time){
   const eggs=[[-24,-8,30],[0,-20,38],[25,-7,30]];
   eggs.forEach(([ex,ey,sz],k)=>{
     ctx.save();ctx.translate(ex,ey);ctx.scale(pulse,pulse);
+    if(tier>=2){ctx.shadowColor=tier===3?'#f472b6':tc;ctx.shadowBlur=tier===3?26+10*Math.sin(time*5):14}
     const g=ctx.createRadialGradient(-sz*.28,-sz*.42,4,0,0,sz*.95);
     g.addColorStop(0,'#ffffff');g.addColorStop(.3,c[0]);g.addColorStop(.68,c[1]);g.addColorStop(1,c[2]);
     ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,sz*.62,sz*.8,0,0,7);ctx.fill();
     ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle=c[2];ctx.globalAlpha=.75;
-    [[-.3,-.15,.13],[.22,.05,.16],[-.08,.38,.12],[.3,-.42,.1]].forEach(([dx,dy,dr])=>{
+    ctx.fillStyle=c[2];ctx.globalAlpha=tier===0?.18:.75;
+    const spots=tier===0?[[.1,.1,.1]]:tier===1?[[ -.3,-.15,.13],[.22,.05,.16],[-.08,.38,.12],[.3,-.42,.1]]
+      :[[-.3,-.15,.15],[.22,.05,.18],[-.08,.38,.14],[.3,-.42,.12],[-.38,.3,.1],[.05,-.55,.1]];
+    spots.forEach(([dx,dy,dr])=>{
       ctx.beginPath();ctx.ellipse(dx*sz,dy*sz,dr*sz,dr*sz*.8,0,0,7);ctx.fill()});
+    if(tier>=2){ctx.globalAlpha=.95;ctx.strokeStyle=tier===3?'#ffd34d':'#ffffff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-sz*.4,sz*.35);ctx.quadraticCurveTo(0,-sz*.1,sz*.38,-sz*.45);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-sz*.42,-sz*.2);ctx.quadraticCurveTo(sz*.05,sz*.15,sz*.4,sz*.4);ctx.stroke()}
     ctx.globalAlpha=.9;ctx.fillStyle='#fff';
     ctx.beginPath();ctx.ellipse(-sz*.26,-sz*.44,sz*.13,sz*.2,-.5,0,7);ctx.fill();
     ctx.restore();
   });
   // hào quang nhẹ
-  ctx.globalAlpha=.35+.2*Math.sin(time*4+nest.id);ctx.strokeStyle=c[1];ctx.lineWidth=3;
-  ctx.beginPath();ctx.ellipse(0,6,66,26,0,0,7);ctx.stroke();ctx.globalAlpha=1;
+  ctx.globalAlpha=tier===0?.25:.5+.3*Math.sin(time*4+nest.id);ctx.strokeStyle=tc;ctx.lineWidth=tier===3?5:tier===2?4:3;
+  if(tier>=2){ctx.shadowColor=tc;ctx.shadowBlur=16}
+  ctx.beginPath();ctx.ellipse(0,6,66,26,0,0,7);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+  if(tier>=2){ctx.fillStyle=tier===3?'#ffd34d':'#fff';ctx.font='1000 15px system-ui';ctx.textAlign='center';
+    for(let i=0;i<(tier===3?6:3);i++){const a=time*1.6+i*2.1+nest.id;
+      ctx.globalAlpha=.55+.45*Math.sin(time*6+i*2);
+      ctx.fillText('✦',Math.cos(a)*52,-26+Math.sin(a*1.3)*20)}ctx.globalAlpha=1}
   ctx.restore();
 }
 async function startExplore(regionId,subIdx){
@@ -19850,9 +19873,9 @@ function exLoop(now){
         }else{
           nest.taken=true;
           if(!Array.isArray(S.eggs))S.eggs=[];
-          S.eggs.push({id:nest.petId,at:Date.now()});save();renderRes();
+          S.eggs.push({id:nest.petId,tier:nest.tier||0,at:Date.now()});save();renderRes();
           const pet=PET_BY_ID[nest.petId];
-          EX.banner='🥚 Lụm được Trứng '+pet.name+' ('+pet._rar+')! Vào Ấp trứng để nở.';EX.bannerT=2.8;
+          EX.banner='🥚 Lụm được Trứng '+pet.name+' phẩm chất '+PET_TIERS[nest.tier||0].name+'! Vào Ấp trứng để nở.';EX.bannerT=2.8;
           exFloater(nest.x,nest.y-84,'🥚 +1 Trứng '+pet.name,'#ffd34d',true);
           EX.vfx.spawnSparks(nest.x,nest.y-24,['#ffd34d','#fff','#f0abfc'],40,240);
           AudioSys.sfx('win');vibrate([40,30,80]);
@@ -19949,7 +19972,7 @@ function drawExplore(time){
   (EX.nests||[]).forEach(n=>{if(n.taken||Math.hypot(n.x-EX.x,n.y-EX.y)>760)return;
     const pet=PET_BY_ID[n.petId],alive=n.guards.filter(g=>!g.dead).length;
     ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
-    const txt='🥚 Ổ trứng '+pet.name+' ('+pet._rar+')'+(alive?' • '+alive+' con canh':' • lụm được!');
+    const txt='🥚 Ổ trứng '+pet.name+' • phẩm chất '+PET_TIERS[n.tier||0].name+(alive?' • '+alive+' con canh':' • lụm được!');
     ctx.strokeText(txt,n.x,n.y-78);ctx.fillStyle=alive?'#fde68a':'#4ade80';ctx.fillText(txt,n.x,n.y-78)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
     ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
@@ -20129,8 +20152,17 @@ function drawExUnit(ctx,u,time){
     ctx.beginPath();ctx.arc(x,groundY-size*.42,size*.52,0,7);ctx.stroke();
     ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.fillText('⚡',x,topY-24);
     ctx.restore();}
-  ctx.strokeStyle=ultReady?'#ffd34d':u.side==='player'?'rgba(69,227,255,.8)':u.isRare?'rgba(250,204,21,.95)':'rgba(255,93,108,.8)';ctx.lineWidth=ultReady?4:u.isRare?3:2.2;
+  const tier=u.tier||0,tc=PET_TIERS[tier].color;
+  ctx.save();
+  if(tier===3){ctx.shadowColor='#f472b6';ctx.shadowBlur=16+8*Math.sin(time*7)}
+  else if(tier===2){ctx.shadowColor=tc;ctx.shadowBlur=10}
+  ctx.strokeStyle=ultReady?'#ffd34d':tc;
+  ctx.lineWidth=ultReady?4:tier===3?4.5:tier===2?3.6:tier===1?3:2.2;
+  ctx.globalAlpha=tier===0?.75:1;
   ctx.beginPath();ctx.ellipse(x,groundY,size*.38,11,0,0,7);ctx.stroke();
+  if(tier===3){ctx.strokeStyle='#ffd34d';ctx.lineWidth=1.8;ctx.globalAlpha=.6+.4*Math.sin(time*7);
+    ctx.beginPath();ctx.ellipse(x,groundY,size*.44,13,0,0,7);ctx.stroke()}
+  ctx.restore();
   EX.vfx.drawAmbientAura(ctx,x,groundY-6,u.stage,u.pet.auraColors,time);
   const frame=Math.floor(u.animT*(u.moving?12:9))%8;
   if(u.img.complete&&u.img.naturalWidth){
@@ -20146,8 +20178,8 @@ function drawExUnit(ctx,u,time){
   if(!u.dead&&(u.engaged||u.side==='player'||u.isBoss||u.isRare)){
     const bw=u.giant?84:54,bx=x-bw/2,by=topY-14;
     ctx.font='900 9.5px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.82)';
-    const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv}${u.isBoss?' 👑':u.isRare?' ✨HIẾM':''}`;
-    ctx.strokeText(label,x,by-3);ctx.fillStyle=(u.isBoss||u.isRare)?'#ffd34d':'#fff';ctx.fillText(label,x,by-3);
+    const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv} • ${PET_TIERS[u.tier||0].name}${u.isBoss?' 👑':u.isRare?' ✨HIẾM':''}`;
+    ctx.strokeText(label,x,by-3);ctx.fillStyle=(u.isBoss||u.isRare)?'#ffd34d':PET_TIERS[u.tier||0].color;ctx.fillText(label,x,by-3);
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(bx,by,bw,8,4);ctx.fill();
     const frac=clamp(u.hp/u.maxHp,0,1);
     ctx.fillStyle=u.side==='player'?(frac>.3?'#52e6a8':'#ff5d6c'):'#ff8a5c';
@@ -20328,7 +20360,7 @@ function throwGourd(gid){
   setTimeout(()=>{
     if(!EX)return;target.capturing=false;
     if(Math.random()<chance){
-      const gr=grantPet(target.id,0,g.id*.012,{stage:target.stage,lv:target.lv,pers:target.pers});S.stats.captures++;save();renderRes();
+      const gr=grantPet(target.id,0,g.id*.012,{stage:target.stage,lv:target.lv,pers:target.pers,tier:target.tier});S.stats.captures++;save();renderRes();
       AudioSys.sfx('captureOk');exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':gr.inStorage?'📦 VÀO KHO PET TRÙNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
       EX.vfx.spawnSparks(target.x,target.y,[g.color,'#ffd34d','#fff'],40,240);
       toast(gr.isNew?`🎉 Bắt được ${target.pet.name} Dạng ${target.stage+1} Lv${target.lv} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name}!`:gr.inStorage?`📦 ${target.pet.name} phẩm chất ${PET_TIERS[gr.tier].name} • ${PERSONALITIES.find(x=>x.k===gr.pers).name} đã vào kho pet trùng (${gr.dupeCount} con) — mở chi tiết pet để so sánh, chọn con chính!`:`🍐 Kho trùng đầy, nhận +${gr.shards} mảnh ${target.pet.name}`);
@@ -20427,6 +20459,16 @@ function setupDemo(kind){
   else if(kind==='dupe'){S.owned[68]={lv:22,star:0,stage:3,shards:0,tier:0,pers:'tinhanh',
     dupes:[{tier:3,pers:'dungmanh'},{tier:2,pers:'kiendinh'},{tier:1,pers:'mayman'}]};
     save();setTimeout(()=>openPet(68),300)}
+  else if(kind==='quality')setTimeout(async()=>{S.tamer='hoa';await startExplore('dien');
+    EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W;EX.cam.y=EX.y-EX.H;EX.energy=40;
+    EX.pets.forEach((p,i)=>{p.tier=i%4;p.x=EX.x-70;p.y=EX.y+30});
+    EX.wilds.slice(0,4).forEach((w,i)=>{w.tier=i;w.engaged=true;w.x=EX.x+40+i*86;w.y=EX.y-120+(i%2)*70;w.homeX=w.x;w.homeY=w.y});
+    const n0=EX.nests[0],n3=EX.nests[1];
+    n0.tier=0;n0.x=EX.x-190;n0.y=EX.y-150;n0.guards.forEach(g=>{g.dead=true;g.deathT=1});
+    n3.tier=3;n3.x=EX.x+210;n3.y=EX.y+150;n3.guards.forEach(g=>{g.dead=true;g.deathT=1});
+    EX.nests=EX.nests.slice(0,2);
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none';
+  },300);
   else if(kind==='egg')setTimeout(async()=>{S.tamer='hoa';await startExplore('dien');
     const nest=EX.nests.slice().sort((a,b)=>Math.hypot(a.x-EX.x,a.y-EX.y)-Math.hypot(b.x-EX.x,b.y-EX.y))[0];
     EX.x=nest.x-150;EX.y=nest.y+95;EX.cam.x=nest.x-EX.W;EX.cam.y=nest.y-EX.H;
