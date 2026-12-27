@@ -78,7 +78,7 @@ window.VAN_LINH_STORY = {
       "title": "Đền Sấm",
       "region": "dien",
       "pillar": 1,
-      "boss": "Lôi Hoàng Hổ (Bị Ấn)",
+      "boss": "Thiên Lôi Chiến Thần (Bị Ấn)",
       "mechanic": "Phá Vô Hồn Ấn trên trán, không giết thú",
       "unlocks": [
         "Xích Diễm",
@@ -91,7 +91,7 @@ window.VAN_LINH_STORY = {
       "title": "Đảo Bay Thác Trời",
       "region": "nuoc",
       "pillar": 2,
-      "boss": "Viêm Khốc & Chim Công Lửa Mặt Trời",
+      "boss": "Thái Dương Thần Hoàng (Bị Ấn)",
       "mechanic": "Không chiến trên lưng Cá Voi Đảo Bay",
       "unlocks": [
         "Lam Tịch",
@@ -103,7 +103,7 @@ window.VAN_LINH_STORY = {
       "title": "Rừng Anh Đào Lụa",
       "region": "cay",
       "pillar": 3,
-      "boss": "Vương Linh Nhện Anh Đào (Thần Linh Giả)",
+      "boss": "Thái Dương Thần Mã (Bị Ấn)",
       "mechanic": "Lựa chọn cứu rừng (+15 Đồng Tâm) hay truy sát Xích Nha (-10)",
       "unlocks": [
         "Thanh Diệp"
@@ -114,7 +114,7 @@ window.VAN_LINH_STORY = {
       "title": "Hải Đăng Bão",
       "region": "dien",
       "pillar": 4,
-      "boss": "Bạch Tuộc Hải Đăng (Bị Ấn)",
+      "boss": "Khổng Tước Thần Hoàng (Bị Ấn)",
       "mechanic": "Phá Ấn đồng thời giữ ngọn đèn Hải Đăng không tắt",
       "unlocks": [
         "Tử Điện"
@@ -125,7 +125,7 @@ window.VAN_LINH_STORY = {
       "title": "Kim Tự Tháp Bão Cát",
       "region": "tho",
       "pillar": 5,
-      "boss": "Đô Đốc Thiết Cốt & Tê Tê Kim Cương",
+      "boss": "Hoàng Kim Nham Thần (Bị Ấn)",
       "mechanic": "Giáp miễn nhiễm đòn thường — dùng Hợp Kích Đồng Tâm phá giáp",
       "unlocks": [
         "Cổ Ngữ Thiên Khế"
@@ -136,7 +136,7 @@ window.VAN_LINH_STORY = {
       "title": "Đền Cổ Rêu Ngọc",
       "region": "cay",
       "pillar": 6,
-      "boss": "Ngọc Ngạc Vương (Tự Nguyện Thử Thách)",
+      "boss": "Mộc Long Thần Thú (Bị Ấn)",
       "mechanic": "Đấu danh dự công bằng, không bị ấn",
       "unlocks": [
         "Ấn Chứng Danh Dự"
@@ -147,7 +147,7 @@ window.VAN_LINH_STORY = {
       "title": "Thác Hóa Rồng",
       "region": "nuoc",
       "pillar": 7,
-      "boss": "Ấn Thuật Sư Huyền Tà (Đội Hộ Vệ)",
+      "boss": "Thần Phượng Xích Kim (Bị Ấn)",
       "mechanic": "Hộ tống Kim Lý tự bơi ngược thác hóa Chân Long",
       "unlocks": [
         "Kim Lý — Hoàng Kim Thần Long"
@@ -158,7 +158,7 @@ window.VAN_LINH_STORY = {
       "title": "Đỉnh Trăng Khuyết",
       "region": "am",
       "pillar": 8,
-      "boss": "Vong Ký & Sói Thiên Hà (Cõi Mộng)",
+      "boss": "Tam Đầu Ám Thần Long (Bị Ấn)",
       "mechanic": "Hư Vực xóa tên đồng đội; đánh thức ký ức bằng Thiên Khế",
       "unlocks": [
         "Mảnh Ký Ức Hàn Linh"
@@ -169,7 +169,7 @@ window.VAN_LINH_STORY = {
       "title": "Long Vực Hỏa",
       "region": "hoa",
       "pillar": 9,
-      "boss": "Cổ Long Hỏa & Tâm Ma Xích Diễm",
+      "boss": "Thần Phượng Xích Kim (Bị Ấn)",
       "mechanic": "Kiềm chế hỏa diễm giúp Xích Diễm đột phá",
       "unlocks": [
         "Xích Diễm Bậc 3",
@@ -181,11 +181,11 @@ window.VAN_LINH_STORY = {
       "title": "Long Vực Thủy",
       "region": "nuoc",
       "pillar": 10,
-      "boss": "Hắc Triều & Cổ Long Thủy (Giữa Sóng Thần)",
+      "boss": "Thánh Hải Long Vương (Bị Ấn)",
       "mechanic": "Phá Ấn trong 90 giây cứu cả thành phố lẫn rồng",
       "unlocks": [
         "Lam Tịch Bậc 3",
-        "Thương Hải Long → Vương Linh"
+        "Hải Thần Thủy Long → Vương Linh"
       ]
     },
     {
@@ -193,11 +193,11 @@ window.VAN_LINH_STORY = {
       "title": "Long Vực Mộc",
       "region": "cay",
       "pillar": 11,
-      "boss": "Cổ Long Mộc & Phán Quyết Xích Nha",
+      "boss": "Thái Dương Thần Mã (Bị Ấn)",
       "mechanic": "Quyết định Tha Thứ (True/Secret) hay Trả Thù (Bad)",
       "unlocks": [
         "Thanh Diệp Bậc 3",
-        "Cổ Lâm Lộc → Vương Linh"
+        "Thánh Ngọc Bích Long → Vương Linh"
       ]
     },
     {
@@ -205,7 +205,7 @@ window.VAN_LINH_STORY = {
       "title": "Long Vực Ám — Hư Không Chi Đỉnh",
       "region": "am",
       "pillar": 12,
-      "boss": "Vô Hồn Đế Dạ Huyền (Hư Không Ma Thần)",
+      "boss": "Ma Thần Hắc Đế (Bị Ấn)",
       "mechanic": "3 Pha: Giải phóng 4 Cổ Long → Phá Giáp Hư Không → Gọi ký ức Hàn Linh",
       "unlocks": [
         "Thần Hóa Bậc 4 Toàn Đội",
@@ -240,8 +240,8 @@ window.VAN_LINH_STORY = {
         118
       ],
       "tier": "2->4",
-      "level": 18,
-      "partner": "Viêm Hoàng Hổ",
+      "level": 7,
+      "partner": "Viêm Nham Thần Vương",
       "element": "Hỏa",
       "passive": "Hỏa Hồn Cộng Hưởng (+20% Công toàn đội)",
       "skill": "Viêm Bộc Liên Trảo (Phá giáp & Cháy)",
@@ -253,7 +253,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "hoa",
       "skinStage": 4,
-      "petId": 9
+      "petId": 91
     },
     {
       "id": "npc_02_lam_tich",
@@ -280,8 +280,8 @@ window.VAN_LINH_STORY = {
         116
       ],
       "tier": "2->4",
-      "level": 22,
-      "partner": "Thương Hải Long",
+      "level": 10,
+      "partner": "Hải Thần Thủy Long",
       "element": "Thủy",
       "passive": "Thủy Tĩnh Hộ Tâm (+18% Thủ & Kháng khống chế)",
       "skill": "Thủy Kính Tịnh Hóa (Khiên 25% HP + Giải Ấn chậm)",
@@ -293,7 +293,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 4,
-      "petId": 20
+      "petId": 105
     },
     {
       "id": "npc_03_thanh_diep",
@@ -319,20 +319,20 @@ window.VAN_LINH_STORY = {
         288
       ],
       "tier": "2->4",
-      "level": 26,
-      "partner": "Cổ Lâm Lộc",
+      "level": 13,
+      "partner": "Thánh Ngọc Bích Long",
       "element": "Mộc",
       "passive": "Sinh Mệnh Chi Ca (+20% Đồng Tâm & Hồi HP)",
       "skill": "Anh Đào Sinh Mệnh Tiễn (Xuyên thấu + Hồi 18% HP đội)",
       "dialogues": {
         "intro": "Nghe thấy tiếng cây anh đào đang khóc không? Ngươi không có mùi sắt rỉ của Vô Hồn… Giúp ta cứu bầy nhện con trước đã!",
-        "join": "Mũi tên của ta sẽ chỉ bắn để bảo vệ sự sống. Đi thôi, Cổ Lâm Lộc cũng thích đi cùng ngươi.",
+        "join": "Mũi tên của ta sẽ chỉ bắn để bảo vệ sự sống. Đi thôi, Thánh Ngọc Bích Long cũng thích đi cùng ngươi.",
         "battle": "Cứ xông lên, sinh mệnh chi ca sẽ giữ vết thương của mọi người khép lại!",
         "climax": "Mười năm qua đêm nào ta cũng mơ thấy biển lửa ấy. Nhưng nếu mũi tên này bắn ra, ta có khác gì hắn không?"
       },
       "skin": "moc",
       "skinStage": 4,
-      "petId": 13
+      "petId": 63
     },
     {
       "id": "npc_04_tu_dien",
@@ -357,8 +357,8 @@ window.VAN_LINH_STORY = {
         292
       ],
       "tier": "2->4",
-      "level": 30,
-      "partner": "Lôi Ảnh Lang",
+      "level": 16,
+      "partner": "Hư Không Thiên Long Mã",
       "element": "Lôi",
       "passive": "Thiểm Điện Truy Kích (+25% Tốc đánh & Chí mạng)",
       "skill": "Cửu Tiêu Lôi Thiểm (Lướt 5 hit chí mạng)",
@@ -370,7 +370,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 1
+      "petId": 98
     },
     {
       "id": "npc_05_nguoi_gac",
@@ -389,8 +389,8 @@ window.VAN_LINH_STORY = {
         203
       ],
       "tier": "Thần (30%)",
-      "level": 70,
-      "partner": "Bản thể Thái Cổ Khế Thú",
+      "level": 7,
+      "partner": "Thánh Khí Chiến Thần",
       "element": "Quang",
       "passive": "Phá Ấn Thần Quang (-40% Kháng Ấn Boss)",
       "skill": "Thiên Trụ Cộng Hưởng (Mở khóa Thần Hóa)",
@@ -401,7 +401,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 8
+      "petId": 62
     },
     {
       "id": "npc_06_kim_ly",
@@ -423,9 +423,9 @@ window.VAN_LINH_STORY = {
         200
       ],
       "tier": "Ấu→Thần",
-      "level": 55,
-      "partner": "Bản thể Hoàng Kim Thần Long",
-      "element": "Thủy/Quang",
+      "level": 25,
+      "partner": "Thánh Hải Kim Dực",
+      "element": "Thủy",
       "passive": "Ý Chí Nghịch Lưu (Miễn nhiễm choáng & sợ hãi)",
       "skill": "Nghịch Lưu Long Khiếu (Xua tan Hư Vực +30% Đồng Tâm)",
       "dialogues": {
@@ -435,7 +435,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 4,
-      "petId": 22
+      "petId": 116
     },
     {
       "id": "npc_07_thiet_cuong",
@@ -454,9 +454,9 @@ window.VAN_LINH_STORY = {
         203
       ],
       "tier": "2",
-      "level": 20,
-      "partner": "Búa Lôi Đá",
-      "element": "Thổ",
+      "level": 7,
+      "partner": "Hoàng Kim Nham Giáp Long",
+      "element": "Nham",
       "passive": "Rèn Giáp Bậc 1→3",
       "skill": "Chấn Địa Thiết Chùy (Choáng tiểu đội địch)",
       "dialogues": {
@@ -465,7 +465,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 2,
-      "petId": 23
+      "petId": 31
     },
     {
       "id": "npc_08_ba_muc_thao",
@@ -483,8 +483,8 @@ window.VAN_LINH_STORY = {
         201
       ],
       "tier": "1",
-      "level": 12,
-      "partner": "Thỏ Ngọc Thảo",
+      "level": 7,
+      "partner": "Ngọc Xà Hoàng Đế",
       "element": "Mộc",
       "passive": "Hồi 100% HP & Giải Vô Hồn Độc",
       "skill": "Sương Thảo Tái Sinh",
@@ -494,7 +494,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 1,
-      "petId": 7
+      "petId": 10
     },
     {
       "id": "npc_09_hai_yen",
@@ -512,8 +512,8 @@ window.VAN_LINH_STORY = {
         114
       ],
       "tier": "2",
-      "level": 24,
-      "partner": "Bạch Dực Ưng",
+      "level": 10,
+      "partner": "Thiên Dực Thánh Trùng",
       "element": "Phong",
       "passive": "Huấn luyện Cưỡi Thú Bay",
       "skill": "Không Kích Lông Vũ (Phá xiềng không trung)",
@@ -523,7 +523,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 2,
-      "petId": 8
+      "petId": 120
     },
     {
       "id": "npc_10_huyen_minh",
@@ -541,8 +541,8 @@ window.VAN_LINH_STORY = {
         108
       ],
       "tier": "3",
-      "level": 48,
-      "partner": "Huyền Vũ Thần Quy",
+      "level": 10,
+      "partner": "Hải Đế Kim Kích",
       "element": "Thủy",
       "passive": "Thủy Bích Hộ Thành (+35% Phòng thủ toàn trận)",
       "skill": "Huyền Vũ Trấn Hải (Chặn sóng thần)",
@@ -552,7 +552,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 3,
-      "petId": 21
+      "petId": 6
     },
     {
       "id": "npc_11_moc_lan",
@@ -570,8 +570,8 @@ window.VAN_LINH_STORY = {
         284
       ],
       "tier": "2",
-      "level": 24,
-      "partner": "Phấn Điệp Linh",
+      "level": 13,
+      "partner": "Hoa Thần Tường Vi",
       "element": "Mộc",
       "passive": "Mở lối tắt tơ lụa & Giải Cháy",
       "skill": "Mưa Phấn Dập Lửa",
@@ -581,7 +581,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 2,
-      "petId": 15,
+      "petId": 80,
       "storyChoice": {
         "flag": "savedForestCh3",
         "prompt": "Biển lửa của Xích Nha đang nuốt Rừng Anh Đào! Bạn chọn hành động nào?",
@@ -618,9 +618,9 @@ window.VAN_LINH_STORY = {
         286
       ],
       "tier": "2",
-      "level": 28,
-      "partner": "Thiết Hải Cẩu",
-      "element": "Thủy/Lôi",
+      "level": 16,
+      "partner": "Hải Mã Long Vương",
+      "element": "Thủy",
       "passive": "Lái tàu xuyên bão & Tiếp sáng Hải Đăng",
       "skill": "Sóng Thép Xung Phong",
       "dialogues": {
@@ -629,7 +629,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 2,
-      "petId": 16
+      "petId": 20
     },
     {
       "id": "npc_13_sa_phi",
@@ -646,18 +646,18 @@ window.VAN_LINH_STORY = {
         340
       ],
       "tier": "3",
-      "level": 36,
-      "partner": "Ảo Ảnh Sa Hồ",
-      "element": "Thổ",
+      "level": 19,
+      "partner": "Địa Từ Kim Thần",
+      "element": "Nham",
       "passive": "Phá bẫy lăng mộ & Miễn bão cát",
       "skill": "Sa Mạc Huyễn Ảnh (Tăng 30% Né tránh)",
       "dialogues": {
         "intro": "Đế Quốc Vô Hồn tưởng dưới cát chỉ có vàng và kiếm. Sai rồi — dưới đó là lời thề đầu tiên của tổ tiên chúng ta.",
-        "battle": "Bẫy cơ quan đã tắt! Nhắm thẳng vào khớp mai con Tê Tê Kim Cương!"
+        "battle": "Bẫy cơ quan đã tắt! Nhắm thẳng vào khớp mai con Hoàng Kim Nham Thần!"
       },
       "skin": "moc",
       "skinStage": 3,
-      "petId": 5
+      "petId": 81
     },
     {
       "id": "npc_14_mac_van",
@@ -676,8 +676,8 @@ window.VAN_LINH_STORY = {
         204
       ],
       "tier": "2",
-      "level": 32,
-      "partner": "Minh Nhãn Cú",
+      "level": 19,
+      "partner": "Chiến Thần Cự Thú",
       "element": "Quang",
       "passive": "Thấu Thị Nhược Điểm (-20% Giáp Boss)",
       "skill": "Ấn Ký Giải Mã (Mở 12 Bí Mật 400×400)",
@@ -687,7 +687,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 2,
-      "petId": 19
+      "petId": 42
     },
     {
       "id": "npc_15_luc_truc",
@@ -704,9 +704,9 @@ window.VAN_LINH_STORY = {
         60
       ],
       "tier": "2",
-      "level": 35,
-      "partner": "Ngọc Thiềm Thừ",
-      "element": "Mộc/Thủy",
+      "level": 22,
+      "partner": "Hoa Thần Bồ Công Anh",
+      "element": "Mộc",
       "passive": "Giải độc đầm lầy & Chứng giám Danh Dự",
       "skill": "Bọt Ngọc Thanh Tẩy",
       "dialogues": {
@@ -715,7 +715,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 2,
-      "petId": 4
+      "petId": 104
     },
     {
       "id": "npc_16_nguyet_anh",
@@ -733,9 +733,9 @@ window.VAN_LINH_STORY = {
         200
       ],
       "tier": "3",
-      "level": 46,
-      "partner": "Nguyệt Ảnh Hắc Miêu",
-      "element": "Ám/Quang",
+      "level": 28,
+      "partner": "Kim Giáp Ma Thần Hầu",
+      "element": "Ám",
       "passive": "Tơ Trăng Ký Ức (Miễn nhiễm xóa ký ức Hư Vực)",
       "skill": "Ánh Trăng Phá Mộng (Giải ảo ảnh)",
       "dialogues": {
@@ -744,7 +744,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 3,
-      "petId": 19
+      "petId": 51
     },
     {
       "id": "npc_17_viem_lao",
@@ -762,8 +762,8 @@ window.VAN_LINH_STORY = {
         42
       ],
       "tier": "3+",
-      "level": 56,
-      "partner": "Dung Nham Sư Vương",
+      "level": 31,
+      "partner": "Viêm Phượng Hoàng",
       "element": "Hỏa",
       "passive": "Lửa Trấn Tâm (+25% Kháng Hỏa & Sát thương phá ấn)",
       "skill": "Sư Vương Hỏa Vực (Chặn quân viện binh địch)",
@@ -773,7 +773,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "hoa",
       "skinStage": 3,
-      "petId": 2
+      "petId": 35
     },
     {
       "id": "npc_18_co_khi_su",
@@ -793,9 +793,9 @@ window.VAN_LINH_STORY = {
         358
       ],
       "tier": "3+",
-      "level": 60,
-      "partner": "Kim Cang Thạch Khôi",
-      "element": "Thổ",
+      "level": 31,
+      "partner": "Nham Bạo Long",
+      "element": "Nham",
       "passive": "Rèn Thần Giáp & Thần Binh Bậc 4",
       "skill": "Thiên Trụ Kim Cang Trận (Miễn tử 1 lần cho đội)",
       "dialogues": {
@@ -808,7 +808,7 @@ window.VAN_LINH_STORY = {
     },
     {
       "id": "npc_19_vo_hon_de",
-      "name": "Vô Hồn Đế — Dạ Huyền",
+      "name": "Vô Hồn Đế — Băng Ám Ma Thần",
       "faction": "enemy",
       "role": "Hoàng Đế Đế Quốc Vô Hồn (Boss Cuối Ch.12)",
       "chapters": [
@@ -822,9 +822,9 @@ window.VAN_LINH_STORY = {
         364
       ],
       "tier": "4+",
-      "level": 75,
-      "partner": "Hư Không Ma Thần (Hợp thể 4 Cổ Long)",
-      "element": "Ám/Hư Không",
+      "level": 39,
+      "partner": "Ma Thần Hắc Đế",
+      "element": "Ám",
       "mechanic": "3 Pha: Giải phóng 4 Cổ Long → Phá giáp Hư Không → Gọi ký ức Hàn Linh",
       "dialogues": {
         "intro": "Hậu duệ Khế Nguyên… Ngươi còn tin vào thứ tình cảm mong manh giết chết đồng bạn sao? Không còn cảm xúc sẽ không còn chia ly!",
@@ -833,10 +833,10 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 65,
+      "petId": 52,
       "storyChoice": {
         "flag": "finalChoice",
-        "prompt": "[Chương 12 — Đại Kết Cục] Dạ Huyền đã tỉnh ngộ trước dư âm Hàn Linh. Bạn chọn kết thúc nào cho Vạn Linh Giới?",
+        "prompt": "[Chương 12 — Đại Kết Cục] Băng Ám Ma Thần đã tỉnh ngộ trước dư âm Hàn Linh. Bạn chọn kết thúc nào cho Vạn Linh Giới?",
         "options": [
           {
             "label": "✨ Buông quyền làm chủ — Lập Thiên Khế Vương (TRUE ENDING)",
@@ -876,9 +876,9 @@ window.VAN_LINH_STORY = {
         54
       ],
       "tier": "3->4",
-      "level": 58,
-      "partner": "Hắc Ưng Xích Thiết (Bị Ấn)",
-      "element": "Ám/Lôi",
+      "level": 7,
+      "partner": "U Minh Thần Ngục Đế",
+      "element": "Ám",
       "mechanic": "Xiềng Vô Hồn khóa kỹ năng pet, phải phá 2 trụ ấn phụ",
       "dialogues": {
         "intro": "Lòng tin? Nực cười! Một cái Vô Hồn Ấn nặng bằng mười năm tình nghĩa của ngươi đấy, nhóc con!",
@@ -886,7 +886,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 54
+      "petId": 71
     },
     {
       "id": "npc_21_viem_khoc",
@@ -903,8 +903,8 @@ window.VAN_LINH_STORY = {
         124
       ],
       "tier": "2+",
-      "level": 24,
-      "partner": "Chim Công Lửa Mặt Trời (Bị Ấn)",
+      "level": 9,
+      "partner": "Thái Dương Thần Hoàng",
       "element": "Hỏa",
       "mechanic": "Đánh trên lưng Cá Voi, phá 4 xích khóa vây",
       "dialogues": {
@@ -913,7 +913,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "hoa",
       "skinStage": 2,
-      "petId": 3
+      "petId": 56
     },
     {
       "id": "npc_22_xich_nha",
@@ -931,9 +931,9 @@ window.VAN_LINH_STORY = {
         200
       ],
       "tier": "2->3",
-      "level": 52,
-      "partner": "Nhện Anh Đào (Ch.3) / Hỏa Độc Ngô Công (Ch.11)",
-      "element": "Hỏa/Độc",
+      "level": 36,
+      "partner": "Thái Dương Thần Mã",
+      "element": "Hỏa",
       "mechanic": "Rải biển lửa độc; Ch.11 mở lựa chọn Tha Thứ (True) hay Trả Thù (Bad)",
       "dialogues": {
         "intro": "Hoa đẹp thì đốt mới rực! Con nhện này dưới tay ta còn sắc hơn cả ngàn thanh kiếm!",
@@ -941,7 +941,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "hoa",
       "skinStage": 3,
-      "petId": 11,
+      "petId": 86,
       "storyChoice": {
         "flag": "forgaveXichNha",
         "prompt": "[Chương 11] Xích Nha đã bại trận quỳ trước mũi tên của Thanh Diệp. Quyết định của bạn:",
@@ -950,7 +950,7 @@ window.VAN_LINH_STORY = {
             "label": "🕊️ Tha thứ & buộc hắn trồng lại Rừng Anh Đào (+20 Đồng Tâm • Mở True Ending)",
             "dongTam": 20,
             "val": true,
-            "reply": "Thanh Diệp hạ cung, ánh thanh quang thuần khiết bùng nở! Cổ Lâm Lộc tiến hóa Vương Linh!"
+            "reply": "Thanh Diệp hạ cung, ánh thanh quang thuần khiết bùng nở! Thánh Ngọc Bích Long tiến hóa Vương Linh!"
           },
           {
             "label": "🩸 Ra lệnh kết liễu trả thù (-25 Đồng Tâm • Mở nhánh Bad Ending)",
@@ -977,8 +977,8 @@ window.VAN_LINH_STORY = {
         62
       ],
       "tier": "3",
-      "level": 44,
-      "partner": "Hư Vực Dạ Báo",
+      "level": 16,
+      "partner": "Tử Tinh Ma Thần",
       "element": "Ám",
       "mechanic": "Tàng hình đánh úp & đặt bẫy hút năng lượng Tuyệt Kỹ",
       "dialogues": {
@@ -987,7 +987,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 3,
-      "petId": 50
+      "petId": 125
     },
     {
       "id": "npc_24_thiet_cot",
@@ -1004,9 +1004,9 @@ window.VAN_LINH_STORY = {
         346
       ],
       "tier": "3",
-      "level": 38,
-      "partner": "Tê Tê Kim Cương (Bị Ấn)",
-      "element": "Thổ",
+      "level": 18,
+      "partner": "Hoàng Kim Nham Thần",
+      "element": "Nham",
       "mechanic": "Giáp chặn 90% đòn thường — dùng Đồng Tâm phá giáp",
       "dialogues": {
         "intro": "Lịch sử thuộc về kẻ mạnh! Thần binh nằm dưới cát ngàn năm không đánh thì phí lắm!",
@@ -1014,7 +1014,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 3,
-      "petId": 48
+      "petId": 75
     },
     {
       "id": "npc_25_huyen_ta",
@@ -1032,9 +1032,9 @@ window.VAN_LINH_STORY = {
         200
       ],
       "tier": "3",
-      "level": 50,
-      "partner": "Dung Nham Khôi Lỗi (Thần Linh Giả)",
-      "element": "Hỏa/Ám",
+      "level": 30,
+      "partner": "Thần Phượng Xích Kim",
+      "element": "Hỏa",
       "mechanic": "Buff cuồng hóa & kích nổ cột dung nham",
       "dialogues": {
         "intro": "Nhìn con cá chép thảm hại kia đi! Cho ta đóng một cái Ấn, ba giây sau nó thành rồng ngay — sao lại từ chối tiến hóa miễn phí?",
@@ -1042,7 +1042,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "hoa",
       "skinStage": 3,
-      "petId": 58
+      "petId": 88
     },
     {
       "id": "npc_26_hac_trieu",
@@ -1059,9 +1059,9 @@ window.VAN_LINH_STORY = {
         36
       ],
       "tier": "3+",
-      "level": 58,
-      "partner": "Cổ Long Thủy (Bị Ấn)",
-      "element": "Thủy/Ám",
+      "level": 33,
+      "partner": "Thánh Hải Long Vương",
+      "element": "Thủy",
       "mechanic": "Đếm ngược 90s phá Ấn giữa sóng thần",
       "dialogues": {
         "intro": "Hoặc giết con rồng này, hoặc nhìn cả thành phố chết đuối! Xem thứ 'Thiên Khế cao đẹp' của các ngươi cứu được ai!",
@@ -1069,7 +1069,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 3,
-      "petId": 62
+      "petId": 61
     },
     {
       "id": "npc_27_tuyet_vo_tinh",
@@ -1087,8 +1087,8 @@ window.VAN_LINH_STORY = {
         36
       ],
       "tier": "3+",
-      "level": 54,
-      "partner": "Băng Hoàng Phượng (Bị Ấn)",
+      "level": 22,
+      "partner": "Cực Quang Thần Long",
       "element": "Băng",
       "mechanic": "Lĩnh vực đóng băng giảm 45% tốc đánh, tạo gương băng phản đòn",
       "dialogues": {
@@ -1097,7 +1097,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "thuy",
       "skinStage": 3,
-      "petId": 64
+      "petId": 44
     },
     {
       "id": "npc_28_thien_loi_gia",
@@ -1115,9 +1115,9 @@ window.VAN_LINH_STORY = {
         36
       ],
       "tier": "3",
-      "level": 48,
-      "partner": "Hắc Lôi Kỳ Lân (Bị Ấn)",
-      "element": "Lôi/Ám",
+      "level": 15,
+      "partner": "Khổng Tước Thần Hoàng",
+      "element": "Lôi",
       "mechanic": "6 cột sét đen khóa sân, đấu tốc độ tay đôi với Tử Điện",
       "dialogues": {
         "intro": "Tử Điện, ngươi vẫn ngu ngốc tin vào 'đồng hành' à? Ta chỉ mất một nén nhang để mạnh hơn mười năm tu luyện của ngươi!",
@@ -1125,7 +1125,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 3,
-      "petId": 60
+      "petId": 46
     },
     {
       "id": "npc_29_vong_ky",
@@ -1142,8 +1142,8 @@ window.VAN_LINH_STORY = {
         346
       ],
       "tier": "3+",
-      "level": 48,
-      "partner": "Sói Thiên Hà (Bị Ấn)",
+      "level": 27,
+      "partner": "Tam Đầu Ám Thần Long",
       "element": "Ám",
       "mechanic": "Xóa tên & làm mờ UI đồng đội cho tới khi kích hoạt Đồng Tâm",
       "dialogues": {
@@ -1152,7 +1152,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 3,
-      "petId": 56
+      "petId": 55
     },
     {
       "id": "npc_30_loi_thiet",
@@ -1169,8 +1169,8 @@ window.VAN_LINH_STORY = {
         206
       ],
       "tier": "1+",
-      "level": 8,
-      "partner": "Thiết Khuyển Sấm (Bị Ấn)",
+      "level": 7,
+      "partner": "Tử Lôi Thần Hoàng",
       "element": "Lôi",
       "mechanic": "Tiểu Boss hướng dẫn phá bẫy & phối hợp cùng Ấu Linh",
       "dialogues": {
@@ -1179,7 +1179,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 1,
-      "petId": 14
+      "petId": 74
     },
     {
       "id": "npc_31_loi_hoang_ho",
@@ -1197,8 +1197,8 @@ window.VAN_LINH_STORY = {
         204
       ],
       "tier": "Vương Linh",
-      "level": 45,
-      "partner": "Bản thể Vương Linh",
+      "level": 6,
+      "partner": "Thiên Lôi Chiến Thần",
       "element": "Lôi",
       "passive": "Hộ Giá Sấm Sét (Xuất hiện cứu viện ở Vùng Lôi)",
       "dialogues": {
@@ -1207,7 +1207,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "loi",
       "skinStage": 3,
-      "petId": 12
+      "petId": 72
     },
     {
       "id": "npc_32_ngoc_ngac_vuong",
@@ -1224,9 +1224,9 @@ window.VAN_LINH_STORY = {
         54
       ],
       "tier": "Vương Linh",
-      "level": 42,
-      "partner": "Bản thể Vương Linh Cổ Đại",
-      "element": "Mộc/Thổ",
+      "level": 21,
+      "partner": "Mộc Long Thần Thú",
+      "element": "Mộc",
       "passive": "Trao Ấn Chứng Danh Dự mở Thánh Vực",
       "dialogues": {
         "intro": "Ta không bị ai sai khiến. Ta chỉ muốn biết: kẻ mang Thiên Khế trước mặt ta có xứng đáng bước tiếp hay sẽ trở thành bạo chúa mới?",
@@ -1234,7 +1234,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 3,
-      "petId": 17
+      "petId": 54
     },
     {
       "id": "npc_33_khe_nguyen_de",
@@ -1253,17 +1253,17 @@ window.VAN_LINH_STORY = {
         364
       ],
       "tier": "Huyền Thoại",
-      "level": 75,
-      "partner": "Thái Cổ Khế Thú (Người Gác)",
+      "level": 19,
+      "partner": "Thánh Quang Thiên Đế",
       "element": "Quang",
       "passive": "Trao Mảnh Ký Ức Hàn Linh đánh thức Vô Hồn Đế",
       "dialogues": {
         "intro": "Hậu duệ của ta… Thiên Khế chưa bao giờ sinh ra để ban quyền thống trị. Nó là chiếc cầu giúp hai giống loài sống sót qua Hư Không.",
-        "climax": "Nếu con gặp lại Dạ Huyền, đừng chỉ vung kiếm. Hãy trả lại cho hắn câu trả lời mà ta đã không kịp nói."
+        "climax": "Nếu con gặp lại Băng Ám Ma Thần, đừng chỉ vung kiếm. Hãy trả lại cho hắn câu trả lời mà ta đã không kịp nói."
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 66
+      "petId": 76
     },
     {
       "id": "npc_34_ho_ly_bac",
@@ -1284,8 +1284,8 @@ window.VAN_LINH_STORY = {
         194
       ],
       "tier": "3",
-      "level": 45,
-      "partner": "Chồn Túi Không Gian",
+      "level": 10,
+      "partner": "Thiên Dực Thần Mã",
       "element": "Phong",
       "passive": "Bán bản đồ kho báu & vật phẩm tiến hóa hiếm",
       "dialogues": {
@@ -1294,7 +1294,7 @@ window.VAN_LINH_STORY = {
       },
       "skin": "moc",
       "skinStage": 3,
-      "petId": 3
+      "petId": 115
     },
     {
       "id": "npc_35_tu_dai_co_long",
@@ -1314,16 +1314,16 @@ window.VAN_LINH_STORY = {
         36
       ],
       "tier": "Thần Linh",
-      "level": 72,
-      "partner": "Bốn Cổ Long Thần Thú",
-      "element": "Đa Hệ",
+      "level": 31,
+      "partner": "Thánh Kiếm Đế Giáp",
+      "element": "Quang",
       "passive": "Tứ Long Hợp Kích (Trợ chiến Pha 2-3 Boss Cuối)",
       "dialogues": {
         "freed": "Bốn cánh long vực rung chuyển vì lời thề không bỏ rơi nhau! Kẻ lập khế, hãy gọi tên chúng ta!"
       },
       "skin": "loi",
       "skinStage": 4,
-      "petId": 68
+      "petId": 87
     },
     {
       "id": "npc_36_han_linh",
@@ -1340,16 +1340,16 @@ window.VAN_LINH_STORY = {
         364
       ],
       "tier": "Thần Linh (Ký ức)",
-      "level": 75,
-      "partner": "Dạ Huyền (Quá khứ)",
-      "element": "Băng/Quang",
+      "level": 40,
+      "partner": "Băng Ám Ma Thần",
+      "element": "Băng",
       "passive": "Hóa giải Vô Hồn Đế ở Pha 3 trận cuối",
       "dialogues": {
-        "climax": "Dạ Huyền… Năm ấy ta chắn đòn Hư Không không phải vì Thiên Khế ép ta. Mà vì ta muốn ngươi được nhìn thấy bình minh thêm một lần nữa."
+        "climax": "Băng Ám Ma Thần… Năm ấy ta chắn đòn Hư Không không phải vì Thiên Khế ép ta. Mà vì ta muốn ngươi được nhìn thấy bình minh thêm một lần nữa."
       },
       "skin": "thuy",
       "skinStage": 4,
-      "petId": 64
+      "petId": 78
     }
   ],
   "pet_lore_hooks": [

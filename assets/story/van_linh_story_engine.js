@@ -104,11 +104,23 @@
     return (npc && (APPEARANCE[npc.id] || npc.chapters)) || [];
   }
   const CHOICE_CHAPTER = { savedForestCh3: 3, forgaveXichNha: 11, finalChoice: 12 };
+  // Cấp khuyến nghị từng chương — Boss chương = khuyến nghị +1, đội đúng tiến trình
+  // không cần pet mượn vẫn thắng được; pet mượn chỉ là hỗ trợ.
+  const CHAPTER_REC = [5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38];
+  function chapterRec(ch) { return CHAPTER_REC[Math.max(1, Math.min(12, ch || 1)) - 1]; }
+  function bossLevelFor(npc) {
+    const st = ensureStoryState();
+    const ch = st ? st.chapter : 1;
+    const avgLv = Math.max(3, Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 5), 0) / Math.max(1, (global.S.team || []).length)));
+    // Boss neo theo chương; đội luyện vượt cấp thì Boss nhích theo nhưng không vượt đội +1
+    // để grind vẫn có ý nghĩa, không còn tường phụ thuộc pet mượn.
+    return Math.max(chapterRec(ch) + 1, Math.min(avgLv + 1, chapterRec(ch) + 4));
+  }
   const FAREWELLS = {
-    npc_01_xich_diem: 'Đoạn này xong rồi. Viêm Hoàng về với ta — khi Long Vực Hỏa gọi tên, ta sẽ lại đứng cạnh ngươi!',
-    npc_02_lam_tich: 'Sóng đoạn này đã lặng. Thương Hải Long trở về biển của nó, hẹn gặp ngươi khi sóng thần ập tới.',
-    npc_03_thanh_diep: 'Rừng đoạn này đã yên. Cổ Lâm Lộc về giữ rừng cùng ta, đừng quên tiếng khóc của anh đào.',
-    npc_04_tu_dien: 'Hết đoạn của ta rồi. Lôi Ảnh Lang theo ta, lưng ngươi tạm tự giữ lấy nhé!',
+    npc_01_xich_diem: 'Đoạn này xong rồi. Viêm Nham Thần Vương về với ta — khi Long Vực Hỏa gọi tên, ta sẽ lại đứng cạnh ngươi!',
+    npc_02_lam_tich: 'Sóng đoạn này đã lặng. Hải Thần Thủy Long trở về biển của nó, hẹn gặp ngươi khi sóng thần ập tới.',
+    npc_03_thanh_diep: 'Rừng đoạn này đã yên. Thánh Ngọc Bích Long về giữ rừng cùng ta, đừng quên tiếng khóc của anh đào.',
+    npc_04_tu_dien: 'Hết đoạn của ta rồi. Hư Không Thiên Long Mã theo ta, lưng ngươi tạm tự giữ lấy nhé!',
     npc_06_kim_ly: 'Dòng thác đoạn này đã qua. Ta về với sông của mình — khi Hư Không mở cửa, hãy gọi tên ta.',
   };
 
@@ -200,8 +212,8 @@
     expireBorrowed('segment', EX.region && EX.region.id);
     const activeIds = st.borrowed ? [st.borrowed.npcId] : [];
     const avgLv = Math.max(
-      12,
-      Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 10), 0) / Math.max(1, (global.S.team || []).length))
+      4,
+      Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 5), 0) / Math.max(1, (global.S.team || []).length))
     );
 
     activeIds.forEach((nid, idx) => {
@@ -209,25 +221,25 @@
       if (!npc || typeof global.exMakeUnit !== 'function') return;
       const petObj = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || (global.PETS && global.PETS[0]);
       if (!petObj) return;
-      const lv = Math.max(npc.level || 18, avgLv + 2);
+      const lv = avgLv + 1; // pet mượn chỉ hỗ trợ, không gánh trận thay đội người chơi
       const stage = Math.min(petObj.stages.length - 1, Math.max(1, (npc.skinStage || 2) - 1));
       const star = npc.skinStage >= 4 ? 3 : npc.skinStage >= 3 ? 2 : 1;
       const u = global.exMakeUnit('player', petObj.id, lv, stage, star, EX.x + (idx === 0 ? 72 : -72), EX.y + 42, false);
       u.isAllyNpc = true;
       u.npc = npc;
       u.allyLabel = `🤝 ${npc.name}`;
-      u.maxHp = Math.round(u.maxHp * 1.45);
+      u.maxHp = Math.round(u.maxHp * 1.15);
       u.hp = u.maxHp;
-      u.atk = Math.round(u.atk * 1.15);
+      u.atk = Math.round(u.atk * 0.92);
       EX.allies.push(u);
 
       // Apply authentic story companion passives!
-      if (npc.id === 'npc_01_xich_diem') EX.storyBuffs.atkMul += 0.20;
-      else if (npc.id === 'npc_02_lam_tich') EX.storyBuffs.defMul += 0.18;
-      else if (npc.id === 'npc_03_thanh_diep') EX.storyBuffs.regen += 0.025;
-      else if (npc.id === 'npc_04_tu_dien') EX.storyBuffs.spdMul += 0.20;
-      else if (npc.id === 'npc_06_kim_ly') { EX.storyBuffs.atkMul += 0.15; EX.storyBuffs.defMul += 0.15; }
-      else EX.storyBuffs.atkMul += 0.10;
+      if (npc.id === 'npc_01_xich_diem') EX.storyBuffs.atkMul += 0.08;
+      else if (npc.id === 'npc_02_lam_tich') EX.storyBuffs.defMul += 0.08;
+      else if (npc.id === 'npc_03_thanh_diep') EX.storyBuffs.regen += 0.012;
+      else if (npc.id === 'npc_04_tu_dien') EX.storyBuffs.spdMul += 0.08;
+      else if (npc.id === 'npc_06_kim_ly') { EX.storyBuffs.atkMul += 0.06; EX.storyBuffs.defMul += 0.06; }
+      else EX.storyBuffs.atkMul += 0.05;
     });
   }
 
@@ -313,20 +325,22 @@
     const badge = isEnemy
       ? (defeated ? '✅ Đã phá Ấn' : '⚔️ PHE ĐỊCH')
       : isNeutral ? '🌟 THỦ HỘ'
-      : active ? '⭐ PET MƯỢN ĐOẠN NÀY' : supportNow ? '🤝 HỖ TRỢ ĐOẠN NÀY' : recruited ? '💬 Đã gặp' : '❗ CỐT TRUYỆN';
+      : active ? '⭐ PET MƯỢN' : supportNow ? '🤝 HỖ TRỢ' : recruited ? '💬 Đã gặp' : '❗ CỐT TRUYỆN';
 
     ctx.textAlign = 'center';
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.88)';
-    ctx.font = '900 10px system-ui';
-    ctx.strokeText(badge, n.x, topY - 16);
+    ctx.font = '900 15px system-ui';
+    ctx.strokeText(badge, Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + ((global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750) - 110, n.x)), topY - 16);
     ctx.fillStyle = isEnemy ? '#fda4af' : isNeutral ? '#fde047' : '#86efac';
-    ctx.fillText(badge, n.x, topY - 16);
+    ctx.fillText(badge, Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + ((global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750) - 110, n.x)), topY - 16);
 
-    ctx.font = '1000 11.5px system-ui';
+    ctx.font = '1000 17px system-ui';
     const shortName=n.name.replace(/\s*\([^)]*\)/,'');
-    ctx.strokeText(`${shortName} (Lv.${n.level})`, n.x, topY - 3);
+    const _vw = (global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750;
+    const _lx = Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + _vw - 110, n.x));
+    ctx.strokeText(`${shortName} (Lv.${n.level})`, _lx, topY - 3);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${shortName} (Lv.${n.level})`, n.x, topY - 3);
+    ctx.fillText(`${shortName} (Lv.${n.level})`, _lx, topY - 3);
     ctx.restore();
   }
 
@@ -336,7 +350,7 @@
     // Draw small companion name banner above partner beast!
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.font = '1000 10px system-ui';
+    ctx.font = '1000 15px system-ui';
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.85)';
     ctx.strokeText(ally.allyLabel || '🤝 Đồng hành', ally.x, ally.y - 78);
     ctx.fillStyle = '#67e8f9';
@@ -351,12 +365,16 @@
     if (typeof global.closeModal === 'function') global.closeModal();
 
     const petObj = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || (global.PETS && global.PETS[0]);
-    const avgLv = Math.max(3, Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 10), 0) / Math.max(1, (global.S.team || []).length)));
     const stCh = ensureStoryState().chapter;
-    const bossLv = stCh <= 2 ? Math.max(6, avgLv + 3) : Math.max(npc.level || 15, avgLv + (npc.tier && String(npc.tier).includes('4') ? 6 : 3));
-    const stage = Math.min(petObj.stages.length - 1, Math.max(1, (npc.skinStage || 2) - 1));
-    const star = npc.skinStage >= 4 ? 3 : 2;
+    const bossLv = bossLevelFor(npc);
+    const stage = Math.min(petObj.stages.length - 1, bossLv >= 21 ? 3 : bossLv >= 13 ? 2 : bossLv >= 6 ? 1 : 0);
+    const star = stCh >= 9 ? 2 : stCh >= 5 ? 1 : 0;
     const boss = global.exMakeUnit('enemy', petObj.id, bossLv, stage, star, npc.x + 88, npc.y + 18, true);
+    // Boss chương không còn là tường: giảm phình khổng lồ theo chương, đội đúng
+    // tiến trình (không pet mượn) thắng khoảng 50-80% theo mô phỏng.
+    const hpMul = [0.36, 1.15, 0.85, 1.0, 0.92, 0.90, 0.88, 1.05, 0.74, 0.82, 0.72, 0.78][stCh - 1] || 0.8;
+    boss.maxHp = Math.round(boss.maxHp * hpMul); boss.hp = boss.maxHp;
+    boss.atk = Math.round(boss.atk * (stCh <= 2 ? 0.78 : stCh <= 6 ? 0.85 : 0.92));
     boss.isBoss = true;
     boss.isRare = true;
     boss.storyNpcId = npc.id;
@@ -632,7 +650,7 @@
     global.EX.engagedPack = null;
     if (global.EX.allies) global.EX.allies.forEach((a, i) => { a.x = global.EX.x + (i ? 60 : -60); a.y = global.EX.y + 30; });
     const avgLv2 = Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 5), 0) / Math.max(1, (global.S.team || []).length));
-    if (global.toast) global.toast(`🧭 Tới gần ${npc.name} (khuyến nghị đội Lv${Math.max(5, (npc.level || 10) - 3)}+, đội bạn Lv${avgLv2})${avgLv2 + 4 < (npc.level || 10) ? ' — ⚠️ hơi vượt cấp, cân nhắc luyện thêm!' : ''}`);
+    if (global.toast) global.toast(`🧭 Tới gần ${npc.name} (khuyến nghị đội Lv${chapterRec(st.chapter)}+, Boss Lv${bossLevelFor(npc)}, đội bạn Lv${avgLv2})${avgLv2 + 2 < chapterRec(st.chapter) ? ' — ⚠️ hơi vượt cấp, cân nhắc luyện thêm!' : ''}`);
   }
 
   function openStoryJournal(tab = 'chapters') {
@@ -664,7 +682,7 @@
                 <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#64748b'}">${done ? '✅' : cur ? '🔥' : '🔒'} Ch.${c.ch}: ${c.title}</b>
                 ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : `<button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Tới Boss</button>`}
               </div>
-              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${4 + c.ch * 3}+ • ${c.mechanic}</div>
+              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${chapterRec(c.ch)}+ (Boss Lv${chapterRec(c.ch) + 1}) • ${c.mechanic}</div>
             </div>`;
           }).join('')}
         </div>`;

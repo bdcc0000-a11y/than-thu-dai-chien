@@ -285,6 +285,21 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #exZone{max-width:36%;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .tamerGrid{max-height:52dvh;overflow-y:auto}
 @media(max-width:430px){.topbar{gap:4px;padding-left:7px;padding-right:7px}.logo{font-size:10.5px;letter-spacing:0}.logo small{font-size:7.5px;letter-spacing:1.3px}.pill{font-size:10px;padding:2px 4px}.iconbtn{width:30px;height:30px;flex-basis:30px}}
+
+/* Studio P1: đọc chữ 375px + chọn main đủ 4 */
+.logo small{font-size:11px;letter-spacing:1.2px}.kicker{font-size:11px}.regionRow{grid-template-columns:repeat(4,1fr)}
+.regionBtn{font-size:12.5px}.regionBtn small{font-size:11px}.bottomnav button{font-size:11px}
+.slot .nm{font-size:11px}.slot .lv{font-size:11px}.rar{font-size:10px}
+.dexGrid{grid-template-columns:repeat(3,1fr)}.dexCard b{font-size:11.5px;min-height:26px}.dexCard span{font-size:11px}
+.stat span{font-size:11px}.skillRow span{font-size:11.5px}.formSlot span{font-size:11px}
+.teamReserve .formSlot b{font-size:11.5px}.teamReserve .formSlot span{font-size:11px}
+.hatchCard b{font-size:11px;min-height:26px}.hatchCard span{font-size:11px}
+.miniPet{font-size:11px}.skillCard b{font-size:11px}.skillCard .meta{font-size:11px}
+.exPetChip b{font-size:11px}.tamerGrid{gap:7px;margin:7px 0}
+.tamerCard{padding:7px 6px}.tamerCard .tamerSpr{width:48px;height:48px}.tamerCard{padding:5px 6px}.modal .sub{font-size:12.5px}
+.tamerCard b{font-size:13px}.tamerCard .passive{font-size:11px;line-height:1.35;min-height:0}
+#saveFailBanner{position:fixed;z-index:200;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));width:min(452px,94vw);background:#7f1d1d;color:#fff;border:2px solid #fca5a5;border-radius:16px;padding:11px 13px;font-size:13px;font-weight:900;line-height:1.45;box-shadow:0 16px 40px #000c;display:none}
+#saveFailBanner.on{display:block}#saveFailBanner button{margin-top:7px;background:#ffd34d;color:#3a2100;border-radius:10px;padding:7px 11px;font-weight:1000}
 </style>
 </head>
 <body>
@@ -12113,29 +12128,29 @@ function passiveHtml(pet,compact=false){
 }
 /* --- Cơ chế skill: chỉ SR/SSR; R giữ sát thương thẳng --- */
 const MECH={
- barrage:{icon:'🎯',label:'Liên hoàn đa mục tiêu',desc:'Nhiều hit dồn dập, tia lan sang địch kề bên',delivery:'barrage',dmg:.95,cd:.9},
- pierce:{icon:'➹',label:'Xuyên phá',desc:'Xuyên qua mục tiêu, địch phía sau cũng trúng, giảm công địch',delivery:'beam',dmg:.92,cd:1},
- rain:{icon:'☄️',label:'Mưa diện rộng',desc:'Giáng xuống cả khu vực quanh mục tiêu',delivery:'meteor',dmg:.8,cd:1.15,aoe:190},
- nova:{icon:'💥',label:'Bùng nổ hất văng',desc:'Nổ diện rộng và hất văng địch ra xa',delivery:'nova',dmg:.85,cd:1.15,aoe:170,knock:130},
- vortex:{icon:'🌀',label:'Xoáy hút tâm',desc:'Hút địch về tâm xoáy và làm chậm',delivery:'vortex',dmg:.8,cd:1.1,aoe:200,pull:1,status:'slow'},
- wave:{icon:'🌊',label:'Sóng chấn lan tỏa',desc:'Sóng mặt đất lan tròn, địch càng gần tâm càng đau',delivery:'wave',dmg:.84,cd:1.05,aoe:210},
- dash:{icon:'🗡️',label:'Lao chém kết liễu',desc:'Lao xuyên chém, địch yếu máu chịu sát thương cực lớn',delivery:'dash',dmg:1,cd:.95,execute:.55},
- trap:{icon:'🪤',label:'Bẫy mặt đất',desc:'Đặt ấn bẫy dưới chân địch, 0,9 giây sau bùng nổ diện rộng',delivery:'trap',dmg:1.05,cd:1.35,aoe:165,delay:.9},
- chain:{icon:'⚡',label:'Chuỗi lan truyền',desc:'Năng lượng nhảy sang tối đa 3 địch kề nhau',delivery:'chain',dmg:.85,cd:1.05,chain:3},
- burn:{icon:'🔥',label:'Thiêu đốt (mồi combo)',desc:'Gắn cháy 3,5 giây — skill kích nổ lên địch đang cháy gây thêm sát thương',delivery:'orb',dmg:.88,cd:.95,status:'burn',primer:1},
- poison:{icon:'☠️',label:'Độc tố (mồi combo)',desc:'Gắn độc 4,5 giây — skill kích nổ lên địch trúng độc gây thêm sát thương',delivery:'orb',dmg:.88,cd:.95,status:'poison',primer:1},
- freeze:{icon:'❄️',label:'Đóng băng (mồi combo)',desc:'Đóng băng địch 1,15 giây (Boss kháng mạnh) — đánh vỡ băng gây thêm sát thương',delivery:'pillar',dmg:.95,cd:1.25,status:'freeze',primer:1},
- stun:{icon:'💫',label:'Choáng',desc:'Làm choáng địch 0,95 giây (Boss kháng mạnh), ngắt nhịp tấn công',delivery:'pillar',dmg:.95,cd:1.25,status:'stun'},
- slow:{icon:'🐌',label:'Làm chậm',desc:'Chậm 50% tốc độ và nhịp đánh trong 3 giây',delivery:'wave',dmg:.92,cd:.95,status:'slow'},
- weaken:{icon:'📉',label:'Suy yếu',desc:'Giảm 30% công của địch trong 4 giây',delivery:'beam',dmg:.92,cd:1,status:'weaken'},
- curse:{icon:'👁️',label:'Nguyền rủa',desc:'Nguyền theo % máu tối đa của địch trong 4 giây',delivery:'curse',dmg:.85,cd:1.15,status:'curse',primer:1},
- mark:{icon:'🎯',label:'Đánh dấu (mồi combo)',desc:'Gắn Dấu Ấn 6 giây — skill kích nổ lên địch có dấu gây thêm sát thương lớn',delivery:'mark',dmg:.92,cd:.95,status:'mark',primer:1},
- lifesteal:{icon:'🩸',label:'Hút máu',desc:'Hồi máu bằng 28% sát thương gây ra',delivery:'dash',dmg:.95,cd:1,lifesteal:.28},
- shield:{icon:'🛡️',label:'Khiên hộ thể',desc:'Gây sát thương đồng thời dựng khiên cho bản thân',delivery:'shield',dmg:.88,cd:1.05,shield:.12},
- heal:{icon:'💚',label:'Hồi phục',desc:'Gây sát thương đồng thời hồi máu bản thân',delivery:'heal',dmg:.88,cd:1.05,heal:.11},
- buff:{icon:'⬆️',label:'Cuồng nộ',desc:'Tăng 25% công bản thân trong 5 giây',delivery:'buff',dmg:.9,cd:1.1,buff:.25},
- execute:{icon:'☠️',label:'Đòn kết liễu',desc:'Địch dưới 35% máu chịu thêm 65% sát thương',delivery:'execute',dmg:1,cd:1.05,execute:.65},
- detonate:{icon:'💥',label:'KÍCH NỔ COMBO',desc:'Địch đang cháy/độc/băng/nguyền/có Dấu Ấn: kích nổ gây thêm 45% sát thương và tiêu hao trạng thái',delivery:'nova',dmg:1,cd:1.1,detonate:.45,aoe:150},
+ barrage:{icon:'🎯',label:'Liên hoàn đa mục tiêu',desc:'Nhiều hit dồn dập, tia lan sang địch kề bên',delivery:'barrage',dmg:1.08,cd:.9},
+ pierce:{icon:'➹',label:'Xuyên phá',desc:'Xuyên qua mục tiêu, địch phía sau cũng trúng, giảm công địch',delivery:'beam',dmg:1.05,cd:.95},
+ rain:{icon:'☄️',label:'Mưa diện rộng',desc:'Giáng xuống cả khu vực quanh mục tiêu',delivery:'meteor',dmg:.98,cd:1.05,aoe:190},
+ nova:{icon:'💥',label:'Bùng nổ hất văng',desc:'Nổ diện rộng và hất văng địch ra xa',delivery:'nova',dmg:1.02,cd:1.05,aoe:170,knock:130},
+ vortex:{icon:'🌀',label:'Xoáy hút tâm',desc:'Hút địch về tâm xoáy và làm chậm',delivery:'vortex',dmg:.98,cd:1,aoe:200,pull:1,status:'slow'},
+ wave:{icon:'🌊',label:'Sóng chấn lan tỏa',desc:'Sóng mặt đất lan tròn, địch càng gần tâm càng đau',delivery:'wave',dmg:1,cd:.98,aoe:210},
+ dash:{icon:'🗡️',label:'Lao chém kết liễu',desc:'Lao xuyên chém, địch yếu máu chịu sát thương cực lớn',delivery:'dash',dmg:1.1,cd:.92,execute:.55},
+ trap:{icon:'🪤',label:'Bẫy mặt đất',desc:'Đặt ấn bẫy dưới chân địch, 0,9 giây sau bùng nổ diện rộng',delivery:'trap',dmg:1.12,cd:1.2,aoe:165,delay:.9},
+ chain:{icon:'⚡',label:'Chuỗi lan truyền',desc:'Năng lượng nhảy sang tối đa 3 địch kề nhau',delivery:'chain',dmg:1.02,cd:.98,chain:3},
+ burn:{icon:'🔥',label:'Thiêu đốt (mồi combo)',desc:'Gắn cháy 3,5 giây — skill kích nổ lên địch đang cháy gây thêm sát thương',delivery:'orb',dmg:1.02,cd:.92,status:'burn',primer:1},
+ poison:{icon:'☠️',label:'Độc tố (mồi combo)',desc:'Gắn độc 4,5 giây — skill kích nổ lên địch trúng độc gây thêm sát thương',delivery:'orb',dmg:1.02,cd:.92,status:'poison',primer:1},
+ freeze:{icon:'❄️',label:'Đóng băng (mồi combo)',desc:'Đóng băng địch 1,15 giây (Boss kháng mạnh) — đánh vỡ băng gây thêm sát thương',delivery:'pillar',dmg:1.05,cd:1.1,status:'freeze',primer:1},
+ stun:{icon:'💫',label:'Choáng',desc:'Làm choáng địch 0,95 giây (Boss kháng mạnh), ngắt nhịp tấn công',delivery:'pillar',dmg:1.05,cd:1.1,status:'stun'},
+ slow:{icon:'🐌',label:'Làm chậm',desc:'Chậm 50% tốc độ và nhịp đánh trong 3 giây',delivery:'wave',dmg:1.04,cd:.92,status:'slow'},
+ weaken:{icon:'📉',label:'Suy yếu',desc:'Giảm 30% công của địch trong 4 giây',delivery:'beam',dmg:1.04,cd:.95,status:'weaken'},
+ curse:{icon:'👁️',label:'Nguyền rủa',desc:'Nguyền theo % máu tối đa của địch trong 4 giây',delivery:'curse',dmg:1,cd:1.05,status:'curse',primer:1},
+ mark:{icon:'🎯',label:'Đánh dấu (mồi combo)',desc:'Gắn Dấu Ấn 6 giây — skill kích nổ lên địch có dấu gây thêm sát thương lớn',delivery:'mark',dmg:1.04,cd:.92,status:'mark',primer:1},
+ lifesteal:{icon:'🩸',label:'Hút máu',desc:'Hồi máu bằng 28% sát thương gây ra',delivery:'dash',dmg:1.06,cd:.95,lifesteal:.28},
+ shield:{icon:'🛡️',label:'Khiên hộ thể',desc:'Gây sát thương đồng thời dựng khiên cho bản thân',delivery:'shield',dmg:1,cd:.98,shield:.12},
+ heal:{icon:'💚',label:'Hồi phục',desc:'Gây sát thương đồng thời hồi máu bản thân',delivery:'heal',dmg:1,cd:.98,heal:.11},
+ buff:{icon:'⬆️',label:'Cuồng nộ',desc:'Tăng 25% công bản thân trong 5 giây',delivery:'buff',dmg:1.02,cd:1,buff:.25},
+ execute:{icon:'☠️',label:'Đòn kết liễu',desc:'Địch dưới 35% máu chịu thêm 65% sát thương',delivery:'execute',dmg:1.1,cd:.98,execute:.65},
+ detonate:{icon:'💥',label:'KÍCH NỔ COMBO',desc:'Địch đang cháy/độc/băng/nguyền/có Dấu Ấn: kích nổ gây thêm 45% sát thương và tiêu hao trạng thái',delivery:'nova',dmg:1.12,cd:1,detonate:.45,aoe:150},
 };
 function skillMech(pet,skill){
   if(!pet||pet._rar==='R')return null; /* pet thường: không cơ chế */
@@ -12243,28 +12258,28 @@ const PET_TIERS=[{k:'N',name:'Thường',mul:.92,color:'#cbd5e1'},{k:'R',name:'T
 const PERSONALITIES=[
  {k:'dungmanh',name:'🔥 Dũng mãnh',desc:'+12% Công, +6% chí mạng',atk:1.12,crit:6,
   style:'Lao thẳng áp sát, nhắm địch mạnh nhất, tung skill sớm, càng ít máu đánh càng hăng, hầu như không né.',
-  ai:{dist:.55,chase:950,spd:1.18,skillCd:.62,first:.3,dodge:.01,target:'strong',orbit:.25,basicCd:.9,skillPick:'strong'}},
+  ai:{dist:.55,chase:950,spd:1.12,skillCd:.84,first:.45,dodge:.02,target:'strong',orbit:.25,basicCd:.94,skillPick:'strong'}},
  {k:'kiendinh',name:'🛡️ Kiên định',desc:'+14% Máu, +10% Thủ',hp:1.14,def:1.10,
   style:'Giữ vị trí chắn trước chủ/ổ, không truy đuổi xa, đỡ đòn chắc hơn và phản công khi bị đánh.',
-  ai:{dist:1,chase:270,spd:.82,skillCd:1.05,first:1,dodge:.03,target:'guard',orbit:.35,basicCd:1.05,skillPick:'mid',counter:.4,guardDef:.86}},
+  ai:{dist:1,chase:270,spd:.9,skillCd:1,first:.9,dodge:.03,target:'guard',orbit:.35,basicCd:1,skillPick:'mid',counter:.3,guardDef:.88}},
  {k:'nhanhnhen',name:'💨 Nhanh nhẹn',desc:'+16% Tốc, +4% chí mạng',spd:1.16,crit:4,
   style:'Vòng quanh địch đánh rồi lùi, né đòn giỏi, đánh thường nhanh, ưu tiên kết liễu địch máu thấp.',
-  ai:{dist:.82,chase:680,spd:1.38,skillCd:.85,first:.7,dodge:.17,target:'weak',orbit:2.4,basicCd:.6,skillPick:'fast',hitRetreat:1}},
+  ai:{dist:.82,chase:680,spd:1.22,skillCd:.92,first:.7,dodge:.12,target:'weak',orbit:2.4,basicCd:.86,skillPick:'fast',hitRetreat:1}},
  {k:'tinhanh',name:'✨ Toàn năng',desc:'+7% mọi chỉ số',hp:1.07,atk:1.07,def:1.07,spd:1.07,
   style:'Cân bằng và tỉnh táo: địch đông dùng chiêu diện rộng, địch yếu thì kết liễu, máu thấp tự dựng khiên.',
   ai:{dist:1,chase:580,spd:1,skillCd:.88,first:.8,dodge:.06,target:'smart',orbit:.8,basicCd:.92,skillPick:'smart'}},
  {k:'hienhoa',name:'🌿 Hiền hòa',desc:'+10% Máu, +6% Thủ',hp:1.10,def:1.06,
   style:'Ở gần chủ, ít lao xa, chỉ đánh khi địch tới gần, vừa đánh vừa hồi phục cho mình.',
-  ai:{dist:1.28,chase:250,spd:.85,skillCd:1.3,first:1.6,dodge:.05,target:'near',orbit:.4,basicCd:1.15,skillPick:'fast',heal:.02}},
+  ai:{dist:1.28,chase:320,spd:.92,skillCd:1.08,first:1.15,dodge:.05,target:'near',orbit:.4,basicCd:1.02,skillPick:'fast',heal:.02}},
  {k:'nongnay',name:'💢 Nóng nảy',desc:'+16% Công, -6% Thủ',atk:1.16,def:.94,
   style:'Thấy địch là lao vào ngay, dồn chiêu mạnh nhất đầu trận, đuổi rất xa nhưng hở phòng thủ sau khi tung skill.',
-  ai:{dist:.42,chase:1250,spd:1.3,skillCd:.52,first:.12,dodge:.02,target:'near',orbit:.5,basicCd:.82,skillPick:'strong',vuln:1}},
+  ai:{dist:.42,chase:1250,spd:1.18,skillCd:.8,first:.3,dodge:.02,target:'near',orbit:.5,basicCd:.92,skillPick:'strong',vuln:1}},
  {k:'lanhlung',name:'❄️ Lạnh lùng',desc:'+9% Công, +9% Tốc',atk:1.09,spd:1.09,
-  style:'Giữ khoảng cách tối ưu, ít đánh thường thừa, chờ đúng lúc mới tung chiêu mạnh (+25% sát thương skill), né khá.',
-  ai:{dist:1.5,chase:540,spd:.96,skillCd:1.18,first:1.35,dodge:.1,target:'threat',orbit:.55,basicCd:1.65,skillPick:'strong',skillDmg:1.25}},
+  style:'Giữ khoảng cách tối ưu, ít đánh thường thừa, chờ đúng lúc mới tung chiêu mạnh (+12% sát thương skill), né khá.',
+  ai:{dist:1.5,chase:540,spd:.98,skillCd:1.04,first:1.05,dodge:.08,target:'threat',orbit:.55,basicCd:1.14,skillPick:'strong',skillDmg:1.12}},
  {k:'mayman',name:'🍀 May mắn',desc:'+12% chí mạng',crit:12,
   style:'Thất thường khó đoán: lúc lao lúc lùi, hay né hoàn hảo, chí mạng nối chuỗi, hạ địch hay nhặt thêm đồ.',
-  ai:{dist:1,chase:720,spd:1.06,skillCd:.9,first:.8,dodge:.13,target:'random',orbit:1.3,basicCd:.9,skillPick:'random',luck:1}},
+  ai:{dist:1,chase:720,spd:1.04,skillCd:.94,first:.8,dodge:.1,target:'random',orbit:1.3,basicCd:.96,skillPick:'random',luck:1}},
 ];
 function persAI(u){const p=PERSONALITIES.find(x=>x.k===(u&&u.pers))||PERSONALITIES[3];return p.ai}
 function persPickTarget(u,foes,anchor){
@@ -12343,23 +12358,32 @@ let S=null;
 function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:300,essence:60,food:120,orbs:12,
   owned:{},team:[],tamer:null,worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
   stats:{battles:0,wins:0,captures:0,hatches:0,evolutions:0,skills:0,ults:0,reactions:0},
-  eggs:[],questsClaimed:{},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
+  eggs:[],questsClaimed:{},claimedLoot:{},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
 function loadSave(){
   if(TEST_MODE){S=defaultSave()}
   else try{const raw=localStorage.getItem(SAVE_KEY);S=raw?Object.assign(defaultSave(),JSON.parse(raw)):defaultSave()}
   catch(e){S=defaultSave()}
-  S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];
+  S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];if(!S.claimedLoot||typeof S.claimedLoot!=='object'||Array.isArray(S.claimedLoot))S.claimedLoot={};
 }
-let _saveFailWarned=false;
+let _saveFailing=false,_saveFailLastWarn=0;
+function saveFailBanner(show){
+  let b=document.getElementById('saveFailBanner');
+  if(!b){b=document.createElement('div');b.id='saveFailBanner';b.setAttribute('role','alert');
+    b.innerHTML='⚠️ <b>Tiến trình chưa được lưu!</b> Bộ nhớ đầy hoặc trình duyệt chặn lưu — đừng tắt game, hãy xuất mã sao lưu ngay.<br><button onclick="G.exportSave()">💾 Xuất mã sao lưu ngay</button>';
+    document.body.appendChild(b)}
+  b.classList.toggle('on',!!show);
+}
 function save(){
   if(TEST_MODE)return true;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));return true}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+    if(_saveFailing){_saveFailing=false;saveFailBanner(false);try{toast('✅ Đã lưu lại được tiến trình')}catch(_){}}
+    return true}
   catch(e){
-    if(!_saveFailWarned){_saveFailWarned=true;
-      try{toast('⚠️ Tiến trình chưa được lưu! Bộ nhớ đầy hoặc trình duyệt chặn lưu.');
-        openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>⚠️ Tiến trình chưa được lưu</h2>
-        <p class="sub">Trình duyệt không ghi được bản lưu (bộ nhớ đầy hoặc bị chặn). Hãy xuất mã sao lưu ngay để không mất tiến trình.</p>
-        <div class="actionRow"><button class="btn blue" onclick="G.exportSave()">💾 Xuất mã sao lưu ngay</button><button class="btn ghost" onclick="G.closeModal()">Để sau</button></div>`)}catch(_){}}
+    _saveFailing=true;
+    try{saveFailBanner(true);
+      const now=Date.now();
+      if(now-_saveFailLastWarn>20000){_saveFailLastWarn=now;toast('⚠️ Tiến trình chưa được lưu! Hãy xuất mã sao lưu ngay.')}
+    }catch(_){}
     return false}}
 loadSave();
 function owned(id){return S.owned[id]}
@@ -12736,9 +12760,30 @@ function importSave(){
     if(data.team.length>5)throw 0;
     for(const id of data.team){if(!PET_BY_ID[id]||!data.owned[id])throw 0}
     if(new Set(data.team).size!==data.team.length)throw 0;
+    const PERS_OK=new Set(PERSONALITIES.map(x=>x.k));
+    for(const k of Object.keys(data.owned)){const o=data.owned[k],pet=PET_BY_ID[k];
+      if(o.tier!==undefined&&(!Number.isInteger(o.tier)||o.tier<0||o.tier>3))throw 0;
+      if(o.pers!==undefined&&!PERS_OK.has(o.pers))throw 0;
+      if(o.star!==undefined&&(!Number.isInteger(o.star)||o.star<0||o.star>10))throw 0;
+      if(o.shards!==undefined&&(!Number.isFinite(o.shards)||o.shards<0))throw 0;
+      if(o.dupes!==undefined){if(!Array.isArray(o.dupes)||o.dupes.length>20)throw 0;
+        for(const d of o.dupes){if(!d||typeof d!=='object')throw 0;
+          if(d.tier!==undefined&&(!Number.isInteger(d.tier)||d.tier<0||d.tier>3))throw 0;
+          if(d.pers!==undefined&&!PERS_OK.has(d.pers))throw 0;
+          if(d.stage!==undefined&&(!Number.isInteger(d.stage)||d.stage<0||d.stage>=pet.stages.length))throw 0;
+          if(d.lv!==undefined&&(!Number.isFinite(d.lv)||d.lv<1||d.lv>999))throw 0}}}
+    if(data.eggs!==undefined){if(!Array.isArray(data.eggs)||data.eggs.length>500)throw 0;
+      for(const e of data.eggs){if(!e||typeof e!=='object'||!PET_BY_ID[e.id])throw 0;
+        if(e.tier!==undefined&&(!Number.isInteger(e.tier)||e.tier<0||e.tier>3))throw 0}}
+    for(const f of ['gold','gems','essence','food','orbs','playerLv','playerXp','worldKills','openWins']){
+      if(data[f]!==undefined&&(!Number.isFinite(data[f])||data[f]<0))throw 0}
+    if(data.gourds!==undefined){if(!Array.isArray(data.gourds)||data.gourds.length!==6||data.gourds.some(v=>!Number.isFinite(v)||v<0))throw 0}
+    if(data.tamer!==undefined&&data.tamer!==null&&!['hoa','thuy','moc','loi'].includes(data.tamer))throw 0;
+    if(data.claimedLoot!==undefined&&(!data.claimedLoot||typeof data.claimedLoot!=='object'||Array.isArray(data.claimedLoot)))throw 0;
     const cand=Object.assign(defaultSave(),data);
     cand.stats=Object.assign(defaultSave().stats,(data.stats&&typeof data.stats==='object')?data.stats:{});
     if(!Array.isArray(cand.eggs))cand.eggs=[];
+    if(!cand.claimedLoot||typeof cand.claimedLoot!=='object')cand.claimedLoot={};
     S=cand;save();closeModal();showView('home');toast('✅ Đã nhập tiến trình');
   }catch(e){toast('❌ Mã lưu không hợp lệ — giữ nguyên tiến trình hiện tại')}}
 function resetSave(){
@@ -13231,6 +13276,7 @@ function boostSkillVfx(pet,skill){
     shake:(skill.vfx.shake||2)+1}};
 }
 function spawnSkillFx(list,caster,target,skill,pet,deliveryOverride,fxScale=1){
+  if(list.length>=10)list.splice(0,list.length-9); /* trần lớp VFX chống trắng màn */
   if(!isThreeStage(pet))return;
   const slot=skill.slot||1;
   const colors=pet.auraColors&&pet.auraColors.length?pet.auraColors:['#7dd3fc','#ffffff'];
@@ -13285,7 +13331,8 @@ function fxPetal(ctx,x,y,r,c,alpha,rot){
 function drawSkillFx(ctx,list){
   if(!list||!list.length)return;
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
-  list.forEach(f=>{
+  const _fxList=list.length>8?list.slice(-8):list; /* trần 8 lớp additive cùng lúc */
+  _fxList.forEach(f=>{
     const k=f.t/f.dur,fade=Math.pow(1-k,1.25),c0=f.colors[0],c1=f.colors[1]||'#ffffff';
     const gy=f.ty+30,impact=clamp((k-.12)/.2,0,1);const rr=(36+f.slot*10)*(.5+.5*impact);
     // --- quả cầu năng lượng bay từ người tung tới mục tiêu, có vệt đuôi ---
@@ -17725,7 +17772,7 @@ function studioCast(pet,skill,sx,sy,tx,ty){
 }
 function studioDraw(ctx,dt){
   if(!window.StudioVFX)return;
-  window.StudioVFX.forEach(e=>{ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
+  window.StudioVFX.forEach(e=>{ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.82;ctx.shadowBlur=0;
     try{e.draw(ctx,dt)}catch(err){}
     ctx.restore();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;});
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -18359,7 +18406,7 @@ function drawUnit(ctx,u,time){
   if(!u.dead){
     // name + hp
     const bw=u.giant?84:58,bx=x-bw/2,by=u.baseY-size/2-24;
-    ctx.font='900 9.5px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';
+    ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';
     const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv}${u.boss?' 👑':''}`;
     ctx.strokeText(label,x,by-3);ctx.fillStyle=u.captureTarget?'#ffd34d':'#fff';ctx.fillText(label,x,by-3);
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(bx,by,bw,8,4);ctx.fill();
@@ -18982,7 +19029,7 @@ function drawOWUnit(ctx,u,time){
   }
   if(!u.dead){
     const bw=56,bx=x-bw/2,by=topY-14;
-    ctx.font='900 9.5px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';
+    ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';
     const label=`${ELEM_ICON[u.pet._elem]} Lv${u.lv}`;
     ctx.strokeText(label,x,by-3);ctx.fillStyle='#fff';ctx.fillText(label,x,by-3);
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(bx,by,bw,8,4);ctx.fill();
@@ -19070,11 +19117,11 @@ const TAMERS=[
  {id:'hoa',name:'Hỏa Diễm Chiến Vương',element:'🔥 Hỏa',color:'#f97316',elem:'Hỏa',
   stages:['Tiểu Hỏa Đồng','Hỏa Kiếm Sĩ','Viêm Giáp Tướng Quân','Thái Dương Chiến Thần'],
   passiveName:'🔥 Viêm Tâm Chỉ Huy',
-  passive:'Pet +18% công (pet hệ Hỏa +12% nữa), skill hồi nhanh hơn 25%, đội truy đuổi nhanh hơn. Khiển pet kiểu tấn công tổng lực.'},
+  passive:'Pet +8% công (pet Hỏa +5% nữa), skill hồi nhanh hơn 8%. Khiển pet tấn công tổng lực.'},
  {id:'thuy',name:'Thủy Tinh Thánh Nữ',element:'💧 Thủy',color:'#38bdf8',elem:'Thủy',
   stages:['Tiểu Thủy Tiên','Lam Hải Pháp Sư','Hải Tinh Cung Thủ','Thương Hải Nữ Thần'],
   passiveName:'💧 Thương Hải Bảo Hộ',
-  passive:'Pet giảm 15% sát thương nhận, hồi 1,2% máu mỗi 5 giây, bắt pet hoang +15% tỉ lệ. Khiển pet kiểu bền bỉ, săn bắt.'},
+  passive:'Pet giảm 8% sát thương nhận, hồi 1,2% máu mỗi 5 giây, bắt pet +5% tỉ lệ. Bền bỉ, săn bắt.'},
  {id:'moc',name:'Mộc Linh Nữ Vương',element:'🌿 Mộc',color:'#22c55e',elem:'Mộc',
   stages:['Tiểu Mộc Linh','Sâm Lâm Cung Thủ','Hoa Diệp Nữ Kỵ','Sinh Mệnh Nữ Thần'],
   passiveName:'🌿 Sinh Mệnh Hồi Sinh',
@@ -19082,7 +19129,7 @@ const TAMERS=[
  {id:'loi',name:'Tử Lôi Thần Vương',element:'⚡ Tử Lôi',color:'#a855f7',elem:'Lôi',
   stages:['Tiểu Lôi Đồng','Tử Điện Thích Khách','Lôi Giáp Kỵ Sĩ','Thiên Lôi Thần Đế'],
   passiveName:'⚡ Thiên Lôi Tốc Chiến',
-  passive:'Nhân vật + pet chạy nhanh hơn 18%, pet +10% chí mạng, năng lượng hồi nhanh hơn 35%. Khiển pet kiểu tốc độ, chớp nhoáng.'},
+  passive:'Chạy nhanh hơn 8%, pet +5% chí mạng, năng lượng hồi nhanh hơn 15%. Tốc độ chớp nhoáng.'},
 ];
 function tamerOf(){return TAMERS.find(t=>t.id===S.tamer)||TAMERS[0]}
 function tamerStage(){return S.playerLv>=20?3:S.playerLv>=12?2:S.playerLv>=6?1:0}
@@ -19128,7 +19175,7 @@ const REGIONS=[
  {id:'dien',name:'⚡ Vùng Điện',elem:'Lôi',lvAdd:3,tint:'rgba(250,204,21,.13)',mini:'#fde68a',desc:'Tử Lôi Sơn sấm chớp, pet hệ Lôi, hang Lôi Thạch tích điện.',props:['pine','dead_tree','mountain','rocks']},
  {id:'nuoc',name:'💧 Vùng Nước',elem:'Thủy',lvAdd:1,tint:'rgba(56,189,248,.16)',mini:'#7dd3fc',desc:'Thương Hải Hồ sông hồ chằng chịt, pet hệ Thủy, hang Thủy Cung.',props:['willow_tree','palm_jungle','bamboo_grove','pine']},
  {id:'hoa',name:'🔥 Vùng Hỏa',elem:'Hỏa',lvAdd:4,tint:'rgba(249,115,22,.17)',mini:'#fdba74',desc:'Viêm Hỏa Mạc dung nham, pet hệ Hỏa mạnh nhất, hang Hỏa Diệm Sơn.',props:['desert_rock','dead_tree','rocks','ruined_char']},
- {id:'tho',name:'🪨 Vùng Thổ',elem:'Thổ',lvAdd:3,tint:'rgba(214,178,106,.16)',mini:'#e7c98a',desc:'Hoàng Thổ Nguyên đất vàng, pet hệ Thổ, hang Địa Cung cổ.',props:['rocks','mountain','dead_tree']},
+ {id:'tho',name:'🪨 Vùng Thổ',elem:'Nham',lvAdd:3,tint:'rgba(214,178,106,.16)',mini:'#e7c98a',desc:'Hoàng Thổ Nguyên đất vàng, pet hệ Nham (Thổ), hang Địa Cung cổ.',props:['rocks','mountain','dead_tree']},
  {id:'am',name:'🌑 Vùng Ám',elem:'Ám',lvAdd:5,tint:'rgba(124,58,237,.18)',mini:'#c4b5fd',desc:'Hắc Ám Vực u tối, pet hệ Ám mạnh nhất, hang Ma Vực sâu thẳm.',props:['dead_tree','rocks','mountain']},
  {id:'cay',name:'🌿 Vùng Cây',elem:'Mộc',lvAdd:0,tint:'rgba(82,230,168,.10)',mini:'#86efac',desc:'Sâm Lâm Mộc Linh rừng già, pet hệ Mộc, hang Cổ Thụ rễ sâu.',props:['pine','bamboo_grove','peach_tree','willow_tree','maple']},
 ];
@@ -19689,8 +19736,8 @@ async function startExplore(regionId,subIdx){
       pets,wilds:[],cam:{x:0,y:0},joy:null,floaters:[],particles:[],energy:40,engagedPack:null,
       vfx:new window.GBAPetVFXEngine({muted:!S.sound}),time:0,paused:false,over:false,reviveLeft:S.tamer==='moc'?1:0,
       region,cave:null,caves:EX_WORLD_DATA.caves,
-      chests:EX_WORLD_DATA.chests.map(c=>({...c,taken:false})),
-      secrets:(EX_WORLD_DATA.secrets||[]).map(s=>({...s,triggered:false})),
+      chests:EX_WORLD_DATA.chests.map(c=>({...c,lootKey:regionId+':chest:'+c.tx+','+c.ty,taken:!!(S.claimedLoot&&S.claimedLoot[regionId+':chest:'+c.tx+','+c.ty])})),
+      secrets:(EX_WORLD_DATA.secrets||[]).map(s=>({...s,lootKey:regionId+':secret:'+s.tx+','+s.ty,triggered:!!(S.claimedLoot&&S.claimedLoot[regionId+':secret:'+s.tx+','+s.ty])})),
       kills:0,healT:0,lastNow:0,W:375,H:430,dpr:1,banner:'',bannerT:0,activeIdx:0,fx:[],nests:[],nestTimers:[]};
   for(let i=0;i<34;i++)exSpawnWild(false);
   for(let i=0;i<14;i++)exSpawnNest(false);
@@ -19729,7 +19776,19 @@ function exBlocked(x,y){
   if(x<30||y<36||x>exMapW()*EX_TILE-30||y>exMapH()*EX_TILE-24)return true;
   const tv=exTileAt(x,y);
   if(tv===3||tv===8||tv===13)return true;
-  return EX_WORLD_DATA.blockers.some(b=>Math.hypot(x-b.x,y-b.y)<b.r);
+  const bl=EX_WORLD_DATA.blockers;
+  if(EX_WORLD_DATA._blockGridFor!==bl){
+    const grid=new Map();
+    bl.forEach(b=>{const k=Math.floor(b.x/256)+','+Math.floor(b.y/256);
+      if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)});
+    EX_WORLD_DATA._blockGrid=grid;EX_WORLD_DATA._blockGridFor=bl;
+  }
+  const gx=Math.floor(x/256),gy=Math.floor(y/256);
+  for(let ix=gx-1;ix<=gx+1;ix++)for(let iy=gy-1;iy<=gy+1;iy++){
+    const cell=EX_WORLD_DATA._blockGrid.get(ix+','+iy);if(!cell)continue;
+    for(const b of cell)if(Math.hypot(x-b.x,y-b.y)<b.r)return true;
+  }
+  return false;
 }
 function exTryMove(obj,dx,dy){
   if(!exBlocked(obj.x+dx,obj.y))obj.x+=dx;
@@ -19759,18 +19818,18 @@ function exDamage(attacker,target,mult,isSkill=false,opts={}){
   }
   if(tp&&tp.k==='resist'&&COUNTER[attacker.pet._elem]===target.pet._elem)dmg*=1-tp.v/100;
   if(tp&&tp.k==='guard'&&target.side==='player'&&EX&&Math.hypot(target.x-EX.x,target.y-EX.y)<260)dmg*=1-tp.v/100;
-  if(attacker.pers==='dungmanh')dmg*=1+(1-attacker.hp/attacker.maxHp)*.45;
-  if(target.vulnT>0)dmg*=1.28;
+  if(attacker.pers==='dungmanh')dmg*=1+(1-attacker.hp/attacker.maxHp)*.2;
+  if(target.vulnT>0)dmg*=1.15;
   if(target.pers==='kiendinh'&&target.guardX!==undefined&&Math.hypot(target.x-target.guardX,target.y-target.guardY)<240)dmg*=tai.guardDef;
   if(attacker.side==='player'){
-    if(S.tamer==='hoa')dmg*=1.18*(attacker.pet._elem==='Hỏa'?1.12:1);
+    if(S.tamer==='hoa')dmg*=1.08*(attacker.pet._elem==='Hỏa'?1.05:1);
     if(EX&&EX.storyBuffs)dmg*=EX.storyBuffs.atkMul||1;
   }
-  if(target.side==='player'&&S.tamer==='thuy')dmg*=.85;
+  if(target.side==='player'&&S.tamer==='thuy')dmg*=.92;
   if(target.side==='player'&&EX&&EX.storyBuffs&&EX.storyBuffs.defMul>1)dmg/=EX.storyBuffs.defMul;
   if(COUNTER[attacker.pet._elem]===target.pet._elem)dmg*=1.35;
   else if(COUNTER[target.pet._elem]===attacker.pet._elem)dmg*=.78;
-  const crit=Math.random()*100<(attacker.crit+(attacker.side==='player'&&S.tamer==='loi'?10:0)+(attacker.critChain||0)*9);
+  const crit=Math.random()*100<(attacker.crit+(attacker.side==='player'&&S.tamer==='loi'?5:0)+(attacker.critChain||0)*9);
   if(attacker.pers==='mayman')attacker.critChain=crit?Math.min(4,(attacker.critChain||0)+1):0;
   if(crit)dmg*=1.7*((ap&&ap.k==='critdmg')?1+ap.v/100:1);
   dmg*=100/(100+target.def);
@@ -19820,8 +19879,9 @@ function exKill(u,killer){
     const mult=(S.tamer==='moc'?1.2:1)*(u.isBoss?6:1);
     const kp=killer&&killer.passive;
     const rewards={gold:Math.round((120+u.lv*22)*mult*(kp&&kp.k==='gold'?1+kp.v/100:1)),food:Math.round((8+u.lv)*mult),
-      essence:Math.round((3+u.lv/3)*mult),gems:u.isBoss?80:(Math.random()<.18?6:0),orbs:Math.random()<.22?1:0,xp:14+u.lv*2};
+      essence:Math.round((3+u.lv/3)*mult),gems:u.isBoss?(u.lootKey&&S.claimedLoot&&S.claimedLoot[u.lootKey]?0:80):(Math.random()<.18?6:0),orbs:Math.random()<.22?1:0,xp:14+u.lv*2};
     if(killer&&killer.pers==='mayman'&&Math.random()<.4){rewards.gems+=irand(4,12);rewards.food+=irand(6,18);setTimeout(()=>{if(EX)exFloater(u.x,u.y-112,'🍀 May mắn nhặt thêm đồ!','#86efac',true)},250)}
+    if(u.lootKey){S.claimedLoot=S.claimedLoot||{};S.claimedLoot[u.lootKey]=1}
     grantRewards(rewards);
     if(killer&&!killer.dead&&kp){
       if(kp.k==='healkill'){const h=Math.round(killer.maxHp*kp.v/100);killer.hp=Math.min(killer.maxHp,killer.hp+h);exFloater(killer.x,killer.y-96,'🌿 +'+h,'#86efac',true)}
@@ -19874,14 +19934,14 @@ async function exToggleCave(){
     EX.surfaceChests=EX.chests;EX.surfaceWilds=EX.wilds;EX.surfaceNests=EX.nests;
     const world=buildCaveMap(EX.region,9000+cave.tx*131+cave.ty*17+REGIONS.indexOf(EX.region)*1000);
     exRenderer=null;EX_WORLD_DATA=world;
-    EX.cave=cave;EX.chests=world.chests;EX.wilds=[];EX.nests=[];EX.engagedPack=null;
+    EX.cave=cave;EX.chests=world.chests.map(c=>({...c,lootKey:EX.region.id+':cave:'+cave.tx+','+cave.ty+':'+c.tx+','+c.ty,taken:!!(S.claimedLoot&&S.claimedLoot[EX.region.id+':cave:'+cave.tx+','+cave.ty+':'+c.tx+','+c.ty])}));EX.wilds=[];EX.nests=[];EX.engagedPack=null;
     EX.x=15.5*EX_TILE;EX.y=27*EX_TILE;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.engaged=false});
     for(let i=0;i<6;i++)exSpawnWild(false);exSpawnNest(true);
     const avgLv=Math.max(1,Math.round(S.team.reduce((a,id)=>a+owned(id).lv,0)/S.team.length));
     const pool=PETS.filter(p=>p._elem===EX.region.elem&&p.id>40);
     const boss=exMakeUnit('enemy',(pool.length?pick(pool):pick(PETS)).id,avgLv+regionLvAdd(EX.region)+7,3,2,15.5*EX_TILE,5*EX_TILE,true);
-    boss.pack=[boss];boss.isBoss=true;EX.wilds.push(boss);
+    boss.pack=[boss];boss.isBoss=true;boss.lootKey=EX.region.id+':caveboss:'+cave.tx+','+cave.ty;EX.wilds.push(boss);
     EX.banner='🕳️ '+cave.name+' 30×30 — Boss hang ở phía bắc!';EX.bannerT=2.2;
     AudioSys.sfx('crit');
   }
@@ -20022,7 +20082,7 @@ function exCastSkill(caster,skill,scale=1){
   spawnSkillFx(EX.fx,{x:caster.x,y:caster.y-18},{x:main.x,y:main.y-18},skill,caster.pet,undefined,_studio?.55:1);
   if(mech)exFloater(caster.x,caster.y-112,mech.icon+' '+mech.label,'#f0abfc',skill.ult||skill.divine);
   const total=skill.hits||1,delayMs=mech&&mech.delay?mech.delay*1000:260;
-  const dmgMul=mech?mech.dmg:1;
+  const dmgMul=(mech?mech.dmg:1)*(caster.pet._rar==='SSR'?1.18:caster.pet._rar==='SR'?1.08:.94);
   for(let h=0;h<total;h++)setTimeout(()=>{
     if(!EX||EX.over||caster.dead)return;
     let dealt=0;
@@ -20100,7 +20160,7 @@ function exUpdateFighter(u,dt,foes,anchor){
       exTryMove(u,(u.x-target.x)/Math.max(1,d)*sp*dt,(u.y-target.y)/Math.max(1,d)*sp*dt);
       u.moving=true;u.face=target.x>=u.x?1:-1;
     }else if(d>range+12){
-      const sp=(92+u.spd*.6)*ai.spd*slowMul*(u.side==='player'&&S.tamer==='loi'?1.18:1)*(u.side==='player'&&S.tamer==='hoa'?1.1:1);
+      const sp=(92+u.spd*.6)*ai.spd*slowMul*(u.side==='player'&&S.tamer==='loi'?1.08:1)*(u.side==='player'&&S.tamer==='hoa'?1.04:1);
       exTryMove(u,(target.x-u.x)/d*Math.min(d,sp*dt),(target.y-u.y)/d*Math.min(d,sp*dt));
       u.moving=true;u.face=target.x>=u.x?1:-1;
     }else if(d<range-36){
@@ -20117,7 +20177,7 @@ function exUpdateFighter(u,dt,foes,anchor){
     u.cool-=dt;
     const basicReach=Math.max(baseRange,range)+62;
     if(u.cool<=0&&d<basicReach&&!leashed&&!st.stun&&!st.freeze){
-      u.cool=clamp(265/u.spd,1.3,3.2)*rand(.9,1.1)*ai.basicCd*(u.side==='player'&&S.tamer==='hoa'?.8:1)*((u.passive&&u.passive.k==='atkspeed')?1-u.passive.v/100:1)*(st.slow?1.5:1);
+      u.cool=clamp(265/u.spd,1.3,3.2)*rand(.9,1.1)*ai.basicCd*(u.side==='player'&&S.tamer==='hoa'?.92:1)*((u.passive&&u.passive.k==='atkspeed')?1-u.passive.v/100:1)*(st.slow?1.5:1);
       u.animRow=2;u.animT=0;u.lunge=.3;u.lungeTx=target.x;u.lungeTy=target.y;
       if(ai.hitRetreat)u.retreatT=.42;
       if(baseRange>100){
@@ -20127,14 +20187,14 @@ function exUpdateFighter(u,dt,foes,anchor){
         setTimeout(()=>{if(EX&&!u.dead&&!target.dead){exDamage(u,target,.66*bm);AudioSys.sfx('hit')}},170);
       }
     }
-    u.skillCool-=dt*(u.side==='player'&&S.tamer==='hoa'?1.25:1)*((u.passive&&u.passive.k==='cdr')?1+u.passive.v/100:1);
+    u.skillCool-=dt*(u.side==='player'&&S.tamer==='hoa'?1.08:1)*((u.passive&&u.passive.k==='cdr')?1+u.passive.v/100:1);
     if(u.skillCool<=0&&d<440&&!leashed&&!st.stun&&!st.freeze){
       const o={lv:u.lv,stage:u.stage,star:u.star};
       const usable=u.pet.skills.filter(sk=>skillUnlocked(sk,o)&&sk.slot<=4);
       let casted=null;
       if(usable.length){casted=persPickSkill(u,usable,foes.filter(f=>!f.dead).length);exCastSkill(u,casted,u.side==='enemy'?.78:.92)}
       const mechCd=casted&&skillMech(u.pet,casted)?skillMech(u.pet,casted).cd:1;
-      u.skillCool=rand(2.6,4.4)*ai.skillCd*mechCd*(casted&&casted.slot===4?1.35:casted&&casted.slot===3?1.15:1)*(u.pers==='mayman'?rand(.55,1.45):1);
+      u.skillCool=((casted&&casted.cooldown_sec)?casted.cooldown_sec*.62:3.4)*ai.skillCd*mechCd*rand(.92,1.08)*(u.pers==='mayman'?rand(.8,1.2):1);
     }
   }else if(anchor){
     // bám chủ mượt: vận tốc nội suy, vùng chết rộng, không vọt qua điểm bám gây rung
@@ -20171,19 +20231,19 @@ function exLoop(now){
     EX.time+=dt;
     if(EX.bannerT>0)EX.bannerT-=dt;
     if(EX.actionT>0){EX.actionT-=dt;if(EX.actionT<=0)EX.actionRow=0}
-    EX.energy=clamp(EX.energy+dt*2.6*(S.tamer==='loi'?1.35:1)*((exActive()&&exActive().passive&&exActive().passive.k==='energy')?1+exActive().passive.v/100:1),0,100);
+    EX.energy=clamp(EX.energy+dt*2.6*(S.tamer==='loi'?1.15:1)*((exActive()&&exActive().passive&&exActive().passive.k==='energy')?1+exActive().passive.v/100:1),0,100);
     if((EX.energy>=70)!==!!EX.ultWasReady){EX.ultWasReady=EX.energy>=70;renderExPets()}
     // nhân vật chạy theo joystick
     EX.moving=false;
     const kv=keyVector();
     if(kv.x||kv.y){
-      const m=Math.hypot(kv.x,kv.y),sp=238*(S.tamer==='loi'?1.18:1);
+      const m=Math.hypot(kv.x,kv.y),sp=238*(S.tamer==='loi'?1.08:1);
       exTryMove(EX,kv.x/m*sp*dt,kv.y/m*sp*dt);
       EX.moving=true;if(kv.x)EX.face=kv.x>0?1:-1;
     }else if(EX.joy){
       const m=Math.hypot(EX.joy.dx,EX.joy.dy);
       if(m>8){
-        const sp=305*(S.tamer==='loi'?1.18:1)*clamp(m/55,0,1);
+        const sp=305*(S.tamer==='loi'?1.08:1)*clamp(m/55,0,1);
         exTryMove(EX,EX.joy.dx/m*sp*dt,EX.joy.dy/m*sp*dt);
         EX.moving=true;if(Math.abs(EX.joy.dx)>6)EX.face=EX.joy.dx>0?1:-1;
       }
@@ -20231,6 +20291,7 @@ function exLoop(now){
       if(w.dead){w.deathT+=dt;return}
       if(w.engaged&&EX.engagedPack&&EX.engagedPack.includes(w)){
         exUpdateFighter(w,dt,[exActive()].filter(p=>p&&!p.dead),null);
+      }else if(Math.hypot(w.x-EX.x,w.y-EX.y)>1250&&!w.isBoss){w.moving=false;return;
       }else{
         w.animT+=dt;if(w.hitFlash>0)w.hitFlash-=dt;
         w.wanderT-=dt;
@@ -20249,12 +20310,13 @@ function exLoop(now){
     for(let i=EX.particles.length-1;i>=0;i--){const p=EX.particles[i];p.t+=dt;
       if(p.t>=p.dur){EX.particles.splice(i,1);
         if(!p.target.dead&&!p.attacker.dead){exDamage(p.attacker,p.target,.66);AudioSys.sfx('hit')}}}
+    if(EX.fx.length>12)EX.fx.splice(0,EX.fx.length-12);if(EX.particles.length>40)EX.particles.splice(0,EX.particles.length-40);if(EX.floaters.length>24)EX.floaters.splice(0,EX.floaters.length-24);
     EX.vfx.update(dt);updateSkillFx(EX.fx,dt);
     for(let i=EX.floaters.length-1;i>=0;i--){const f=EX.floaters[i];f.t+=dt;f.y-=36*dt;if(f.t>1.15)EX.floaters.splice(i,1)}
     // nhặt rương (Rương ở Cấm Địa & Tứ Đại Thánh Vực thưởng gấp 2x-4x!)
     EX.chests.forEach(c=>{
       if(!c.taken&&Math.hypot(c.x-EX.x,c.y-EX.y)<54){
-        c.taken=true;
+        c.taken=true;if(c.lootKey){S.claimedLoot=S.claimedLoot||{};S.claimedLoot[c.lootKey]=1}
         const mult=c.tier===3?3.5:c.tier===2?2.0:1;
         const rewards={
           gems:Math.round(irand(25,60)*mult),
@@ -20300,7 +20362,7 @@ function exLoop(now){
     // kích hoạt 12 BÍ MẬT CỔ ĐẠI ở Vòng 3 (Cấm Địa) & Vòng 4 (Tứ Đại Thánh Vực)!
     if(!EX.cave&&EX.secrets)EX.secrets.forEach(sec=>{
       if(!sec.triggered&&Math.hypot(sec.x-EX.x,sec.y-EX.y)<72){
-        sec.triggered=true;
+        sec.triggered=true;if(sec.lootKey){S.claimedLoot=S.claimedLoot||{};S.claimedLoot[sec.lootKey]=1;save()}
         EX.vfx.spawnSparks(sec.x,sec.y-20,['#38bdf8','#f0abfc','#ffd34d','#fff'],58,280);
         AudioSys.sfx('evolve');vibrate([50,40,100]);
         if(sec.kind==='summon_rare'){
@@ -20381,18 +20443,18 @@ function drawExplore(time){
   }
   (EX.nests||[]).forEach(n=>{if(n.taken||Math.hypot(n.x-EX.x,n.y-EX.y)>760)return;
     const pet=PET_BY_ID[n.petId],alive=n.guards.filter(g=>!g.dead).length;
-    ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
     const txt='🥚 Ổ trứng '+pet.name+' • phẩm chất '+PET_TIERS[n.tier||0].name+(alive?' • '+alive+' con canh':' • lụm được!');
     ctx.strokeText(txt,n.x,n.y-78);ctx.fillStyle=alive?'#fde68a':'#4ade80';ctx.fillText(txt,n.x,n.y-78)});
   if(!EX.cave)EX.caves.forEach(c=>{if(Math.hypot(c.x-EX.x,c.y-EX.y)>760)return;
-    ctx.font='1000 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.font='1000 22px system-ui';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.85)';
     const cl='🕳️ '+c.name+' • Lv'+(c.tier===3?'35+':c.tier===2?'20+':'8+');ctx.strokeText(cl,c.x,c.y-64);ctx.fillStyle='#e9d5ff';ctx.fillText(cl,c.x,c.y-64)});
   if(!EX.cave&&EX.secrets)EX.secrets.forEach(s=>{
     if(s.triggered||Math.hypot(s.x-EX.x,s.y-EX.y)>760)return;
     const pulse=24+Math.sin(time*4+s.tx)*6;
     ctx.save();ctx.strokeStyle=s.tier===3?'rgba(250,204,21,.75)':'rgba(56,224,248,.75)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(s.x,s.y,pulse,0,7);ctx.stroke();
-    ctx.font='1000 13.5px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.85)';
+    ctx.font='1000 20px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.85)';
     ctx.strokeText(s.name,s.x,s.y-36);ctx.fillStyle=s.tier===3?'#fde047':'#67e8f9';ctx.fillText(s.name,s.x,s.y-36);
     ctx.restore();
   });
@@ -20508,14 +20570,16 @@ function drawExplore(time){
   // banner gặp địch / thắng
   if(EX.bannerT>0&&EX.banner){
     ctx.save();ctx.globalAlpha=clamp(EX.bannerT,0,1);
-    ctx.font='1000 19px system-ui';ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.82)';
+    let _bf=19;ctx.font='1000 '+_bf+'px system-ui';
+    while(ctx.measureText(EX.banner).width>W-24&&_bf>11){_bf--;ctx.font='1000 '+_bf+'px system-ui'}
+    ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.82)';
     ctx.strokeText(EX.banner,W/2,96);ctx.fillStyle='#ffd34d';ctx.fillText(EX.banner,W/2,96);ctx.restore();
   }
   // thanh năng lượng tuyệt kỹ
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.roundRect(10,10,118,14,7);ctx.fill();
   ctx.fillStyle=EX.energy>=70?'#ffd34d':'#45e3ff';
   ctx.beginPath();ctx.roundRect(12,12,114*clamp(EX.energy/100,0,1),10,5);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='900 9.5px system-ui';ctx.textAlign='left';
+  ctx.fillStyle='#fff';ctx.font='900 11px system-ui';ctx.textAlign='left';
   ctx.fillText('⚡ TUYỆT KỸ '+Math.floor(EX.energy)+'/70',14,21);
 }
 function drawTamer(ctx,time){
@@ -20537,7 +20601,7 @@ function drawTamer(ctx,time){
     ctx.drawImage(img,frame*64,row*64,64,64,EX.x-size/2,topY,size,size);
     ctx.restore();
   }
-  ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.lineWidth=3.4;ctx.strokeStyle='rgba(0,0,0,.82)';
+  ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.82)';
   const label=`${EX.tamer.element} ${EX.tamer.stages[EX.stage]}`;
   ctx.strokeText(label,EX.x,topY-6);ctx.fillStyle='#fff';ctx.fillText(label,EX.x,topY-6);
   ctx.restore();
@@ -20737,11 +20801,11 @@ function drawExUnit(ctx,u,time){
 /* ---------- 6 bình hồ lô bắt pet ---------- */
 const GOURDS=[
  {id:0,name:'Hồ Lô Tre',color:'#84cc16',dark:'#3f6212',rate:1,price:60,desc:'Hồ lô tre dân dã, bắt pet thường'},
- {id:1,name:'Hồ Lô Lam Ngọc',color:'#38bdf8',dark:'#075985',rate:1.35,price:140,desc:'Ngọc lam mát lạnh, pet khó thoát hơn'},
- {id:2,name:'Hồ Lô Tử Kim',color:'#c084fc',dark:'#6b21a8',rate:1.7,price:300,desc:'Tử kim trấn linh, hợp pet SR'},
- {id:3,name:'Hồ Lô Xích Viêm',color:'#f97316',dark:'#9a3412',rate:2.1,price:550,desc:'Lửa đỏ phong ấn, hợp pet SSR'},
- {id:4,name:'Hồ Lô Huyền Băng',color:'#a5f3fc',dark:'#155e75',rate:2.6,price:900,desc:'Băng huyền đóng băng linh hồn pet'},
- {id:5,name:'Hồ Lô Thần Thánh',color:'#fde047',dark:'#a16207',rate:3.4,price:1600,desc:'Thần khí hồ lô, gần như chắc chắn bắt được'},
+ {id:1,name:'Hồ Lô Lam Ngọc',color:'#38bdf8',dark:'#075985',rate:1.35,price:110,desc:'Ngọc lam mát lạnh, pet khó thoát hơn'},
+ {id:2,name:'Hồ Lô Tử Kim',color:'#c084fc',dark:'#6b21a8',rate:1.7,price:200,desc:'Tử kim trấn linh, hợp pet SR'},
+ {id:3,name:'Hồ Lô Xích Viêm',color:'#f97316',dark:'#9a3412',rate:2.1,price:320,desc:'Lửa đỏ phong ấn, hợp pet SSR'},
+ {id:4,name:'Hồ Lô Huyền Băng',color:'#a5f3fc',dark:'#155e75',rate:2.6,price:480,desc:'Băng huyền đóng băng linh hồn pet'},
+ {id:5,name:'Hồ Lô Thần Thánh',color:'#fde047',dark:'#a16207',rate:3.4,price:700,desc:'Thần khí hồ lô, gần như chắc chắn bắt được'},
 ];
 function gourdSvg(g,size=44){
   return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><path d="M24 4c3 0 5 2 5 5 6 2 9 7 9 13 0 4-2 7-4 9 3 2 5 6 5 10 0 8-7 13-15 13S9 51 9 41c0-4 2-8 5-10-2-2-4-5-4-9 0-6 3-11 9-13 0-3 2-5 5-5z" fill="${g.color}" stroke="${g.dark}" stroke-width="2.5" transform="translate(0,-6)"/><rect x="20" y="1" width="8" height="6" rx="2" fill="#8a5a26"/><path d="M15 30c6 3 12 3 18 0" stroke="${g.dark}" stroke-width="2.5" fill="none"/><circle cx="19" cy="20" r="3" fill="rgba(255,255,255,.65)"/></svg>`;
@@ -20753,14 +20817,20 @@ function openGourdPicker(target){
   <h2>🍐 Chọn bình hồ lô bắt ${esc(target.pet.name)}</h2>
   <p class="sub">Máu pet còn <b>${Math.round(target.hp/target.maxHp*100)}%</b> — hồ lô càng xịn tỉ lệ bắt càng cao. Quăng hồ lô trúng pet, pet bị hút vào bình và rung 3 nhịp!</p>
   <div class="skillList">${GOURDS.map(g=>{
-    const base=target.pet._rar==='SSR'?.3:target.pet._rar==='SR'?.5:.68;
-    const chance=Math.round(clamp((base+(0.45-target.hp/target.maxHp)*.6+(S.tamer==='thuy'?.15:0)+passiveCaptureBonus())*g.rate,.05,.98)*100);
+    const chance=Math.round(captureChanceFor(target,g)*100);
     return `<button class="skillRow" ${stock[g.id]<=0?'disabled style="opacity:.45"':''} onclick="G.throwGourd(${g.id})">
     <div class="sic" style="background:transparent;border:none">${gourdSvg(g,40)}</div>
     <div><b>${g.name}</b><span>${g.desc} • Tỉ lệ ~${chance}%</span></div>
     <div class="cost">×${stock[g.id]}</div></button>`}).join('')}</div>
   <p class="smallMuted">Mua thêm hồ lô ở Cửa hàng 🛒 (trang chủ). Hạ pet hoang cũng có cơ hội rớt hồ lô.</p>`);
   window.__gourdTarget=target;
+}
+function captureChanceFor(target,g){
+  const base=target.pet._rar==='SSR'?.12:target.pet._rar==='SR'?.3:.52;
+  const hpBonus=Math.max(0,.45-target.hp/target.maxHp)*.85;
+  const tierMul=[1.15,1,.82,.62][target.tier||0]||1;
+  const gourdBonus=[0,.09,.18,.28,.38,.5][g.id]||0;
+  return clamp((base+hpBonus)*tierMul+gourdBonus+(S.tamer==='thuy'?.05:0)+passiveCaptureBonus(),.03,.97);
 }
 function throwGourd(gid){
   const target=window.__gourdTarget,g=GOURDS[gid],stock=gourdStock();
@@ -20769,8 +20839,7 @@ function throwGourd(gid){
   stock[gid]--;closeModal();save();renderRes();
   EX.actionRow=4;EX.actionT=1.2;EX.throwAnim={g,t:0,dur:1.9,sx:EX.x,sy:EX.y-40,tx:target.x,ty:target.y-10,target};
   target.capturing=true;
-  const base=target.pet._rar==='SSR'?.3:target.pet._rar==='SR'?.5:.68;
-  const chance=clamp((base+(0.45-target.hp/target.maxHp)*.6+(S.tamer==='thuy'?.15:0)+passiveCaptureBonus())*g.rate,.05,.98);
+  const chance=captureChanceFor(target,g);
   AudioSys.sfx('capture');vibrate(50);
   setTimeout(()=>{
     if(!EX||EX!==exRef||target.dead){target.capturing=false;return}
@@ -20783,6 +20852,11 @@ function throwGourd(gid){
       target.hp=0;target.dead=true;target.deathT=0;
       if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
       setTimeout(()=>{if(EX&&!EX.over)exSpawnWild(false)},4000);
+    }else if((target.pet._rar==='SSR'||(target.tier||0)>=2)&&Math.random()<.3){
+      target.hp=0;target.dead=true;target.deathT=0;
+      exFloater(target.x,target.y-90,'💨 PET XỊN BỎ CHẠY!','#fda4af',true);
+      toast(`💨 ${target.pet.name} phá ${g.name} rồi bỏ chạy mất! Pet xịn nên dùng hồ lô bậc cao để chắc ăn.`);
+      if(target.pack&&target.pack.every(w=>w.dead)){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false)}
     }else{
       target.atk*=1.12;
       exFloater(target.x,target.y-90,'💢 PHÁ BÌNH THOÁT RA!','#fda4af',true);
@@ -20870,12 +20944,12 @@ function runSkillHarness(){
   document.body.appendChild(d);document.title=d.textContent;
 }
 function setupDemo(kind){
-  S.started=true;S.gold=99999;S.gems=9999;S.essence=999;S.food=999;S.orbs=99;S.campaignUnlocked=60;
-  [41,2,64,26,35].forEach((id,i)=>{if(!S.owned[id])S.owned[id]={lv:24,star:3,stage:PET_BY_ID[id].stages.length-1,shards:50,xp:0}});
+  S.started=true;S.story={chapter:12,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[1,2,3,4,5,6,7,8,9,10,11],ending:null};S.visitedRegions=['dien','nuoc','cay','tho','bang','am','hoa'];S.gold=99999;S.gems=9999;S.essence=999;S.food=999;S.orbs=99;S.campaignUnlocked=60;
+  [41,2,64,26,35].forEach((id,i)=>{if(!S.owned[id])S.owned[id]={lv:24,star:3,stage:PET_BY_ID[id].stages.length-1,shards:50,xp:0,tier:2,pers:'tinhanh'}});
   S.team=[41,2,64,26,35];save();closeModal();showView('home');
   if(kind==='battle')setTimeout(()=>startCampaign(30),300);
   else if(kind==='dex')showView('dex');
-  else if(kind.startsWith('pet')){const pid=parseInt(kind.slice(3))||41;if(!S.owned[pid])S.owned[pid]={lv:24,star:3,stage:PET_BY_ID[pid].stages.length-1,shards:50,xp:0};save();setTimeout(()=>openPet(pid),300)}
+  else if(kind.startsWith('pet')){const pid=parseInt(kind.slice(3))||41;if(!S.owned[pid])S.owned[pid]={lv:24,star:3,stage:PET_BY_ID[pid].stages.length-1,shards:50,xp:0,tier:2,pers:'tinhanh'};save();setTimeout(()=>openPet(pid),300)}
   else if(kind.startsWith('vfx')){const pid=parseInt(kind.slice(3))||82;
     loadImg(PET_BY_ID[pid].stages[PET_BY_ID[pid].stages.length-1].file);
     setTimeout(()=>{previewSkill(pid,Math.min(5,PET_BY_ID[pid].skills.length-1));
@@ -20938,6 +21012,25 @@ function setupDemo(kind){
     EX.x=30*EX_TILE;EX.y=30*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
   },300);
+  else if(kind==='fps30')setTimeout(async()=>{S.tamer='hoa';await startExplore('dien');
+    EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W;EX.cam.y=EX.y-EX.H;EX.energy=100;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30;p.hp=p.maxHp*20;p.maxHp*=20});
+    EX.wilds=[];const pack=[];
+    for(let i=0;i<30;i++){const u=exMakeUnit('enemy',1+(i%40),20,2,0,EX.x+80+(i%6)*52,EX.y-130+Math.floor(i/6)*58,false);
+      u.pack=pack;u.engaged=true;u.homeX=u.x;u.homeY=u.y;pack.push(u);EX.wilds.push(u)}
+    EX.engagedPack=pack;exActive().engaged=true;
+    const bt0=performance.now();let bframes=0;
+    for(let f=0;f<90;f++){EX.time+=1/30;
+      EX.wilds.forEach(w=>{if(!w.dead)exUpdateFighter(w,1/30,[exActive()],null)});
+      exUpdateFighter(exActive(),1/30,pack,{x:EX.x-64,y:EX.y+30});
+      if(window.StorySys)StorySys.update(EX,1/30);
+      EX.vfx.update(1/30);updateSkillFx(EX.fx,1/30);
+      drawExplore(EX.time);bframes++}
+    const ms=(performance.now()-bt0)/bframes,fps=Math.round(1000/Math.max(ms,.01));
+    const d=document.createElement('div');d.id='fps30';d.textContent='FPS30 fps='+fps+' msPerFrame='+ms.toFixed(2)+' wilds='+EX.wilds.filter(w=>!w.dead).length;
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace';
+    document.body.appendChild(d);document.title=d.textContent;
+  },350);
   else if(kind==='openworld2')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=720;OW.eAnchor.x=980;
     B.players.forEach(u=>{u.x+=380;u.baseX=u.x});B.enemies.forEach(u=>{u.x-=380;u.baseX=u.x});
     for(let i=0;i<420;i++){B.time+=.05;[...B.players,...B.enemies].forEach(u=>owUpdateUnit(u,.05));B.vfx.update(.05);
