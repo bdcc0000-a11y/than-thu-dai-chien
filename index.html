@@ -12116,17 +12116,29 @@ function spriteFeetFrac(img,row){
 
 /* ---------- Save ---------- */
 const SAVE_KEY='than_thu_dai_chien_v1';
+const TEST_MODE=(()=>{try{const q=new URLSearchParams(location.search);return q.has('demo')||q.has('autotest')||q.has('autotest2')}catch(e){return false}})();
 let S=null;
 function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:300,essence:60,food:120,orbs:12,
   owned:{},team:[],tamer:null,worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
   stats:{battles:0,wins:0,captures:0,hatches:0,evolutions:0,skills:0,ults:0,reactions:0},
   eggs:[],questsClaimed:{},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
 function loadSave(){
-  try{const raw=localStorage.getItem(SAVE_KEY);S=raw?Object.assign(defaultSave(),JSON.parse(raw)):defaultSave()}
+  if(TEST_MODE){S=defaultSave()}
+  else try{const raw=localStorage.getItem(SAVE_KEY);S=raw?Object.assign(defaultSave(),JSON.parse(raw)):defaultSave()}
   catch(e){S=defaultSave()}
   S.stats=Object.assign(defaultSave().stats,S.stats||{});if(!Array.isArray(S.eggs))S.eggs=[];
 }
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+let _saveFailWarned=false;
+function save(){
+  if(TEST_MODE)return true;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));return true}
+  catch(e){
+    if(!_saveFailWarned){_saveFailWarned=true;
+      try{toast('⚠️ Tiến trình chưa được lưu! Bộ nhớ đầy hoặc trình duyệt chặn lưu.');
+        openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>⚠️ Tiến trình chưa được lưu</h2>
+        <p class="sub">Trình duyệt không ghi được bản lưu (bộ nhớ đầy hoặc bị chặn). Hãy xuất mã sao lưu ngay để không mất tiến trình.</p>
+        <div class="actionRow"><button class="btn blue" onclick="G.exportSave()">💾 Xuất mã sao lưu ngay</button><button class="btn ghost" onclick="G.closeModal()">Để sau</button></div>`)}catch(_){}}
+    return false}}
 loadSave();
 function owned(id){return S.owned[id]}
 function grantPet(id,shardsIfDup=0,tierBonus=0,opts=null){
@@ -12480,8 +12492,32 @@ function exportSave(){
   <div class="actionRow"><button class="btn blue" onclick="G.copySave()">📋 Copy mã</button><button class="btn" onclick="G.importSave()">⬇️ Nhập mã</button></div>
   <div class="actionRow"><button class="btn ghost" onclick="G.resetSave()">🔄 Chơi lại từ đầu</button></div>`);
 }
-function copySave(){const t=$('#saveCode');t.select();try{navigator.clipboard.writeText(t.value);toast('📋 Đã copy mã lưu')}catch(e){document.execCommand('copy');toast('📋 Đã copy mã lưu')}}
-function importSave(){try{const data=JSON.parse(decodeURIComponent(escape(atob($('#saveCode').value.trim()))));if(!data.owned)throw 0;S=Object.assign(defaultSave(),data);save();closeModal();showView('home');toast('✅ Đã nhập tiến trình')}catch(e){toast('❌ Mã lưu không hợp lệ')}}
+function copySave(){const t=$('#saveCode');t.select();t.setSelectionRange&&t.setSelectionRange(0,t.value.length);
+  const ok=()=>toast('📋 Đã copy mã lưu');
+  const fail=()=>{try{if(document.execCommand('copy')){ok();return}}catch(e){}
+    t.select();toast('⚠️ Trình duyệt chặn copy — mã đã được chọn, hãy copy thủ công (giữ/chạm phải → Sao chép)')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok).catch(fail);
+  else fail()}
+function importSave(){
+  try{
+    const data=JSON.parse(decodeURIComponent(escape(atob($('#saveCode').value.trim()))));
+    if(!data||typeof data!=='object'||Array.isArray(data))throw 0;
+    if(!data.owned||typeof data.owned!=='object'||Array.isArray(data.owned))throw 0;
+    if(!Array.isArray(data.team))throw 0;
+    for(const k of Object.keys(data.owned)){
+      const pet=PET_BY_ID[k];if(!pet)throw 0;
+      const o=data.owned[k];if(!o||typeof o!=='object')throw 0;
+      if(o.stage!==undefined&&(!Number.isInteger(o.stage)||o.stage<0||o.stage>=pet.stages.length))throw 0;
+      if(o.lv!==undefined&&(!Number.isFinite(o.lv)||o.lv<1))throw 0;
+    }
+    if(data.team.length>5)throw 0;
+    for(const id of data.team){if(!PET_BY_ID[id]||!data.owned[id])throw 0}
+    if(new Set(data.team).size!==data.team.length)throw 0;
+    const cand=Object.assign(defaultSave(),data);
+    cand.stats=Object.assign(defaultSave().stats,(data.stats&&typeof data.stats==='object')?data.stats:{});
+    if(!Array.isArray(cand.eggs))cand.eggs=[];
+    S=cand;save();closeModal();showView('home');toast('✅ Đã nhập tiến trình');
+  }catch(e){toast('❌ Mã lưu không hợp lệ — giữ nguyên tiến trình hiện tại')}}
 function resetSave(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🔄 Chơi lại từ đầu?</h2>
   <p class="sub" style="font-size:13.5px;line-height:1.55">Xóa hết pet, cấp độ, vật phẩm, cốt truyện và main đã chọn. Bạn chọn lại <b>nhân vật main</b> và nhận ngẫu nhiên <b>3 pet R khởi đầu</b> như người chơi mới. <b style="color:#ff8fa3">Không khôi phục lại được.</b></p>
@@ -20304,7 +20340,7 @@ function drawExUnit(ctx,u,time){
     d=>{S.selGourd=(S.selGourd+d+6)%6;save();renderSwipeFabs();
       const g=GOURDS[S.selGourd];toast(`${g.name} ×${gourdStock()[S.selGourd]} — bấm để quăng`);AudioSys.sfx('click')},
     ()=>{if(!EX||!EX.engagedPack){toast('🍐 Chưa có pet hoang để bắt');return}
-      const target=EX.engagedPack.find(w=>!w.dead&&w.hp/w.maxHp<.45);
+      const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&w.hp/w.maxHp<.45);
       if(!target){toast('🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
       if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc mua ở Cửa hàng');return}
       window.__gourdTarget=target;throwGourd(S.selGourd);renderSwipeFabs()});
@@ -20368,7 +20404,8 @@ function openGourdPicker(target){
 }
 function throwGourd(gid){
   const target=window.__gourdTarget,g=GOURDS[gid],stock=gourdStock();
-  if(!EX||!target||target.dead||stock[gid]<=0)return;
+  if(!EX||!target||target.dead||target.capturing||stock[gid]<=0)return;
+  const exRef=EX;
   stock[gid]--;closeModal();save();renderRes();
   EX.actionRow=4;EX.actionT=1.2;EX.throwAnim={g,t:0,dur:1.9,sx:EX.x,sy:EX.y-40,tx:target.x,ty:target.y-10,target};
   target.capturing=true;
@@ -20376,7 +20413,8 @@ function throwGourd(gid){
   const chance=clamp((base+(0.45-target.hp/target.maxHp)*.6+(S.tamer==='thuy'?.15:0))*g.rate,.05,.98);
   AudioSys.sfx('capture');vibrate(50);
   setTimeout(()=>{
-    if(!EX)return;target.capturing=false;
+    if(!EX||EX!==exRef||target.dead){target.capturing=false;return}
+    target.capturing=false;
     if(Math.random()<chance){
       const gr=grantPet(target.id,0,g.id*.012,{stage:target.stage,lv:target.lv,pers:target.pers,tier:target.tier});S.stats.captures++;save();renderRes();
       AudioSys.sfx('captureOk');exFloater(target.x,target.y-90,gr.isNew?'🍐 BẮT THÀNH CÔNG!':gr.inStorage?'📦 VÀO KHO PET TRÙNG!':`🍐 +${gr.shards} MẢNH`,'#ffd34d',true);
@@ -20435,7 +20473,7 @@ function init(){
   const q=new URLSearchParams(location.search);
   if(q.has('demo'))setupDemo(q.get('demo'));
   if(q.has('autotest'))runAutotest();
-  if(q.has('autotest2')){localStorage.removeItem(SAVE_KEY);loadSave();starterPick=2;confirmStarter();startCampaign(1);B.auto=true;B.speed=3;
+  if(q.has('autotest2')){loadSave();starterPick=2;confirmStarter();startCampaign(1);B.auto=true;B.speed=3;
     setTimeout(()=>{const d=document.createElement('div');d.id='autotest2';
       d.textContent='RESULT '+(B?('inBattle pAlive='+alive(B.players).length+' eAlive='+alive(B.enemies).length+' time='+B.time.toFixed(1)):$('#modalBox').innerText.replace(/\n/g,' | '));
       d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace';
