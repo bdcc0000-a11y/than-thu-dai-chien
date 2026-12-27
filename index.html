@@ -12435,7 +12435,7 @@ function copySave(){const t=$('#saveCode');t.select();try{navigator.clipboard.wr
 function importSave(){try{const data=JSON.parse(decodeURIComponent(escape(atob($('#saveCode').value.trim()))));if(!data.owned)throw 0;S=Object.assign(defaultSave(),data);save();closeModal();showView('home');toast('✅ Đã nhập tiến trình')}catch(e){toast('❌ Mã lưu không hợp lệ')}}
 function resetSave(){
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button><h2>🔄 Chơi lại từ đầu?</h2>
-  <p class="sub" style="font-size:13.5px;line-height:1.55">Xóa hết pet, cấp độ, vật phẩm, cốt truyện và main đã chọn. Bạn chọn lại <b>nhân vật main</b> + <b>pet khởi đầu</b> như người chơi mới. <b style="color:#ff8fa3">Không khôi phục lại được.</b></p>
+  <p class="sub" style="font-size:13.5px;line-height:1.55">Xóa hết pet, cấp độ, vật phẩm, cốt truyện và main đã chọn. Bạn chọn lại <b>nhân vật main</b> và nhận ngẫu nhiên <b>3 pet R khởi đầu</b> như người chơi mới. <b style="color:#ff8fa3">Không khôi phục lại được.</b></p>
   <div class="actionRow"><button class="btn ghost" onclick="G.closeModal()">Hủy</button>
   <button class="btn" style="background:linear-gradient(180deg,#ff8fa3,#e11d48);color:#fff;box-shadow:0 6px 0 #881337,0 12px 22px #0007" onclick="G.confirmResetSave()">🗑️ Xóa và chơi lại</button></div>`);
 }
@@ -20157,25 +20157,31 @@ function throwGourd(gid){
 }
 /* ---------- Starter & init ---------- */
 let starterPick=2;
+function grantStarterGift(){
+  if(S.started)return S.starterGift||S.team.slice(0,3);
+  if(Array.isArray(S.starterGift)&&S.starterGift.length===3&&S.starterGift.every(id=>S.owned[id]))return S.starterGift;
+  const pool=PETS.filter(p=>p._rar==='R'&&!S.owned[p.id]).map(p=>p.id);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const gift=pool.slice(0,3);
+  gift.forEach((id,i)=>{grantPet(id);S.owned[id].lv=i===0?5:3});
+  S.starterGift=gift;S.team=gift.slice();S.started=true;save();
+  return gift;
+}
 function showStarter(){
-  const starters=[2,4,10];
-  openModal(`<h2 class="center">🌟 Chọn thần thú khởi đầu</h2>
-  <p class="sub center">${TOTAL_PETS} pet • ${TOTAL_STAGES} dạng tiến hóa • ${TOTAL_SKILLS} skill đang chờ bạn.<br>Chọn 1 pet đồng hành, nhận thêm 2 pet hỗ trợ và quà tân thủ!</p>
-  <div class="starterGrid">${starters.map(id=>{const p=PET_BY_ID[id];
-    return`<button class="starter ${starterPick===id?'sel':''}" onclick="G.pickStarter(${id})">${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p.element} • ${p._role}</span></button>`}).join('')}</div>
+  const gift=grantStarterGift();
+  openModal(`<h2 class="center">🎁 Nhận 3 thần thú khởi đầu!</h2>
+  <p class="sub center">${TOTAL_PETS} pet • ${TOTAL_STAGES} dạng tiến hóa • ${TOTAL_SKILLS} skill đang chờ bạn.<br>Bạn được tặng ngẫu nhiên <b>3 pet bậc R</b> khác loài để bắt đầu phiêu lưu!</p>
+  <div class="starterGrid">${gift.map(id=>{const p=PET_BY_ID[id],o=S.owned[id];
+    return`<div class="starter sel">${spriteDiv(p,0)}<b>${ELEM_ICON[p._elem]} ${esc(p.name)}</b><span>${p.element} • ${p._role} • Lv${o.lv}</span><span style="display:block;color:${tierOf(o).color}">Phẩm chất ${tierOf(o).name}</span><span style="display:block">${persOf(o).name}</span></div>`}).join('')}</div>
   <div class="actionRow"><button class="btn" style="font-size:16px;padding:15px" onclick="G.confirmStarter()">▶️ Bắt đầu phiêu lưu</button></div>
   <p class="smallMuted center">Quà tân thủ: 💎300 • 🪙2.500 • 🔮12 cầu bắt pet</p>`);
 }
-function pickStarter(id){starterPick=id;AudioSys.sfx('click');showStarter()}
+function pickStarter(id){starterPick=id}
 function confirmStarter(){
-  S.started=true;
-  grantPet(starterPick);S.owned[starterPick].lv=5;
-  grantPet(9);S.owned[9].lv=3;
-  grantPet(18);S.owned[18].lv=3;
-  S.team=[starterPick,9,18];
+  const gift=grantStarterGift();
   save();closeModal();AudioSys.sfx('evolve');vibrate([50,40,100]);
   showView('home');
-  setTimeout(()=>{toast(`🎉 ${PET_BY_ID[starterPick].name} đã gia nhập đội! Vào Khám Phá Thế Giới Mở nào!`)},350);
+  setTimeout(()=>{toast(`🎉 ${gift.map(id=>PET_BY_ID[id].name).join(', ')} đã gia nhập đội! Vào Khám Phá Thế Giới Mở nào!`)},350);
 }
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
