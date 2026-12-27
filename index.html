@@ -12154,16 +12154,16 @@ const AudioSys={ctx:null,master:null,musicTimer:null,step:0,
 };
 /* ===== Âm thanh điện ảnh: skill theo hệ + cách ra đòn ===== */
 (function(){
-const A=AudioSys;let voices=0;
+const A=AudioSys;let voices=0,smpCap=.5,smpGain=1;const skillTimes=[];
 const _ensure=A.ensure.bind(A);
 A.ensure=function(){const c=_ensure();if(!c)return null;
  if(!this._cine){this._cine=true;
   const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.18;
-  this.master.disconnect();this.master.connect(comp);comp.connect(c.destination);this.master.gain.value=1.9;
+  this.master.disconnect();this.master.connect(comp);comp.connect(c.destination);this.master.gain.value=1.15;
   // vang không gian (hang/đấu trường)
-  const len=c.sampleRate*1.6|0,ir=c.createBuffer(2,len,c.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
-  this.verb=c.createConvolver();this.verb.buffer=ir;this.wet=c.createGain();this.wet.gain.value=.32;
+  const len=c.sampleRate*.7|0,ir=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.5)}
+  this.verb=c.createConvolver();this.verb.buffer=ir;this.wet=c.createGain();this.wet.gain.value=.13;
   this.verb.connect(this.wet);this.wet.connect(comp);
   this.noiseBuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const nd=this.noiseBuf.getChannelData(0);
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -12178,14 +12178,14 @@ A.osc=function(type,f0,f1,delay,dur,vol,pan,wet){if(!S.sound)return;const c=this
  const t=c.currentTime+(delay||0),o=c.createOscillator(),g=out(c,pan,wet);
  o.type=type;o.frequency.setValueAtTime(Math.max(24,f0),t);
  if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(24,f1),t+dur);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.02,dur*.2));
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*smpGain,t+Math.min(.02,dur*.2));
  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
  o.connect(g);o.start(t);o.stop(t+dur+.05)};
 A.nz=function(delay,dur,ftype,f0,f1,q,vol,pan,wet){if(!S.sound)return;const c=this.ensure();if(!c||!guard(dur))return;
  const t=c.currentTime+(delay||0),src=c.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;
  const f=c.createBiquadFilter();f.type=ftype;f.Q.value=q||.8;f.frequency.setValueAtTime(f0,t);
  if(f1)f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
- const g=out(c,pan,wet);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.03,dur*.25));
+ const g=out(c,pan,wet);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*smpGain,t+Math.min(.03,dur*.25));
  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
  src.connect(f);f.connect(g);src.start(t,Math.random()*1.4);src.stop(t+dur+.05)};
 
@@ -12197,9 +12197,13 @@ A.loadSamples=function(c){if(this._loading)return;this._loading=true;
 const _ensure2=A.ensure.bind(A);
 A.ensure=function(){const c=_ensure2();if(c)this.loadSamples(c);return c};
 A.smp=function(name,delay,vol,rate,pan,wet){if(!S.sound)return false;const c=this.ensure();if(!c)return false;
- const buf=this.bufs[name];if(!buf)return false;if(!guard(buf.duration/(rate||1)))return true;
+ const buf=this.bufs[name];if(!buf)return false;
+ const dur=Math.min(buf.duration/(rate||1),smpCap);if(!guard(dur))return true;
  const t=c.currentTime+(delay||0),src=c.createBufferSource();src.buffer=buf;src.playbackRate.value=rate||1;
- const g=out(c,pan,wet);g.gain.value=vol==null?.9:vol;src.connect(g);src.start(t);return true};
+ const g=out(c,pan,wet),v=(vol==null?.9:vol)*smpGain;
+ g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+Math.max(0,dur-.07));
+ g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ src.connect(g);src.start(t);src.stop(t+dur+.03);return true};
 /* tiếng gầm quái (Thần Skill): saw trầm + rung họng + nhiễu gằn */
 A.roar=function(delay,dur,vol,pan){if(!S.sound)return;const c=this.ensure();if(!c)return;
  const t=c.currentTime+delay;
@@ -12258,44 +12262,54 @@ function deliveryOf(sk){const s=((sk.name||'')+' '+(sk.desc||'')+' '+((sk.vfx&&s
  if(/sóng|wave|triều|lũ/.test(s))return 'wave';
  return 'burst'}
 /* tung skill: lấy đà -> lõi hệ + cách ra đòn -> va chạm -> dư âm */
-A.skill=function(pet,sk,pan){if(!S.sound||!sk)return;const c=this.ensure();if(!c)return;
- const divine=!!(sk.divine||sk.ult),slot=sk.slot||1,k=divine?1.5:(.8+slot*.1);
+A.skill=function(pet,sk,pan,prio){if(!S.sound||!sk)return;const c=this.ensure();if(!c)return;
+ const divine=!!(sk.divine||sk.ult),slot=sk.slot||1,k=divine?1.15:(.62+slot*.06);
+ const pr=divine?3:(prio||2),now=performance.now();
+ while(skillTimes.length&&now-skillTimes[0]>700)skillTimes.shift();
+ if(pr===1&&skillTimes.length>=3)return; // pet hoang: quá tải thì bỏ tiếng
+ skillTimes.push(now);
+ const saveCap=smpCap,saveGain=smpGain;
+ smpCap=divine?.8:.42;
+ smpGain=(pr===1?.5:1)/(1+Math.max(0,skillTimes.length-1)*.4); // càng đông càng nhỏ lại
  const seed=hash(sk.name),el=elemOf(pet),del=deliveryOf(sk);
  /* nhịp 1: vung / lấy đà */
- if(divine){this.roar(0,.55,.2,pan);this.smp('drum',0,.7,.8,pan,.35);this.nz(0,.4,'bandpass',350,2400,2,.1,pan,.25)}
+ if(divine){this.roar(0,.38,.18,pan);this.smp('drum',0,.65,.9,pan,.2);this.nz(0,.25,'bandpass',350,2400,2,.09,pan,.15)}
  else if(del==='slash'||del==='rain')this.smp('sword2',0,.55,1.25,pan,.12);
  else this.smp('throw',0,.45,1.1,pan,.1);
- const t=divine?.42:.16;
+ const t=divine?.22:.08;
  /* nhịp 2: cách ra đòn nghe rõ hành động */
  if(del==='slash'){this.smp('whip',t,.8*k,1.15,pan,.15);this.smp('sword1',t+.05,.7*k,1.3,pan,.18)}
- else if(del==='rain'){for(let i=0;i<7*k;i++){this.smp('arrow',t+R(0,.45*k),.4,R(.95,1.3),pan+R(-.6,.6),.2);
-   this.nz(t+.12+R(0,.45*k),.08,'bandpass',R(1600,3400),600,1.4,.09,pan+R(-.6,.6),.25)}}
- else if(del==='beam'){this.nz(t,.55*k,'bandpass',500,3200,1.6,.2*k,pan,.25);this.smp('elec',t,.5*k,1.3,pan,.2)}
+ else if(del==='rain'){for(let i=0;i<4;i++){this.smp('arrow',t+R(0,.22),.35,R(1,1.35),pan+R(-.6,.6),.12);
+   this.nz(t+.06+R(0,.22),.06,'bandpass',R(1600,3400),600,1.4,.07,pan+R(-.6,.6),.15)}}
+ else if(del==='beam'){this.nz(t,.35*k,'bandpass',500,3200,1.6,.18*k,pan,.15);this.smp('elec',t,.45*k,1.4,pan,.12)}
  else if(del==='vortex'){this.smp('wind',t,.95*k,1.3,pan,.3);this.smp('whip',t+.15*k,.6*k,.9,pan,.2)}
  else if(del==='wave'){this.smp('splash',t,.8*k,.85,pan,.3)}
- else if(del==='heal'){this.smp('bell',t,.65,1.15,pan,.55);[659,880,1175].forEach((f,i)=>this.osc('sine',f,null,t+i*.1,.5,.06,pan,.55))}
+ else if(del==='heal'){this.smp('bell',t,.5,1.3,pan,.3);[659,880,1175].forEach((f,i)=>this.osc('sine',f,null,t+i*.07,.3,.05,pan,.3))}
  else if(del==='shield'){this.smp('metal1',t,.75*k,.8,pan,.45);this.smp('gong',t+.05,.45*k,1.3,pan,.55)}
  else this.smp('throw',t,.55*k,1,pan,.15);
  /* lõi hệ: tiếng thật của chất chiêu */
  (ELEM[el]||ELEM['Phong'])(this,t,k,pan);
  /* nhịp 3: trúng đòn + tàn dư */
- const hits=Math.min(5,sk.hits||1);
- for(let i=0;i<hits;i++){this.smp(i%2?'metal2':'stone',t+.1+i*.14,.38*k,R(1.05,1.35),pan+R(-.25,.25),.25)}
- if(divine){this.smp('big',t+.04,1,.62,pan,.5);this.smp('sub',t+.04,.95,.75,pan,.5);
-   this.smp('crash',t+.3,.55,.9,pan,.5);this.roar(t+.35,.7,.13,pan)}
+ const hits=Math.min(3,sk.hits||1);
+ for(let i=0;i<hits;i++){this.smp(i%2?'metal2':'stone',t+.06+i*.07,.3*k,R(1.1,1.4),pan+R(-.25,.25),.15)}
+ if(divine){this.smp('big',t+.03,.95,.7,pan,.3);this.smp('sub',t+.03,.9,.85,pan,.3);
+   this.smp('crash',t+.18,.45,1,pan,.3);this.roar(t+.2,.45,.11,pan)}
+ smpCap=saveCap;smpGain=saveGain;
 };
 /* đánh thường theo hệ */
 A.attack=function(pet,crit,pan){if(!S.sound)return;const el=elemOf(pet);
- this.smp('whip',0,.5,1.2,pan,.1);
- (ELEM[el]||ELEM['Phong'])(this,.05,crit?.6:.38,pan);
- if(crit){this.smp('metal1',.03,.7,1.2,pan,.3);this.smp('big',.03,.5,.85,pan,.3)}};
+ const saveCap=smpCap,saveGain=smpGain;smpCap=.32;smpGain=.65;
+ this.smp('whip',0,.45,1.3,pan,.08);
+ (ELEM[el]||ELEM['Phong'])(this,.04,crit?.5:.32,pan);
+ if(crit){this.smp('metal1',.02,.6,1.3,pan,.18);this.smp('big',.02,.45,.95,pan,.18)}
+ smpCap=saveCap;smpGain=saveGain};
 /* hiệu ứng game giàu lớp hơn */
 const _sfx=A.sfx.bind(A);
 A.sfx=function(name){if(!S.sound)return;
  const M={
   click:()=>this.osc('triangle',740,990,0,.07,.05,0,.1),
   coin:()=>{this.osc('square',1180,null,0,.08,.045,.1,.25);this.osc('square',1760,null,.06,.14,.045,.15,.3)},
-  hit:()=>{this.nz(0,.12,'lowpass',1600,320,.7,.2,0,.2);this.osc('sine',150,62,0,.14,.2,0,.2)},
+  hit:()=>{this.nz(0,.07,'lowpass',1600,320,.7,.16,0,.12);this.osc('sine',150,62,0,.08,.16,0,.12)},
   crit:()=>{this.nz(0,.2,'bandpass',1200,4200,1.4,.22,0,.3);this.osc('sawtooth',880,176,0,.2,.1,0,.3);this.osc('sine',98,44,0,.3,.26,0,.35)},
   miss:()=>this.nz(0,.18,'bandpass',1600,500,2,.1,.2,.15),
   heal:()=>{[523,659,784,1046].forEach((f,i)=>this.osc('sine',f,null,i*.08,.45,.07,0,.6));this.nz(0,.4,'highpass',6000,null,.7,.03,0,.5)},
@@ -12339,11 +12353,11 @@ A.startMusic=function(mode){this.stopMusic();if(!S.music)return;const c=this.ens
  const padGain=c.createGain();padGain.gain.value=0;padGain.connect(this.master);
  [root,root*1.5,root*2].forEach((f,i)=>{const o=c.createOscillator();o.type=i?'sine':'triangle';o.frequency.value=f;
    const g=c.createGain();g.gain.value=i?.25:.5;o.connect(g);g.connect(padGain);o.start();(this._pad=this._pad||[]).push(o)});
- padGain.gain.linearRampToValueAtTime(reg?.05:.035,c.currentTime+2.5);this._padGain=padGain;
+ padGain.gain.linearRampToValueAtTime(reg?.028:.02,c.currentTime+2.5);this._padGain=padGain;
  S.sound=old;
  this.musicTimer=setInterval(()=>{if(!S.music)return;const i=this.step++;
    const keep=S.sound;S.sound=true;
-   if(i%2===0)this.osc(reg?reg.wave:'triangle',scale[(i*2+((i/8)|0))%scale.length],null,0,battle?.5:1.1,battle?.03:.026,R(-.35,.35),.65);
+   if(i%2===0)this.osc(reg?reg.wave:'triangle',scale[(i*2+((i/8)|0))%scale.length],null,0,battle?.5:1.1,battle?.02:.016,R(-.35,.35),.65);
    if(i%8===0)this.osc('sine',root/1,null,0,2.2,.045,0,.5);
    if(reg&&Math.random()<reg.spark*.16)this.osc('sine',scale[(Math.random()*scale.length)|0]*4,null,R(0,.3),.7,.012,R(-.6,.6),.7);
    if(battle&&i%4===2)this.nz(0,.05,'lowpass',900,300,.8,.018,0,.15);
@@ -19479,7 +19493,7 @@ function exCastSkill(caster,skill,scale=1){
   exFloater(caster.x,caster.y-84,skill.name+'!',caster.side==='player'?'#aef4ff':'#fda4af',skill.ult||skill.divine);
   const targets=(skill.divine||['meteor_rain','ring_barrage','vortex_nova'].includes(skill.vfx.template))?foes:[main];
   EX.vfx.muted=!S.sound;
-  AudioSys.skill(caster.pet,skill,Math.max(-.7,Math.min(.7,(main.x-EX.x)/900)));if(!studioCast(caster.pet,skill,caster.x,caster.y,main.x,main.y))
+  AudioSys.skill(caster.pet,skill,Math.max(-.7,Math.min(.7,(main.x-EX.x)/900)),caster.side==='player'?2:1);if(!studioCast(caster.pet,skill,caster.x,caster.y,main.x,main.y))
     spawnSkillFx(EX.fx,{x:caster.x,y:caster.y-18},{x:main.x,y:main.y-18},skill,caster.pet);
   const total=skill.hits||1;
   for(let h=0;h<total;h++)setTimeout(()=>{
