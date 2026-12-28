@@ -119,6 +119,23 @@
     { icon: '🌳', name: 'Ấn Long Vực Mộc' }, { icon: '🌑', name: 'Ấn Hư Không Chi Đỉnh' },
   ];
   function chapterRelic(ch) { return CHAPTER_RELICS[Math.max(1, Math.min(12, ch || 1)) - 1]; }
+  // Sào huyệt Boss chương: nơi bí hiểm xa Kinh Thành (di tích/thánh vực ở
+  // rìa bản đồ 400x400), người chơi tự lần theo manh mối — không nút đi auto.
+  const CHAPTER_LAIR = {
+    1:  { tx: 352, ty: 52,  place: 'Đền Sấm Cổ', dir: 'đông bắc', clue: 'Đi về phía đông bắc xa Kinh Thành, nơi sấm tím giăng trên đỉnh đền cổ. Pet Lôi mạnh canh đường, càng gần đền trời càng nổi giông.' },
+    2:  { tx: 338, ty: 188, place: 'Đảo Bay Thác Trời', dir: 'phía đông', clue: 'Lần về phía đông tới vùng thác đổ xuống từ đảo bay. Nghe tiếng nước gầm và thấy bọt trắng giữa trời là sắp tới sào huyệt.' },
+    3:  { tx: 62,  ty: 188, place: 'Rừng Anh Đào Lụa', dir: 'phía tây', clue: 'Vào sâu rừng phía tây, nơi cánh anh đào bay ngược gió. Lối mòn biến mất dưới tán lụa hồng — cứ theo mùi hoa cháy.' },
+    4:  { tx: 200, ty: 63,  place: 'Hải Đăng Bão', dir: 'cực bắc', clue: 'Đi thẳng lên cực bắc, tìm ngọn hải đăng chớp tắt trong bão. Ánh đèn quét tới đâu, pet canh giữ lẩn khuất tới đó.' },
+    5:  { tx: 352, ty: 352, place: 'Kim Tự Tháp Bão Cát', dir: 'đông nam tận cùng', clue: 'Xuôi xuống góc đông nam tận cùng giữa bão cát, bóng kim tự tháp chỉ hiện khi gió lặng. Pet Nham canh quanh chân tháp rất dữ.' },
+    6:  { tx: 200, ty: 63,  place: 'Đền Cổ Rêu Ngọc', dir: 'cực bắc', clue: 'Lên cực bắc tìm đền cổ phủ rêu ngọc giữa rừng già. Tượng đá không đầu xếp thành vòng là dấu hiệu đã gần.' },
+    7:  { tx: 352, ty: 352, place: 'Thác Hóa Rồng', dir: 'đông nam', clue: 'Tới góc đông nam tận cùng, nơi thác đổ ngược lên trời. Cá chép vàng nhảy ngược dòng chỉ đường cho kẻ kiên nhẫn.' },
+    8:  { tx: 188, ty: 338, place: 'Đỉnh Trăng Khuyết', dir: 'cực nam', clue: 'Xuống cực nam, leo tới đỉnh núi luôn khuyết một góc trăng. Bóng tối ở đó nuốt cả tiếng bước chân.' },
+    9:  { tx: 338, ty: 212, place: 'Long Vực Hỏa', dir: 'phía đông', clue: 'Đi về phía đông tới vực dung nham đỏ rực. Hơi nóng phả ngược gió và tro bay thành hình rồng là đã gần Long Vực.' },
+    10: { tx: 352, ty: 52,  place: 'Long Vực Thủy', dir: 'đông bắc', clue: 'Tới góc đông bắc tận cùng, nơi xoáy nước khổng lồ nuốt cả ánh sáng. Sóng ở đó đánh ngược chiều gió.' },
+    11: { tx: 52,  ty: 352, place: 'Long Vực Mộc', dir: 'tây nam', clue: 'Tới góc tây nam tận cùng, nơi rễ cây cổ thụ đan thành cổng. Hoa nở giữa đêm và hương thơm dẫn lối vào Long Vực.' },
+    12: { tx: 352, ty: 352, place: 'Hư Không Chi Đỉnh', dir: 'đông nam tận cùng', clue: 'Góc đông nam tận cùng của đại lục — nơi bầu trời nứt ra, sao rơi ngược lên. Không còn đường mòn, chỉ còn ý chí.' },
+  };
+  function bossLair(ch) { return CHAPTER_LAIR[Math.max(1, Math.min(12, ch || 1))]; }
   function chapterRec(ch) { return CHAPTER_REC[Math.max(1, Math.min(12, ch || 1)) - 1]; }
   function bossLevelFor(npc) {
     const st = ensureStoryState();
@@ -204,19 +221,57 @@
         || n.id === 'npc_20_hac_khoi';
       if (!inCurrentChapter || !relevant) return;
       let tx = n.pos[0], ty = n.pos[1];
-      // Đoạn Chương 1 quanh Thị Trấn Trung Tâm vùng Điện để người chơi gặp ngay.
+      // NPC hỗ trợ Chương 1 quanh Kinh Thành để người chơi gặp ngay;
+      // riêng Boss chương KHÔNG ở trung tâm — ẩn ở sào huyệt bí hiểm xa xôi.
       if (st.chapter === 1 && regionId === 'dien') {
         const town = {
           npc_01_xich_diem: [196, 198], npc_07_thiet_cuong: [205, 198],
           npc_08_ba_muc_thao: [192, 200],
-          npc_31_loi_hoang_ho: [214, 196],
         };
         if (town[n.id]) { tx = town[n.id][0]; ty = town[n.id][1]; }
       }
-      EX.npcs.push({ ...n, tx, ty, x: (tx + 0.5) * T, y: (ty + 0.5) * T, animT: Math.random() * 4 });
+      const isChapterBoss = CHAPTER_BOSS[st.chapter] === n.id;
+      const lair = isChapterBoss ? bossLair(st.chapter) : null;
+      if (lair) { tx = lair.tx; ty = lair.ty; }
+      EX.npcs.push({ ...n, tx, ty, x: (tx + 0.5) * T, y: (ty + 0.5) * T,
+        animT: Math.random() * 4, isChapterBoss, lair });
     });
+    spawnBossGuards(EX, regionId);
 
     spawnActiveAllies(EX);
+  }
+
+  // Pet hoang mạnh canh đường vào sào huyệt Boss chương.
+  function spawnBossGuards(EX, regionId) {
+    if (!EX || !Array.isArray(EX.wilds)) return;
+    EX.wilds = EX.wilds.filter((w) => !w.bossGuard);
+    const st = ensureStoryState();
+    const cur = chapterData(st.chapter);
+    if (!cur || cur.region !== regionId) return;
+    if (st.completedChapters.includes(st.chapter) || st.pendingReport === st.chapter) return;
+    if (typeof global.exMakeUnit !== 'function' || !global.PETS) return;
+    const lair = bossLair(st.chapter);
+    const T = global.EX_TILE || 64;
+    const elem = { dien: 'Lôi', nuoc: 'Thủy', cay: 'Mộc', tho: 'Nham', bang: 'Băng', am: 'Ám', hoa: 'Hỏa' }[regionId];
+    const rng = seededRand('guard:ch' + st.chapter + ':' + regionId);
+    const count = st.chapter <= 2 ? 4 : 6;
+    for (let i = 0; i < count; i++) {
+      const rar = i < 2 ? 'SR' : (rng() < .5 ? 'R' : 'SR');
+      let pool = global.PETS.filter((x) => x._elem === elem && x._rar === rar);
+      if (!pool.length) pool = global.PETS.filter((x) => x._elem === elem);
+      if (!pool.length) pool = global.PETS;
+      const pet = pool[Math.floor(rng() * pool.length)];
+      const ang = (i / count) * Math.PI * 2 + rng() * .7;
+      const dist = (7 + rng() * 9) * T; // vòng canh quanh sào huyệt
+      const gx = (lair.tx + .5) * T + Math.cos(ang) * dist;
+      const gy = (lair.ty + .5) * T + Math.sin(ang) * dist;
+      const lv = Math.max(3, chapterRec(st.chapter) + (i < 2 ? 1 : 0));
+      const stage = Math.min(pet.stages.length - 1, lv >= 21 ? 3 : lv >= 13 ? 2 : lv >= 6 ? 1 : 0);
+      const u = global.exMakeUnit('enemy', pet.id, lv, stage, i < 2 ? 1 : 0, gx, gy, false);
+      u.bossGuard = true; u.isRare = rar === 'SR'; u.pack = [u];
+      u.homeX = gx; u.homeY = gy;
+      EX.wilds.push(u);
+    }
   }
 
   // Chỉ pet mượn của đúng đoạn cốt truyện hiện tại mới ra trận cùng người chơi.
@@ -784,40 +839,18 @@
     if (global.closeModal) global.closeModal();
   }
 
+  // Không còn đi auto tới Boss/NPC: chỉ nhắc manh mối để người chơi tự mò đường.
   async function warpToNpc(npcId) {
     const npc = getNpcById(npcId);
     const st = ensureStoryState();
-    if (!npc || !global.EX || !st) return;
-    if (Math.min(...(appearanceChapters(npc).length ? appearanceChapters(npc) : [99])) > st.chapter) {
-      if (global.toast) global.toast(`🔒 Chưa tới đoạn của ${npc.name} (Chương ${Math.min(...appearanceChapters(npc))}).`);
-      return;
-    }
-    const targetRegion = appearanceChapters(npc).includes(st.chapter)
-      ? segmentRegion(npc, st.chapter) : npc.region;
-    if (typeof global.regionUnlocked === 'function' && !global.regionUnlocked(targetRegion)) {
-      if (global.toast) global.toast('🔒 Vùng đó chưa mở theo cốt truyện.');
-      return;
-    }
-    npc._warpRegion = targetRegion;
+    if (!npc || !st) return;
     if (global.closeModal) global.closeModal();
-    if (global.EX.region.id !== npc._warpRegion && typeof global.startExplore === 'function') {
-      await global.startExplore(npc._warpRegion, 0);
+    if (CHAPTER_BOSS[st.chapter] === npcId) {
+      const lair = bossLair(st.chapter);
+      if (global.toast) global.toast(`🧭 Manh mối: ${lair.clue} (minimap chỉ khoanh vùng mơ hồ ${lair.dir} — tự lần đường tới ${lair.place} nhé!)`);
+    } else if (global.toast) {
+      global.toast(`🧭 ${npc.name} đang ở đâu đó trong vùng của đoạn này — tự khám phá tìm gặp nhé!`);
     }
-    const T = global.EX_TILE || 64;
-    const found = (global.EX.npcs || []).find((n) => n.id === npcId);
-    if (!found) {
-      if (global.toast) global.toast(`🧭 ${npc.name} không ở vùng này trong đoạn hiện tại.`);
-      return;
-    }
-    const tx = found.tx;
-    const ty = found.ty;
-    global.EX.cave = null;
-    global.EX.x = (tx + 0.5) * T;
-    global.EX.y = (ty + 3.2) * T; // đứng cách Boss một khoảng an toàn, không sát hang/địch
-    global.EX.engagedPack = null;
-    if (global.EX.allies) global.EX.allies.forEach((a, i) => { a.x = global.EX.x + (i ? 60 : -60); a.y = global.EX.y + 30; });
-    const avgLv2 = Math.round((global.S.team || []).reduce((a, id) => a + (global.owned ? global.owned(id).lv : 5), 0) / Math.max(1, (global.S.team || []).length));
-    if (global.toast) global.toast(`🧭 Tới gần ${npc.name} (khuyến nghị đội Lv${chapterRec(st.chapter)}+, Boss Lv${bossLevelFor(npc)}, đội bạn Lv${avgLv2})${avgLv2 + 2 < chapterRec(st.chapter) ? ' — ⚠️ hơi vượt cấp, cân nhắc luyện thêm!' : ''}`);
   }
 
   function openStoryJournal(tab = 'chapters') {
@@ -847,7 +880,7 @@
             return `<div style="padding:8px 10px;border-radius:9px;background:${cur ? 'rgba(56,189,248,.14)' : 'rgba(255,255,255,.04)'};border:1px solid ${cur ? '#38bdf8' : 'rgba(255,255,255,.08)'};font-size:11.5px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#64748b'}">${done ? '✅' : cur ? '🔥' : '🔒'} Ch.${c.ch}: ${c.title}</b>
-                ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : `<button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Tới Boss</button>`}
+                ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : cur ? '<span style="font-size:10px;color:#fda4af">🧭 Sào huyệt: ' + bossLair(c.ch).place + ' (' + bossLair(c.ch).dir + ') — tự lần theo manh mối</span>' : ''}
               </div>
               <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${chapterRec(c.ch)}+ (Boss Lv${chapterRec(c.ch) + 1}) • ${c.mechanic}<br>${done ? '🏆 Bảo vật đã nhận: ' + chapterRelic(c.ch).icon + ' <b style="color:#ffd34d">' + chapterRelic(c.ch).name + '</b>' : '🎁 Thắng Boss nhận bảo vật: ' + chapterRelic(c.ch).icon + ' ' + chapterRelic(c.ch).name}</div>
             </div>`;
@@ -864,7 +897,7 @@
               <div><b style="color:${introduced ? '#fff' : '#64748b'}">${introduced ? n.name : '🔒 Chưa gặp'}</b> <span style="color:#86efac;font-size:10px">${introduced ? 'Bậc ' + n.tier + ' • Lv.' + n.level : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
               <div style="display:flex;gap:4px">
                 ${supportNow ? `<button class="btn" style="padding:3px 7px;font-size:10px" onclick="StorySys.toggleCompanion('${n.id}');StorySys.openJournal('allies')">${active ? '👋 Trả pet' : '🤝 Mượn đoạn này'}</button>` : ''}
-                ${introduced ? `<button class="btn ghost" style="padding:3px 7px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭</button>` : ''}
+
               </div>
             </div>
             <div style="color:#94a3b8;margin-top:2px">${introduced ? '🐾 ' + n.partner + ' • Hỗ trợ mượn pet: Chương ' + (supportChapters(n).join(', ') || 'chỉ gợi ý') : 'Chưa tới đoạn của NPC này.'}</div>
@@ -880,7 +913,7 @@
           return `<div style="padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid ${isE ? 'rgba(239,68,68,.35)' : 'rgba(250,204,21,.35)'};font-size:11.5px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
               <div><b style="color:${introduced ? (isE ? '#fda4af' : '#fde047') : '#64748b'}">${introduced ? (isE ? '⚔️' : '🌟') + ' ' + n.name : '🔒 Chưa lộ diện'}</b> <span style="color:#cbd5e1;font-size:10px">${introduced ? 'Lv.' + n.level + (def ? ' ✅' : '') : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
-              ${introduced ? `<button class="btn ghost" style="padding:3px 8px;font-size:10px" onclick="StorySys.warp('${n.id}')">🧭 Săn tìm</button>` : ''}
+              ${introduced && CHAPTER_BOSS[st.chapter] === n.id ? '<span style="font-size:10px;color:#fda4af">🧭 ' + bossLair(st.chapter).place + ' — ' + bossLair(st.chapter).dir + '</span>' : ''}
             </div>
             <div style="color:#94a3b8;margin-top:2px">${introduced ? n.role + ' • 🐾 ' + n.partner : 'Chưa tới đoạn của NPC này.'}</div>
           </div>`;
@@ -925,6 +958,7 @@
     npcById: (id) => getNpcById(id),
     bossTeamFor: (id, ch) => bossTeamFor(getNpcById(id), ch),
     chapterRelic: (ch) => chapterRelic(ch || ensureStoryState().chapter),
+    bossLair: (ch) => bossLair(ch || ensureStoryState().chapter),
     supportNpcs: (ch) => getStoryData().npcs.filter((n) => isSupportSegment(n, ch || ensureStoryState().chapter)),
     warp: warpToNpc,
     openJournal: openStoryJournal,

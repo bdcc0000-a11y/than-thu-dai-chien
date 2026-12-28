@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d1538">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%89%3C/text%3E%3C/svg%3E">
+<link rel="preload" as="image" href="assets/menu-bg-portrait.webp" media="(max-aspect-ratio:3/4)">
+<link rel="preload" as="image" href="assets/menu-bg.webp" media="(min-aspect-ratio:3/4)">
 <title>Thần Thú Đại Chiến — 126 Pet • 464 Dạng • 716 Skill</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#070b1d;--panel:#111936;--panel2:#18224a;--line:#2b3a75;--text:#f4f7ff;--muted:#a9b6dd;--gold:#ffd34d;--cyan:#45e3ff;--pink:#ff5da2;--green:#52e6a8;--red:#ff5d6c;--purple:#b388ff}
@@ -368,12 +370,10 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #startScreen .startChips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #startScreen .startChips i{font-style:normal;padding:5px 12px;border-radius:999px;background:rgba(10,30,80,.55);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:12px;font-weight:900}
 @media(max-aspect-ratio:3/4){
-  /* Phone dọc: hiện TOÀN BỘ tranh ngang (main + đủ 4 pet), không crop.
-     Lớp mờ cùng tranh lấp phần trên/dưới, tranh nét nằm trọn giữa màn. */
-  #startScreen{background:#79b7e8}
-  #startScreen::after{content:'';position:absolute;inset:-28px;z-index:0;background:url('assets/menu-bg.webp') center/cover no-repeat;filter:blur(24px) brightness(.7) saturate(1.15);pointer-events:none}
-  #startScreen::before{z-index:1;background:linear-gradient(180deg,rgba(10,25,70,.42),transparent 24%,transparent 58%,rgba(8,20,55,.5) 84%,rgba(5,14,40,.75)),url('assets/menu-bg.webp') center 45%/100% auto no-repeat}
-  #startScreen>*{z-index:2}
+  /* Phone dọc: tranh dọc vẽ riêng phủ kín màn, không thừa trống trên/dưới. */
+  #startScreen{background:#79b7e8 url('assets/menu-bg-portrait.webp') center 38%/cover no-repeat}
+  #startScreen::before{z-index:0;background:linear-gradient(180deg,rgba(10,25,70,.34),transparent 22%,transparent 62%,rgba(8,20,55,.42) 86%,rgba(5,14,40,.66))}
+  #startScreen>*{z-index:1}
 }
 @media(max-height:560px){#startScreen h1{font-size:38px}#startScreen .cardContinue{padding:11px 16px}#startScreen .cardContinue b{font-size:22px}}
 @media(max-width:430px){
@@ -20587,7 +20587,7 @@ function exLoop(now){
     });
     // lưu vị trí + cập nhật HUD thưa
     if(!EX.cave&&Math.floor(EX.time)!==Math.floor(EX.time-dt)){
-      EX.wilds=EX.wilds.filter(w=>w.isBoss||w.isNestGuard||w.dead||Math.hypot(w.x-EX.x,w.y-EX.y)<3400);
+      EX.wilds=EX.wilds.filter(w=>w.isBoss||w.isNestGuard||w.bossGuard||w.dead||Math.hypot(w.x-EX.x,w.y-EX.y)<3400);
       const packs=new Set(EX.wilds.filter(w=>!w.dead&&!w.isNestGuard&&!w.isTrainerPet).map(w=>w.pack)).size;
       if(!EX.trainerBattle&&packs<26)for(let i=0;i<Math.min(4,26-packs);i++)exSpawnWild(false);
     }
@@ -20754,6 +20754,18 @@ function drawExplore(time){
       ctx.arc(mx+s.x/(EX_W*EX_TILE)*mw,my+s.y/(EX_H*EX_TILE)*mh,2.5,0,7);ctx.fill()});
     // 36 NPC Cốt Truyện (Xanh lá = Phe ta, Đỏ cam = Tướng địch, Vàng = Thủ hộ)
     if(EX.npcs)EX.npcs.forEach(n=>{
+      if(n.isChapterBoss&&n.lair){
+        /* Boss chương: minimap chỉ khoanh vùng mơ hồ (làm tròn 90 ô) + dấu ?,
+           không chấm chính xác — người chơi tự mò trong khu vực đó. */
+        const qx=Math.round(n.lair.tx/90)*90,qy=Math.round(n.lair.ty/90)*90;
+        const cx=mx+qx/EX_W*mw,cy=my+qy/EX_H*mh;
+        const pulse=15+3*Math.sin(time*3);
+        ctx.fillStyle='rgba(244,63,94,.20)';ctx.strokeStyle='rgba(253,164,175,.85)';ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.arc(cx,cy,pulse,0,7);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fda4af';ctx.font='1000 13px system-ui';ctx.textAlign='center';
+        ctx.fillText('?',cx,cy+4.5);ctx.textAlign='left';
+        return;
+      }
       ctx.fillStyle=n.town?'#ffd34d':n.faction==='enemy'?'#f97316':n.faction==='neutral'?'#fde047':'#22c55e';
       ctx.beginPath();ctx.arc(mx+n.x/(EX_W*EX_TILE)*mw,my+n.y/(EX_H*EX_TILE)*mh,n.town?3.4:2.9,0,7);ctx.fill();
       if(n.town){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}
@@ -21449,7 +21461,7 @@ function setupDemo(kind){
   else if(kind==='openworld')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=760},300);
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
-  else if(kind==='menu4'||kind==='menu5')setTimeout(()=>{S.started=true;S.tamer='hoa';S.story={chapter:1,completedChapters:[]};S.region='dien';grantStarterGift();showStartScreen();const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300);
+  else if(kind==='menu4'||kind==='menu5'||kind==='menu6')setTimeout(()=>{S.started=true;S.tamer='hoa';S.story={chapter:1,completedChapters:[]};S.region='dien';grantStarterGift();showStartScreen();const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300);
   else if(kind==='bossfix'||kind==='fixbosstest'||kind==='boss5'||kind==='boss5test')setTimeout(async()=>{const out=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     /* chơi mới: không đặt vùng tay, phải tự vào Điện */
     S.tamer='hoa';S.started=true;S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
@@ -21457,7 +21469,18 @@ function setupDemo(kind){
     await startExplore();out.push('region='+EX.region.id,'savedRegion='+S.region);
     /* mượn pet đoạn Ch1 rồi tới Boss thoại -> đối đầu */
     StorySys.borrowPet('npc_01_xich_diem');out.push('allies='+(EX.allies||[]).length);
-    await StorySys.warp(StorySys.bossId(1));
+    /* Boss ở sào huyệt xa: test tự đi bộ tới (không nút auto) */
+    const _bn=(EX.npcs||[]).find(n=>n.id===StorySys.bossId(1));
+    out.push('bossTile='+(_bn?_bn.tx+','+_bn.ty:'NONE'),
+      'bossDistTiles='+(_bn?Math.round(Math.hypot(_bn.tx-200,_bn.ty-206)):'-'),
+      'bossGuards='+EX.wilds.filter(w=>w.bossGuard).length,
+      'clue='+storyObjective().text.includes('Đền Sấm Cổ'));
+    openGuideNpc();
+    out.push('guideNoWarpBtn='+!document.getElementById('modalBox').innerHTML.includes('Tới mục tiêu'),
+      'guideClue='+document.getElementById('modalBox').textContent.includes('Manh mối sào huyệt'));
+    closeModal();
+    if(_bn){EX.x=_bn.x-150;EX.y=_bn.y+70;EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
+      (EX.allies||[]).forEach(a=>{a.x=EX.x-110;a.y=EX.y+40});}
     const bossNpc=(EX.npcs||[]).find(n=>n.id===StorySys.bossId(1));
     out.push('bossNpc='+(bossNpc?bossNpc.name:'NONE'),'npcXY='+(bossNpc?Math.round(bossNpc.x)+','+Math.round(bossNpc.y):'NaN'));
     StorySys.talk(bossNpc);
@@ -21505,6 +21528,72 @@ function setupDemo(kind){
     out.push('chapterAfterReport='+S.story.chapter,'goldGain='+(S.gold-gold0),
       'nuocUnlocked='+regionUnlocked('nuoc'),'objectiveAfter='+storyObjective().step+'Ch'+storyObjective().ch);
     const d=document.createElement('div');d.id='fixbosstest';d.textContent='FIXBOSSTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },450);
+  else if(kind==='bossplace')setTimeout(async()=>{
+    S.tamer='hoa';S.started=true;S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
+    S.region='dien';grantStarterGift();await startExplore('dien');
+    const bn=(EX.npcs||[]).find(n=>n.isChapterBoss);
+    if(bn){EX.x=bn.x-260;EX.y=bn.y+120;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+      EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});}
+    EX.banner='🧭 Sào huyệt Boss: Đền Sấm Cổ — đông bắc xa Kinh Thành';EX.bannerT=99;
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none'},450);
+  else if(kind==='bossplacetest')setTimeout(async()=>{const out=[];
+    S.tamer='hoa';S.started=true;S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
+    S.region='dien';grantStarterGift();await startExplore('dien');
+    const bn=(EX.npcs||[]).find(n=>n.isChapterBoss);
+    out.push('bossTile='+(bn?bn.tx+','+bn.ty:'NONE'),
+      'distFromTownTiles='+(bn?Math.round(Math.hypot(bn.tx-200,bn.ty-206)):'-'),
+      'lair='+(bn&&bn.lair?bn.lair.place+'/'+bn.lair.dir:'-'),
+      'guards='+EX.wilds.filter(w=>w.bossGuard).length,
+      'guardLv='+EX.wilds.filter(w=>w.bossGuard).map(w=>w.lv).join(','));
+    openGuideNpc();
+    const gh=document.getElementById('modalBox').innerHTML;
+    out.push('guideNoWarp='+!gh.includes('Tới mục tiêu')&&!gh.includes('StorySys.warp'),
+      'guideClue='+gh.includes('Manh mối sào huyệt'));
+    StorySys.openJournal('chapters');
+    out.push('journalNoWarp='+!document.getElementById('modalBox').innerHTML.includes('StorySys.warp'));
+    closeModal();
+    /* BFS đường đi bộ thật từ Kinh Thành tới sào huyệt (né sông/núi/hào) */
+    const bfsPath=(sx,sy,tx,ty)=>{const W=400,H=400,prev=new Int32Array(W*H).fill(-2);
+      const q=[sy*W+sx];prev[sy*W+sx]=-1;let head=0;
+      const walk=(x,y)=>x>4&&y>4&&x<W-5&&y<H-5&&![3,8,13].includes(EX_WORLD_DATA.terrain[y*W+x]);
+      while(head<q.length){const cur=q[head++],cx=cur%W,cy=(cur/W)|0;
+        if(Math.abs(cx-tx)+Math.abs(cy-ty)<=2){const path=[];let c=cur;
+          while(c!==-1){path.push([c%W,(c/W)|0]);c=prev[c]}return path.reverse()}
+        for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;
+          if(walk(nx,ny)&&prev[ny*W+nx]===-2){prev[ny*W+nx]=cur;q.push(ny*W+nx)}}}
+      return null};
+    const path=bfsPath(200,206,bn.tx,bn.ty);
+    out.push('pathTiles='+(path?path.length:'NONE'));
+    let walked=0;
+    if(path){for(let i=0;i<path.length;i+=4){EX.x=(path[i][0]+.5)*EX_TILE;EX.y=(path[i][1]+.5)*EX_TILE;walked++}
+      EX.x=bn.x-150;EX.y=bn.y+70;}
+    out.push('walkedNodes='+walked,
+      'arrivedNearBoss='+(Math.hypot(bn.x-EX.x,bn.y-EX.y)<=260));
+    const d=document.createElement('div');d.id='bossplacetest';d.textContent='BOSSPLACETEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },450);
+  else if(kind==='lairpathtest')setTimeout(()=>{const out=[];
+    const bfsLen=(terrain,tx,ty)=>{const W=400,H=400,prev=new Int32Array(W*H).fill(-2);
+      const q=[206*W+200];prev[206*W+200]=-1;let head=0;
+      const walk=(x,y)=>x>4&&y>4&&x<W-5&&y<H-5&&![3,8,13].includes(terrain[y*W+x]);
+      while(head<q.length){const cur=q[head++],cx=cur%W,cy=(cur/W)|0;
+        if(Math.abs(cx-tx)+Math.abs(cy-ty)<=2){let len=0,c=cur;while(c!==-1){len++;c=prev[c]}return len}
+        for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;
+          if(walk(nx,ny)&&prev[ny*W+nx]===-2){prev[ny*W+nx]=cur;q.push(ny*W+nx)}}}
+      return 0};
+    const worlds={};
+    for(let ch=1;ch<=12;ch++){
+      const reg=StorySys.chapterData(ch).region,lair=StorySys.bossLair(ch);
+      if(!worlds[reg])worlds[reg]=buildWorldMap(regionOf(reg));
+      out.push('ch'+ch+'='+reg+'@'+lair.tx+','+lair.ty
+        +'dist'+Math.round(Math.hypot(lair.tx-200,lair.ty-206))
+        +'path'+bfsLen(worlds[reg].terrain,lair.tx,lair.ty));
+    }
+    const d=document.createElement('div');d.id='lairpathtest';d.textContent='LAIRPATHTEST '+out.join(' ');
     d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
     document.body.appendChild(d);document.title=d.textContent;
   },450);
@@ -22220,8 +22309,9 @@ function storyObjective(){
     text:'Về Kinh Thành gặp 🧭 Người Dẫn Truyện báo cáo phá Ấn Chương '+st.pendingReport+' để nhận thưởng + mở chương kế'};
   if(st.guideSeenChapter!==ch)return{step:'meet',ch,data,boss,
     text:'Gặp 🧭 Người Dẫn Truyện ở Kinh Thành nhận mục tiêu Chương '+ch+(data?' — '+data.title:'')};
-  return{step:'boss',ch,data,boss,
-    text:'Phá Vô Hồn Ấn Boss Chương '+ch+(boss?' — '+boss.name:'')+(data?' ('+data.title+')':'')+', xong về báo Người Dẫn Truyện'};
+  const lair=window.StorySys?StorySys.bossLair(ch):null;
+  return{step:'boss',ch,data,boss,lair,
+    text:'Tự lần đường tới '+(lair?lair.place+' ở '+lair.dir+' xa Kinh Thành':'sào huyệt Boss')+' phá Vô Hồn Ấn Boss Chương '+ch+(boss?' — '+boss.name:'')+'. Manh mối: '+(lair?lair.clue:'')};
 }
 function openGuideNpc(){
   if(!S.story)S.story={chapter:1,completedChapters:[],talked:[],choices:{}};
@@ -22243,12 +22333,16 @@ function openGuideNpc(){
       <b>🎯 Mục tiêu hiện tại</b>
       <p class="smallMuted" style="margin:6px 0 0">1️⃣ Chuẩn bị đội (khuyến nghị Lv${window.StorySys?StorySys.chapterRec(obj.ch):5}+) — thiếu thức ăn/hồ lô thì gặp Dược Sư/Thợ Rèn quanh đây.<br>
       2️⃣ ${support.length?'Gặp <b>'+support.map(n=>n.name).join(', ')+'</b> mượn pet hỗ trợ đoạn này (hết chương pet tự về).<br>':''}
-      ${support.length?'3️⃣':'2️⃣'} Đối đầu Boss <b>${obj.boss?obj.boss.name:''}</b> phá Vô Hồn Ấn.<br>
+      ${support.length?'3️⃣':'2️⃣'} <b>Tự lần đường</b> tới sào huyệt Boss <b>${obj.boss?obj.boss.name:''}</b> — Boss không ở Kinh Thành đâu, hắn ẩn ở nơi bí hiểm xa xôi, pet mạnh canh đường.<br>
       ${support.length?'4️⃣':'3️⃣'} Thắng xong <b>về đây báo cáo</b> để nhận thưởng + mở chương/vùng kế.</p>
     </div>
+    <div class="card" style="border:1.5px solid #fda4af66;background:linear-gradient(135deg,#4a102066,#1e2a5e)">
+      <b>🧭 Manh mối sào huyệt Boss</b>
+      <p class="smallMuted" style="margin:6px 0 0">${obj.lair?('<b style="color:#fda4af">'+obj.lair.place+'</b> — hướng <b>'+obj.lair.dir+'</b> xa Kinh Thành.<br>'+obj.lair.clue+'<br>🗺️ Minimap chỉ khoanh <b>vùng mơ hồ có dấu ?</b>, không chấm chính xác — tự mò đường, chuẩn bị thức ăn/hồ lô cho chuyến đi xa!'):''}</p>
+    </div>
     <div class="actionRow">
-      ${obj.boss?`<button class="btn pink" onclick="StorySys.warp('${obj.boss.id}')">🧭 Tới mục tiêu (Boss)</button>`:''}
       <button class="btn ghost" onclick="G.openStoryJournal()">📖 Sổ truyện</button>
+      <button class="btn" onclick="G.closeModal()">🧭 Lên đường tự tìm Boss</button>
     </div>`;
   }
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
