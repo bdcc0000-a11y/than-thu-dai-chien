@@ -26,6 +26,8 @@
     if (!Array.isArray(st.recruited)) st.recruited = [];
     if (!Array.isArray(st.activeAllies)) st.activeAllies = [];
     if (!Array.isArray(st.defeated)) st.defeated = [];
+    if (!Array.isArray(st.relics)) st.relics = [];
+    (st.completedChapters || []).forEach((c) => { if (!st.relics.includes(c)) st.relics.push(c); });
     if (!Array.isArray(st.talked)) st.talked = [];
     if (!st.choices) st.choices = {};
     if (!Array.isArray(st.completedChapters)) {
@@ -107,6 +109,16 @@
   // Cấp khuyến nghị từng chương — Boss chương = khuyến nghị +1, đội đúng tiến trình
   // không cần pet mượn vẫn thắng được; pet mượn chỉ là hỗ trợ.
   const CHAPTER_REC = [5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38];
+  // Bảo vật chương: thắng Boss nhận Ấn chương, đủ Ấn mới qua màn/chương kế.
+  const CHAPTER_RELICS = [
+    { icon: '⚡', name: 'Lôi Ấn Đền Sấm' }, { icon: '💧', name: 'Ấn Thác Trời' },
+    { icon: '🌸', name: 'Ấn Anh Đào Lụa' }, { icon: '🔦', name: 'Ấn Hải Đăng Bão' },
+    { icon: '🏜️', name: 'Ấn Kim Tự Tháp Bão Cát' }, { icon: '🌿', name: 'Ấn Đền Cổ Rêu Ngọc' },
+    { icon: '🐉', name: 'Ấn Thác Hóa Rồng' }, { icon: '🌙', name: 'Ấn Đỉnh Trăng Khuyết' },
+    { icon: '🔥', name: 'Ấn Long Vực Hỏa' }, { icon: '🌊', name: 'Ấn Long Vực Thủy' },
+    { icon: '🌳', name: 'Ấn Long Vực Mộc' }, { icon: '🌑', name: 'Ấn Hư Không Chi Đỉnh' },
+  ];
+  function chapterRelic(ch) { return CHAPTER_RELICS[Math.max(1, Math.min(12, ch || 1)) - 1]; }
   function chapterRec(ch) { return CHAPTER_REC[Math.max(1, Math.min(12, ch || 1)) - 1]; }
   function bossLevelFor(npc) {
     const st = ensureStoryState();
@@ -184,6 +196,9 @@
       // Chỉ NPC thật sự liên quan đoạn hiện tại mới xuất hiện: Boss chương,
       // người cho mượn pet đoạn này, NPC lựa chọn của chương, Hắc Khôi lộ diện.
       // NPC đoạn cũ không đứng đông ở trung tâm nữa — gặp lại khi truyện gọi tên.
+      const bossDone = CHAPTER_BOSS[st.chapter] === n.id
+        && (st.completedChapters.includes(st.chapter) || st.pendingReport === st.chapter);
+      if (bossDone) return; // Boss chương đã phá Ấn: biến mất, không đánh lại vòng vòng
       const relevant = CHAPTER_BOSS[st.chapter] === n.id || isSupportSegment(n, st.chapter)
         || (n.storyChoice && CHOICE_CHAPTER[n.storyChoice.flag] === st.chapter)
         || n.id === 'npc_20_hac_khoi';
@@ -247,6 +262,7 @@
 
   function updateStoryLoop(EX, dt) {
     if (!EX) return;
+    if (EX.bossBattle) updateBossBattle(EX, dt);
     // Animate NPCs
     if (EX.npcs) EX.npcs.forEach((n) => { n.animT += dt; });
 
@@ -360,6 +376,109 @@
     ctx.restore();
   }
 
+
+  // Boss chương có đội 5 pet như người chơi: 4 pet đội tung lần lượt,
+  // pet chủ lực của Boss ra cuối. Cấp/bậc/phẩm chất tăng theo chương.
+  const REGION_ELEM = { dien: 'Lôi', nuoc: 'Thủy', cay: 'Mộc', tho: 'Nham', bang: 'Băng', am: 'Ám', hoa: 'Hỏa' };
+  const TIER_NAMES = ['Thường', 'Tinh anh', 'Hoàn hảo', 'Siêu cấp'];
+  function seededRand(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+  }
+  function bossTeamFor(npc, ch) {
+    const chapter = ch || ensureStoryState().chapter;
+    const bossLv = bossLevelFor(npc);
+    const cur = chapterData(chapter);
+    const elem = REGION_ELEM[cur && cur.region] || npc.element;
+    const rarities = chapter <= 2 ? ['R', 'R', 'R', 'SR']
+      : chapter <= 5 ? ['R', 'SR', 'SR', 'SR']
+      : chapter <= 8 ? ['SR', 'SR', 'SR', 'SSR'] : ['SR', 'SSR', 'SSR', 'SSR'];
+    const lvOff = [-3, -2, -2, -1];
+    const tiers = [0, 1, 1, chapter >= 7 ? 2 : 1];
+    const rng = seededRand(npc.id + ':ch' + chapter);
+    const used = new Set([npc.petId]);
+    const team = rarities.map((rar, i) => {
+      let pool = (global.PETS || []).filter((x) => x._elem === elem && x._rar === rar && !used.has(x.id));
+      if (!pool.length) pool = (global.PETS || []).filter((x) => x._rar === rar && !used.has(x.id));
+      if (!pool.length) pool = (global.PETS || []).filter((x) => !used.has(x.id));
+      const pet = pool[Math.floor(rng() * pool.length)] || (global.PETS || [])[0];
+      used.add(pet.id);
+      return { petId: pet.id, name: pet.name, rar: pet._rar, elem: pet._elem,
+        lv: Math.max(2, bossLv + lvOff[i]), tier: tiers[i], main: false };
+    });
+    const mainPet = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || {};
+    team.push({ petId: npc.petId, name: mainPet.name || npc.partner, rar: mainPet._rar || 'SSR',
+      elem: mainPet._elem || npc.element, lv: bossLv,
+      tier: chapter >= 10 ? 3 : chapter >= 5 ? 2 : 1, main: true });
+    return team;
+  }
+  function spawnBossTeamPet() {
+    const EX = global.EX;
+    const b = EX && EX.bossBattle;
+    if (!b) return;
+    const entry = b.team[b.idx];
+    const petObj = (global.PET_BY_ID && global.PET_BY_ID[entry.petId]) || (global.PETS && global.PETS[0]);
+    const stCh = b.chapter;
+    const stage = Math.min(petObj.stages.length - 1, entry.lv >= 21 ? 3 : entry.lv >= 13 ? 2 : entry.lv >= 6 ? 1 : 0);
+    const star = entry.main ? (stCh >= 9 ? 2 : stCh >= 5 ? 1 : 0) : (stCh >= 9 ? 1 : 0);
+    const bossX = Math.max(EX.x + 130, Math.min(b.npcX + 70, EX.x + 260));
+    const u = global.exMakeUnit('enemy', petObj.id, entry.lv, stage, star, bossX, b.npcY + 18, entry.main);
+    const tierMul = [0.92, 1, 1.14, 1.32][entry.tier] || 1;
+    u.tier = entry.tier;
+    if (entry.main) {
+      const hpMul = [0.36, 1.15, 0.85, 1.0, 0.92, 0.90, 0.88, 1.05, 0.74, 0.82, 0.72, 0.78][stCh - 1] || 0.8;
+      u.maxHp = Math.round(u.maxHp * hpMul * tierMul);
+      u.atk = Math.round(u.atk * (stCh <= 2 ? 0.78 : stCh <= 6 ? 0.85 : 0.92) * tierMul);
+      u.isBoss = true; u.isRare = true;
+      u.storyNpcId = b.npc.id; u.storyNpcName = b.npc.name;
+    } else {
+      u.maxHp = Math.round(u.maxHp * (stCh <= 2 ? 0.5 : 0.58) * tierMul);
+      u.atk = Math.round(u.atk * 0.68 * tierMul);
+      u.isBoss = false; u.isRare = entry.rar === 'SSR';
+    }
+    u.hp = u.maxHp;
+    u.isBossTeamPet = true;
+    u.bossTeamIdx = b.idx; u.bossTeamSize = b.team.length;
+    u.pack = [u]; u.engaged = true;
+    EX.wilds.push(u);
+    EX.engagedPack = [u];
+    b.current = u; b.spawnT = 0;
+    const act = global.exActive && global.exActive();
+    if (act) act.engaged = true;
+    EX.banner = entry.main
+      ? `👑 PET CHỦ LỰC CUỐI (5/5): ${petObj.name} Lv${entry.lv}!`
+      : `👑 ${b.npc.name} tung pet ${b.idx + 1}/5: ${petObj.name} Lv${entry.lv} (${entry.rar} • ${TIER_NAMES[entry.tier]})`;
+    EX.bannerT = 2.2;
+    if (global.updateExButtons) global.updateExButtons();
+  }
+  function endBossBattle(fled) {
+    const EX = global.EX;
+    const b = EX && EX.bossBattle;
+    if (!b) return;
+    if (b.current && !b.current.dead) { b.current.dead = true; b.current.deathT = 2; }
+    EX.bossBattle = null;
+    EX.engagedPack = null;
+    (EX.pets || []).forEach((x) => { x.engaged = false; });
+    if (fled) { EX.banner = `💨 Rời trận Boss ${b.npc.name} — quay lại khiêu chiến đội 5 pet sau nhé!`; EX.bannerT = 2.6; }
+    if (global.updateExButtons) global.updateExButtons();
+  }
+  function updateBossBattle(EX, dt) {
+    const b = EX.bossBattle;
+    if (!b) return;
+    if ((EX.pets || []).length && EX.pets.every((x) => x.dead)) { endBossBattle(false); return; }
+    if (b.current && b.current.dead) {
+      b.current = null; b.idx++; b.spawnT = 0.85;
+      if (b.idx >= b.team.length) { EX.bossBattle = null; return; }
+    }
+    if (!b.current) {
+      b.spawnT -= dt;
+      if (b.spawnT <= 0) spawnBossTeamPet();
+      return;
+    }
+    if (Math.hypot(EX.x - b.npcX, EX.y - b.npcY) > 860) endBossBattle(true);
+  }
+
   // Trigger a real scaled Boss Duel against an Enemy / Guardian NPC!
   function startNpcDuel(npc) {
     const EX = global.EX;
@@ -382,31 +501,14 @@
       if (d < 620) { const a = Math.atan2(w.y - EX.y, w.x - EX.x) || 0; w.x = EX.x + Math.cos(a) * 900; w.y = EX.y + Math.sin(a) * 900; w.engaged = false; }
     });
 
-    const petObj = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || (global.PETS && global.PETS[0]);
     const stCh = ensureStoryState().chapter;
-    const bossLv = bossLevelFor(npc);
-    const stage = Math.min(petObj.stages.length - 1, bossLv >= 21 ? 3 : bossLv >= 13 ? 2 : bossLv >= 6 ? 1 : 0);
-    const star = stCh >= 9 ? 2 : stCh >= 5 ? 1 : 0;
-    const bossX = Math.max(EX.x + 130, Math.min(npcX + 70, EX.x + 260));
-    const boss = global.exMakeUnit('enemy', petObj.id, bossLv, stage, star, bossX, npcY + 18, true);
-    // Boss chương không còn là tường: giảm phình khổng lồ theo chương, đội đúng
-    // tiến trình (không pet mượn) thắng khoảng 50-80% theo mô phỏng.
-    const hpMul = [0.36, 1.15, 0.85, 1.0, 0.92, 0.90, 0.88, 1.05, 0.74, 0.82, 0.72, 0.78][stCh - 1] || 0.8;
-    boss.maxHp = Math.round(boss.maxHp * hpMul); boss.hp = boss.maxHp;
-    boss.atk = Math.round(boss.atk * (stCh <= 2 ? 0.78 : stCh <= 6 ? 0.85 : 0.92));
-    boss.isBoss = true;
-    boss.isRare = true;
-    boss.storyNpcId = npc.id;
-    boss.storyNpcName = npc.name;
-    boss.pack = [boss];
-    EX.wilds.push(boss);
-    EX.engagedPack = [boss];
-    boss.engaged = true;
-    const act = global.exActive && global.exActive();
-    if (act) act.engaged = true;
-
-    EX.banner = `⚔️ ĐỐI ĐẦU ${npc.name.toUpperCase()} — PHÁ VÔ HỒN ẤN!`;
+    const team = bossTeamFor(npc, stCh);
+    EX.bossBattle = { npc, chapter: stCh, team, idx: 0, current: null, spawnT: 0, npcX, npcY };
+    spawnBossTeamPet();
+    EX.banner = `⚔️ ĐỐI ĐẦU ${npc.name.toUpperCase()} — ĐỘI 5 PET, PHÁ VÔ HỒN ẤN!`;
     EX.bannerT = 2.8;
+    const first = EX.bossBattle && EX.bossBattle.current;
+    if (first) setTimeout(() => { if (global.EX && global.EX.bossBattle && global.EX.bossBattle.idx === 0) { global.EX.banner = `👑 ${npc.name} tung pet 1/5: ${first.pet.name} Lv${first.lv}!`; global.EX.bannerT = 2; } }, 2900);
     if (global.AudioSys) global.AudioSys.sfx('crit');
     if (global.updateExButtons) global.updateExButtons();
   }
@@ -414,6 +516,7 @@
   // Hạ Boss của đúng chương hiện tại mới qua chương; đánh lại/tiểu boss không nhảy chương.
   function onEnemyDefeated(u) {
     if (!u || !u.storyNpcId) return;
+    if (global.EX) global.EX.bossBattle = null; // hạ pet chủ lực cuối mới tới đây
     const st = ensureStoryState();
     const npc = getNpcById(u.storyNpcId);
     if (!st || !npc) return;
@@ -421,11 +524,15 @@
     if (firstDefeat) st.defeated.push(npc.id);
 
     const completedNow = CHAPTER_BOSS[st.chapter] === npc.id && !st.completedChapters.includes(st.chapter);
+    const doneChRef = st.chapter;
     if (completedNow) {
       const doneCh = st.chapter;
       st.completedChapters.push(doneCh);
       st.dongTam = Math.min(100, (st.dongTam || 50) + 8);
-      st.pendingReport = doneCh; // về báo Người Dẫn Truyện ở Kinh Thành mới nhận thưởng + mở chương kế
+      if (!Array.isArray(st.relics)) st.relics = [];
+      if (!st.relics.includes(doneCh)) st.relics.push(doneCh); // bảo vật/Ấn chương
+      st.pendingReport = doneCh; // về báo Người Dẫn Truyện nhận thưởng + mở chương/vùng kế
+      if (global.EX && global.EX.npcs) global.EX.npcs = global.EX.npcs.filter((n) => n.id !== npc.id);
       // Hết đoạn: pet mượn của chương này tự trở về với NPC kèm lời chia tay.
       if (st.borrowed && st.borrowed.chapter === doneCh) {
         const line = farewellLine(borrowedNpc(st) || npc, doneCh);
@@ -438,17 +545,45 @@
       if (global.save) global.save();
       if (global.renderRes) global.renderRes();
       if (global.EX) {
-        global.EX.banner = doneCh >= 12
-          ? '🏆 ĐÃ PHÁ ẤN VÔ HỒN ĐẾ! Về Kinh Thành báo Người Dẫn Truyện để nhận Đại Kết Cục!'
-          : `🏆 ĐÃ PHÁ ẤN BOSS CHƯƠNG ${doneCh}! Về Kinh Thành gặp 🧭 Người Dẫn Truyện báo cáo để mở chương kế!`;
-        global.EX.bannerT = 4.2;
+        const relic = chapterRelic(doneCh);
+        global.EX.banner = `🏆 NHẬN BẢO VẬT: ${relic.icon} ${relic.name}! Về Kinh Thành báo Người Dẫn Truyện để qua Chương ${Math.min(12, doneCh + 1)}!`;
+        global.EX.bannerT = 4.5;
       }
+      if (global.AudioSys) global.AudioSys.sfx('win');
     } else if (global.EX) {
       global.EX.banner = `🏆 ĐÃ PHÁ ẤN ${npc.name.toUpperCase()}!`;
       global.EX.bannerT = 3;
       if (global.save) global.save();
     }
-    setTimeout(() => { if (global.EX) openNpcDialogue(npc, true); }, 650);
+    setTimeout(() => {
+      if (!global.EX) return;
+      if (completedNow) showChapterReward(doneChRef, npc);
+      else openNpcDialogue(npc, true);
+    }, 650);
+  }
+
+  function showChapterReward(doneCh, npc) {
+    const box = document.getElementById('modalBox');
+    const wrap = document.getElementById('modalWrap');
+    if (!box || !wrap) return;
+    const relic = chapterRelic(doneCh);
+    const cur = chapterData(doneCh);
+    const next = chapterData(Math.min(12, doneCh + 1));
+    const gold = 800 + doneCh * 250;
+    box.innerHTML = `
+      <div style="text-align:center;padding:6px 2px">
+        <div style="font-size:54px;line-height:1.1">${relic.icon}</div>
+        <h3 style="margin:4px 0;color:#ffd34d;font-size:19px">🏆 NHẬN BẢO VẬT CHƯƠNG ${doneCh}</h3>
+        <div style="font-size:16px;font-weight:900;color:#fff">${relic.name}</div>
+        <p style="font-size:12.5px;color:#cbd5e1;line-height:1.55;margin:8px 0">
+          Đã hạ hết đội 5 pet của <b>${npc.name}</b>, phá Vô Hồn Ấn${cur ? ' — ' + cur.title : ''}.<br>
+          Boss chương này đã biến mất, <b>không phải đánh lại nữa</b>.<br>
+          ${doneCh < 12 ? `Về Kinh Thành gặp 🧭 <b>Người Dẫn Truyện</b> báo cáo để nhận <b>🪙 ${gold} gold</b> và mở <b>Chương ${doneCh + 1}${next ? ' — ' + next.title : ''}</b> cùng vùng kế.` : 'Về Kinh Thành gặp 🧭 Người Dẫn Truyện để nhận Đại Kết Cục!'}
+        </p>
+        <button class="btn pink" style="width:100%" onclick="G.warpTownNpc('guide')">🧭 Về Kinh Thành báo cáo — qua màn!</button>
+        <button class="btn ghost" style="width:100%;margin-top:6px" onclick="closeModal()">Ở lại khám phá, báo cáo sau</button>
+      </div>`;
+    wrap.classList.add('on');
   }
 
   function makeStoryChoice(npcId, optIdx) {
@@ -570,13 +705,27 @@
     }
 
     const bossHere = CHAPTER_BOSS[st.chapter] === npc.id;
+    const bossChapterDone = bossHere && (st.completedChapters.includes(st.chapter) || st.pendingReport === st.chapter);
+    let bossTeamHtml = '';
+    if ((isEnemy || bossHere) && global.PETS && !bossChapterDone) {
+      const team = bossTeamFor(npc, st.chapter);
+      bossTeamHtml = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,.1);border:1px solid rgba(248,113,113,.4);font-size:11.5px;line-height:1.55;color:#fecaca">
+        👑 <b>Đội 5 pet của Boss</b> (tung lần lượt, chủ lực ra cuối — hạ hết 5 mới qua chương):<br>
+        ${team.map((t, i) => `${i + 1}. ${t.main ? '👑 ' : ''}${t.name} Lv${t.lv} (${t.rar} • phẩm chất ${TIER_NAMES[t.tier]})`).join('<br>')}
+        <br>🍐 Pet của Boss <b>không bắt được bằng hồ lô</b>. Hạ mỗi pet, đội bạn hồi 12% máu.
+      </div>`;
+    }
     const cameoOnly = npc.id === 'npc_20_hac_khoi' && st.chapter < 12;
     const repeatBossLater = (npc.id === 'npc_22_xich_nha' || npc.id === 'npc_25_huyen_ta') && !inChapter;
-    const canDuel = !cameoOnly && !repeatBossLater && npc.id !== 'npc_35_tu_dai_co_long'
-      && npc.id !== 'npc_36_han_linh' && (bossHere || inChapter || defeated);
+    const canDuel = !cameoOnly && !repeatBossLater && !bossChapterDone && npc.id !== 'npc_35_tu_dai_co_long'
+      && npc.id !== 'npc_36_han_linh' && (bossHere || inChapter);
     if (isEnemy || (!isAlly && bossHere)) {
       if (canDuel) {
         actionHtml += `<button class="btn pink" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ ${bossHere ? 'Đối đầu Boss Chương ' + st.chapter + ' — Phá Vô Hồn Ấn!' : defeated ? 'Tái đấu Phá Ấn' : 'Khiêu chiến đoạn này'}</button>`;
+      } else if (bossChapterDone) {
+        const relic = chapterRelic(st.chapter);
+        actionHtml += `<div style="margin-top:6px;font-size:12px;color:#86efac">✅ Đã phá Ấn Chương ${st.chapter}, nhận bảo vật ${relic.icon} <b>${relic.name}</b>. Về Kinh Thành gặp 🧭 Người Dẫn Truyện báo cáo để mở chương/vùng kế — không đánh lại Boss này nữa.</div>
+        <button class="btn pink" style="width:100%;margin-top:6px" onclick="G.warpTownNpc('guide')">🧭 Về Kinh Thành báo cáo</button>`;
       } else {
         actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#fda4af">👁️ Hắn chỉ lộ diện ở đoạn này, chưa tới lúc đối đầu. Hãy lo Boss Chương ${st.chapter} trước.</div>`;
       }
@@ -613,6 +762,7 @@
         ${npc.skill ? `⚡ <b>Kỹ năng:</b> ${npc.skill}` : ''}
         ${npc.mechanic ? `🔥 <b>Cơ chế Boss:</b> ${npc.mechanic}` : ''}
       </div>
+      ${bossTeamHtml}
       ${actionHtml}
       <button class="btn ghost" style="width:100%;margin-top:6px" onclick="closeModal()">Đóng</button>
     `;
@@ -699,7 +849,7 @@
                 <b style="color:${done ? '#4ade80' : cur ? '#ffd34d' : '#64748b'}">${done ? '✅' : cur ? '🔥' : '🔒'} Ch.${c.ch}: ${c.title}</b>
                 ${locked ? '<span style="font-size:10px;color:#64748b">Qua Ch.' + (c.ch - 1) + ' để mở</span>' : `<button class="btn ghost" style="padding:3px 8px;font-size:10.5px" onclick="StorySys.warp('${chNpc.id}')">🧭 Tới Boss</button>`}
               </div>
-              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${chapterRec(c.ch)}+ (Boss Lv${chapterRec(c.ch) + 1}) • ${c.mechanic}</div>
+              <div style="color:#94a3b8;margin-top:3px">Boss: ${c.boss} • Khuyến nghị đội Lv${chapterRec(c.ch)}+ (Boss Lv${chapterRec(c.ch) + 1}) • ${c.mechanic}<br>${done ? '🏆 Bảo vật đã nhận: ' + chapterRelic(c.ch).icon + ' <b style="color:#ffd34d">' + chapterRelic(c.ch).name + '</b>' : '🎁 Thắng Boss nhận bảo vật: ' + chapterRelic(c.ch).icon + ' ' + chapterRelic(c.ch).name}</div>
             </div>`;
           }).join('')}
         </div>`;
@@ -773,6 +923,8 @@
     chapterData: (ch) => chapterData(ch || ensureStoryState().chapter),
     chapterRec: (ch) => chapterRec(ch || ensureStoryState().chapter),
     npcById: (id) => getNpcById(id),
+    bossTeamFor: (id, ch) => bossTeamFor(getNpcById(id), ch),
+    chapterRelic: (ch) => chapterRelic(ch || ensureStoryState().chapter),
     supportNpcs: (ch) => getStoryData().npcs.filter((n) => isSupportSegment(n, ch || ensureStoryState().chapter)),
     warp: warpToNpc,
     openJournal: openStoryJournal,

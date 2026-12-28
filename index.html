@@ -367,19 +367,26 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #startScreen .cardSetting{background:linear-gradient(180deg,#7dd3fc,#0284c7 60%,#0369a1)}
 #startScreen .startChips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #startScreen .startChips i{font-style:normal;padding:5px 12px;border-radius:999px;background:rgba(10,30,80,.55);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:12px;font-weight:900}
-@media(max-aspect-ratio:3/4){#startScreen{background-image:url('assets/menu-bg-portrait.webp');background-position:center 30%}}
+@media(max-aspect-ratio:3/4){
+  /* Phone dọc: hiện TOÀN BỘ tranh ngang (main + đủ 4 pet), không crop.
+     Lớp mờ cùng tranh lấp phần trên/dưới, tranh nét nằm trọn giữa màn. */
+  #startScreen{background:#79b7e8}
+  #startScreen::after{content:'';position:absolute;inset:-28px;z-index:0;background:url('assets/menu-bg.webp') center/cover no-repeat;filter:blur(24px) brightness(.7) saturate(1.15);pointer-events:none}
+  #startScreen::before{z-index:1;background:linear-gradient(180deg,rgba(10,25,70,.42),transparent 24%,transparent 58%,rgba(8,20,55,.5) 84%,rgba(5,14,40,.75)),url('assets/menu-bg.webp') center 45%/100% auto no-repeat}
+  #startScreen>*{z-index:2}
+}
 @media(max-height:560px){#startScreen h1{font-size:38px}#startScreen .cardContinue{padding:11px 16px}#startScreen .cardContinue b{font-size:22px}}
 @media(max-width:430px){
-  #startScreen{padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background-position:center 38%}
+  #startScreen{padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
   #startScreen .startTitle{margin-top:0}
-  #startScreen h1{font-size:40px;line-height:1.02}
-  #startScreen .startMenu{width:min(330px,88vw);gap:8px}
+  #startScreen h1{font-size:34px;line-height:1.02}
+  #startScreen .startMenu{width:min(300px,84vw);gap:7px}
   #startScreen .menuCard{border-width:2.5px;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.28),0 10px 20px rgba(0,0,0,.32),inset 0 2px 0 rgba(255,255,255,.55)}
-  #startScreen .cardContinue{padding:10px 16px;text-align:center}
-  #startScreen .cardContinue b{font-size:22px}
-  #startScreen .cardContinue span{font-size:12px}
-  #startScreen .menuRow{gap:8px}
-  #startScreen .menuRow .menuCard{padding:10px 8px;font-size:15.5px}
+  #startScreen .cardContinue{padding:8px 14px;text-align:center}
+  #startScreen .cardContinue b{font-size:20px}
+  #startScreen .cardContinue span{font-size:11.5px}
+  #startScreen .menuRow{gap:7px}
+  #startScreen .menuRow .menuCard{padding:8px 8px;font-size:14.5px}
 }
 #exTalkFab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
 #exTalkFab .fabName{display:block;font-size:8.5px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;margin-top:1px;white-space:nowrap}
@@ -20036,6 +20043,17 @@ function exKill(u,killer){
   u.hp=0;u.dead=true;u.deathT=0;
   EX.vfx.spawnSparks(u.x,u.y,u.pet.auraColors,22,180);
   exFloater(u.x,u.y-66,'💀 HẠ GỤC','#fda4af',true);
+  if(u.side==='enemy'&&u.isBossTeamPet&&!u.storyNpcId){
+    /* Pet trong đội 5 của Boss chương: hạ xong Boss tung pet kế, đội mình hồi 12% */
+    const ups=petExpGain(12+u.lv*2);
+    EX.pets.forEach(p=>{if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*.12))});
+    (EX.allies||[]).forEach(p=>{if(!p.dead)p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*.12))});
+    exFloater(u.x,u.y-92,'👑 Hạ pet '+((u.bossTeamIdx||0)+1)+'/5 của Boss! Đội hồi 12% máu','#fda4af',true);
+    if(ups.length)toast('⬆️ '+ups.join(' • '));
+    AudioSys.sfx('coin');save();renderRes();renderExPets();
+    if(u.pack&&u.pack.every(w=>w.dead)){EX.engagedPack=null}
+    updateExButtons();return;
+  }
   if(u.side==='enemy'&&u.isTrainerPet){
     /* Pet của NPC huấn luyện viên: không rơi đồ/không tính hạ thú hoang, chỉ EXP đấu tập */
     const ups=petExpGain(10+u.lv*2);
@@ -20079,6 +20097,7 @@ function exKill(u,killer){
     if(EX.pets.every(p=>p.dead)&&EX.trainerBattle){
       endTrainerBattle(false);
     }else if(EX.pets.every(p=>p.dead)){
+      if(EX.bossBattle){EX.banner='💀 Thua đội Boss! Về Kinh Thành hồi phục rồi khiêu chiến lại…';EX.bossBattle=null;EX.engagedPack=null}
       EX.banner='💀 Cả đội đã gục! Đang về Kinh Thành hồi phục đầy máu…';EX.bannerT=3;toast('💀 Cả đội đã gục — về Kinh Thành hồi phục. Gợi ý: hồi máu sớm hơn, tránh khu vượt cấp, mượn pet NPC đoạn này.');
       setTimeout(()=>{if(EX)exTeleportHome(true)},1400);
     }
@@ -20219,7 +20238,7 @@ function updateExButtons(){
   const target=EX.engagedPack?EX.engagedPack.find(w=>!w.dead):null;
   const stock=gourdStock().reduce((a,b)=>a+b,0);
   const capBtn=$('#exCapFab');
-  if(capBtn){capBtn.classList.toggle('on',!!(target&&target.hp/target.maxHp<.45&&stock>0));
+  if(capBtn){capBtn.classList.toggle('on',!!(target&&!isUncapturable(target)&&target.hp/target.maxHp<.45&&stock>0));
     const n=$('#exCapN');if(n)n.textContent='×'+stock}
   const healBtn=$('#exHealFab');
   if(healBtn)healBtn.classList.toggle('on',EX.pets.some(p=>p.dead||p.hp<p.maxHp*.98));if(window.renderSwipeFabs)renderSwipeFabs();
@@ -20426,7 +20445,7 @@ function exLoop(now){
     }
     // phát hiện gặp pet hoang (đang đấu NPC huấn luyện viên thì pet hoang đã dời đi, không chen trận)
     if(EX.trainerBattle)updateTrainerBattle(dt);
-    if(!EX.engagedPack&&!EX.trainerBattle){
+    if(!EX.engagedPack&&!EX.trainerBattle&&!EX.bossBattle){
       const near=EX.wilds.find(w=>!w.dead&&Math.hypot(w.x-EX.x,w.y-EX.y)<(w.isNestGuard?440:265));
       if(near){
         EX.engagedPack=near.pack.filter(w=>!w.dead);
@@ -20437,7 +20456,7 @@ function exLoop(now){
         EX.bannerT=1.6;AudioSys.sfx('crit');vibrate(50);
         updateExButtons();
       }
-    }else{
+    }else if(EX.engagedPack){
       const alivePack=EX.engagedPack.filter(w=>!w.dead);
       if(!alivePack.length){EX.engagedPack=null;EX.pets.forEach(p=>p.engaged=false);updateExButtons()}
       else{
@@ -20950,8 +20969,9 @@ function drawExUnit(ctx,u,time){
     d=>{S.selGourd=(S.selGourd+d+6)%6;save();renderSwipeFabs();
       const g=GOURDS[S.selGourd];toast(`${g.name} ×${gourdStock()[S.selGourd]} — bấm để quăng`);AudioSys.sfx('click')},
     ()=>{if(!EX||!EX.engagedPack){toast('🍐 Chưa có pet hoang để bắt');return}
-      const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&!w.isTrainerPet&&w.hp/w.maxHp<.45);
-      if(!target){toast('🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
+      const target=EX.engagedPack.find(w=>!w.dead&&!w.capturing&&!isUncapturable(w)&&w.hp/w.maxHp<.45);
+      if(!target){const bossPet=EX.engagedPack.find(w=>!w.dead&&isUncapturable(w));
+        toast(bossPet?uncapturableMsg(bossPet):'🍐 Đánh pet xuống dưới 45% máu rồi bắt');return}
       if(gourdStock()[S.selGourd]<=0){toast('🍐 Hết '+GOURDS[S.selGourd].name+' — vuốt đổi bình khác hoặc chế thêm tại NPC Kinh Thành');return}
       window.__gourdTarget=target;throwGourd(S.selGourd);renderSwipeFabs()});
   swipeBind(document.getElementById('exHealFab'),
@@ -21000,7 +21020,11 @@ function gourdSvg(g,size=44){
   return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><path d="M24 4c3 0 5 2 5 5 6 2 9 7 9 13 0 4-2 7-4 9 3 2 5 6 5 10 0 8-7 13-15 13S9 51 9 41c0-4 2-8 5-10-2-2-4-5-4-9 0-6 3-11 9-13 0-3 2-5 5-5z" fill="${g.color}" stroke="${g.dark}" stroke-width="2.5" transform="translate(0,-6)"/><rect x="20" y="1" width="8" height="6" rx="2" fill="#8a5a26"/><path d="M15 30c6 3 12 3 18 0" stroke="${g.dark}" stroke-width="2.5" fill="none"/><circle cx="19" cy="20" r="3" fill="rgba(255,255,255,.65)"/></svg>`;
 }
 function gourdStock(){if(!S.gourds)S.gourds=[12,3,1,0,0,0];return S.gourds}
+/* Pet của Boss chương / NPC huấn luyện viên / Boss hoang không bắt được bằng hồ lô */
+function isUncapturable(u){return !!(u&&(u.isTrainerPet||u.isBossTeamPet||u.storyNpcId||u.isBoss))}
+function uncapturableMsg(u){return u&&u.isTrainerPet?'⚔️ Pet của NPC huấn luyện viên không bắt được — thắng trận nhận thưởng thôi!':'👑 Pet của Boss không bắt được bằng hồ lô — hạ hết đội 5 pet của Boss để qua chương!'}
 function openGourdPicker(target){
+  if(isUncapturable(target)){toast(uncapturableMsg(target));return}
   const stock=gourdStock();
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h2>🍐 Chọn bình hồ lô bắt ${esc(target.pet.name)}</h2>
@@ -21015,6 +21039,7 @@ function openGourdPicker(target){
   window.__gourdTarget=target;
 }
 function captureChanceFor(target,g){
+  if(isUncapturable(target))return 0;
   const base=target.pet._rar==='SSR'?.12:target.pet._rar==='SR'?.3:.52;
   const hpBonus=Math.max(0,.45-target.hp/target.maxHp)*.85;
   const tierMul=[1.15,1,.82,.62][target.tier||0]||1;
@@ -21023,7 +21048,7 @@ function captureChanceFor(target,g){
 }
 function throwGourd(gid){
   const target=window.__gourdTarget,g=GOURDS[gid],stock=gourdStock();
-  if(!EX||!target||target.dead||target.capturing||target.isTrainerPet||stock[gid]<=0){if(target&&target.isTrainerPet)toast('⚔️ Pet của NPC huấn luyện viên không bắt được — thắng trận nhận thưởng thôi!');return}
+  if(!EX||!target||target.dead||target.capturing||isUncapturable(target)||stock[gid]<=0){if(target&&isUncapturable(target))toast(uncapturableMsg(target));return} /* chặn trước khi trừ hồ lô */
   const exRef=EX;
   stock[gid]--;closeModal();save();renderRes();
   EX.actionRow=4;EX.actionT=1.2;EX.throwAnim={g,t:0,dur:1.9,sx:EX.x,sy:EX.y-40,tx:target.x,ty:target.y-10,target};
@@ -21424,8 +21449,8 @@ function setupDemo(kind){
   else if(kind==='openworld')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=760},300);
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
-  else if(kind==='menu4')setTimeout(()=>{S.started=true;S.tamer='hoa';S.story={chapter:1,completedChapters:[]};S.region='dien';grantStarterGift();showStartScreen();const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300);
-  else if(kind==='bossfix'||kind==='fixbosstest')setTimeout(async()=>{const out=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  else if(kind==='menu4'||kind==='menu5')setTimeout(()=>{S.started=true;S.tamer='hoa';S.story={chapter:1,completedChapters:[]};S.region='dien';grantStarterGift();showStartScreen();const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300);
+  else if(kind==='bossfix'||kind==='fixbosstest'||kind==='boss5'||kind==='boss5test')setTimeout(async()=>{const out=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     /* chơi mới: không đặt vùng tay, phải tự vào Điện */
     S.tamer='hoa';S.started=true;S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
     S.region=undefined;S.visitedRegions=undefined;grantStarterGift();
@@ -21437,7 +21462,8 @@ function setupDemo(kind){
     out.push('bossNpc='+(bossNpc?bossNpc.name:'NONE'),'npcXY='+(bossNpc?Math.round(bossNpc.x)+','+Math.round(bossNpc.y):'NaN'));
     StorySys.talk(bossNpc);
     const dlg=document.getElementById('modalBox').innerHTML;
-    out.push('duelBtn='+dlg.includes('Đối đầu Boss'));
+    out.push('duelBtn='+dlg.includes('Đối đầu Boss'),'teamDlg='+dlg.includes('Đội 5 pet của Boss'));
+    if(kind==='boss5'){const tt=document.getElementById('toast');if(tt)tt.style.display='none';return}
     StorySys.duel(StorySys.bossId(1));
     const boss=(EX.engagedPack||[])[0];
     const act=exActive();
@@ -21445,16 +21471,39 @@ function setupDemo(kind){
       'petFinite='+(act&&isFinite(act.x)),'petDist='+(act?Math.round(Math.hypot(act.x-EX.x,act.y-EX.y)):'-'),
       'allyFinite='+((EX.allies||[]).every(a=>isFinite(a.x)&&isFinite(a.y))));
     if(kind==='bossfix'){EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;const tt=document.getElementById('toast');if(tt)tt.style.display='none';return}
-    /* đánh thật vài nhịp rồi kết liễu, kiểm mạch báo cáo */
+    /* đội Boss đủ 5 pet + hồ lô không bắt được, không trừ bình */
+    out.push('teamSize='+(EX.bossBattle?EX.bossBattle.team.length:0),
+      'teamNames='+(EX.bossBattle?EX.bossBattle.team.map(t=>t.name+'Lv'+t.lv).join('|'):'-'));
+    const gourd0=gourdStock()[0];boss.hp=Math.round(boss.maxHp*.3);
+    window.__gourdTarget=boss;throwGourd(0);
+    out.push('gourdBlocked='+(gourdStock()[0]===gourd0&&!boss.capturing&&!boss.dead),
+      'gourdMsg='+document.getElementById('toast').textContent.includes('không bắt được'));
+    /* đánh thật vài nhịp pet đầu */
     for(let i=0;i<40&&boss&&!boss.dead;i++){exUpdateFighter(act,.1,[boss],{x:EX.x+60,y:EX.y+26});if(EX.allies[0])exUpdateFighter(EX.allies[0],.1,[boss],{x:EX.x-60,y:EX.y+34});}
     await sleep(700);out.push('bossHpAfterFight='+(boss?boss.hp+'/'+boss.maxHp:'-'));
-    if(boss&&!boss.dead){boss.hp=1;boss.shield=0;boss.pers='kiendinh';for(let i=0;i<8&&!boss.dead;i++)exDamage(act,boss,99)}
-    await sleep(900);
-    out.push('bossDead='+(boss&&boss.dead),'pendingReport='+S.story.pendingReport,'completed='+S.story.completedChapters.join(','));
+    /* hạ lần lượt đủ 5 pet, chủ lực cuối mới qua chương */
+    const killed=[];let guard=0;
+    while(EX.bossBattle&&guard++<14){
+      const cur=EX.bossBattle.current;
+      if(!cur){StorySys.update(EX,1);await sleep(150);continue}
+      killed.push(cur.pet.name+(cur.storyNpcId?'(chủ lực)':''));
+      cur.hp=1;cur.shield=0;cur.pers='kiendinh';
+      for(let i=0;i<10&&!cur.dead;i++)exDamage(act,cur,99);
+      StorySys.update(EX,1);await sleep(250);
+    }
+    await sleep(1000);
+    const rewardDlg=document.getElementById('modalBox').innerHTML;
+    out.push('killed='+killed.length+':'+killed.join('|'),
+      'rewardModal='+(rewardDlg.includes('NHẬN BẢO VẬT')&&rewardDlg.includes('Lôi Ấn Đền Sấm')),
+      'relics='+(S.story.relics||[]).join(','),
+      'bossNpcGone='+!(EX.npcs||[]).some(n=>n.id===StorySys.bossId(1)),
+      'objective='+storyObjective().step,
+      'pendingReport='+S.story.pendingReport,'completed='+S.story.completedChapters.join(','));
     closeModal();const gold0=S.gold;openGuideNpc();
     out.push('reportDlg='+document.getElementById('modalBox').innerHTML.includes('Báo cáo'));
     claimStoryReport();
-    out.push('chapterAfterReport='+S.story.chapter,'goldGain='+(S.gold-gold0));
+    out.push('chapterAfterReport='+S.story.chapter,'goldGain='+(S.gold-gold0),
+      'nuocUnlocked='+regionUnlocked('nuoc'),'objectiveAfter='+storyObjective().step+'Ch'+storyObjective().ch);
     const d=document.createElement('div');d.id='fixbosstest';d.textContent='FIXBOSSTEST '+out.join(' ');
     d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
     document.body.appendChild(d);document.title=d.textContent;
@@ -22181,9 +22230,11 @@ function openGuideNpc(){
   let body='';
   if(obj.step==='report'){
     const doneCh=st.pendingReport,gold=800+doneCh*250;
+    const relic=window.StorySys?StorySys.chapterRelic(doneCh):null;
+    const nextData=window.StorySys&&doneCh<12?StorySys.chapterData(doneCh+1):null;
     body=`<p class="sub">“Ấn Chương ${doneCh} đã phá, ta cảm nhận được Thiên Trụ rung lên rồi. Đây là thưởng của ngươi!”</p>
-    <div class="card center"><b style="font-size:18px">🏆 Hoàn thành Chương ${doneCh}</b>
-    <p class="smallMuted">Thưởng báo cáo: <b>🪙 ${fmt(gold)} gold</b>${doneCh<12?' + mở Chương '+(doneCh+1):' — Đại Kết Cục!'}</p></div>
+    <div class="card center"><div style="font-size:40px">${relic?relic.icon:'🏆'}</div><b style="font-size:18px">🏆 Hoàn thành Chương ${doneCh}</b>
+    <p class="smallMuted">Bảo vật đã nhận: <b style="color:#ffd34d">${relic?relic.icon+' '+relic.name:''}</b><br>Thưởng báo cáo: <b>🪙 ${fmt(gold)} gold</b>${doneCh<12?' + mở Chương '+(doneCh+1)+(nextData?' — '+nextData.title+' ('+regionOf(nextData.region).name+')':''):' — Đại Kết Cục!'}</p></div>
     <div class="actionRow"><button class="btn" onclick="G.claimStoryReport()">🏆 Báo cáo + nhận thưởng</button></div>`;
   }else{
     if(st.guideSeenChapter!==obj.ch){st.guideSeenChapter=obj.ch;save()}
@@ -22212,7 +22263,7 @@ function claimStoryReport(){
   st.guideSeenChapter=0;save();renderRes();AudioSys.sfx('win');
   const next=window.StorySys?StorySys.chapterData(st.chapter):null;
   toast(doneCh>=12?'🏆 Đại Kết Cục! +'+fmt(gold)+' gold'
-    :'🏆 Mở Chương '+st.chapter+(next?' — '+next.title:'')+'! +'+fmt(gold)+' gold');
+    :'🏆 Qua màn! Mở Chương '+st.chapter+(next?' — '+next.title+' • '+regionOf(next.region).name+' đã mở':'')+'! +'+fmt(gold)+' gold');
   if(typeof EX!=='undefined'&&EX&&window.StorySys)StorySys.initRegion(EX,EX.region.id),spawnTownNpcs();
   openGuideNpc();
 }
@@ -22370,7 +22421,7 @@ function disperseWilds(cx,cy){
   if(!EX||!EX.wilds)return 0;
   let moved=0;
   EX.wilds.forEach(w=>{
-    if(w.dead||w.isBoss||w.isNestGuard||w.isTrainerPet)return;
+    if(w.dead||w.isBoss||w.isNestGuard||w.isTrainerPet||w.isBossTeamPet)return;
     if(Math.hypot(w.x-cx,w.y-cy)<1050){
       w.engaged=false;w.fleeT=7;w.fleeFrom={x:cx,y:cy};moved++;
       exFloater(w.x,w.y-66,'💨','rgba(255,255,255,.85)',false);
