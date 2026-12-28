@@ -463,7 +463,7 @@ window.VAN_LINH_STORY = {
         "intro": "Gậy gỗ đánh không vỡ nổi xích sắt đâu nhóc! Đem mảnh lôi thạch về đây, lão rèn cho ngươi bộ giáp xứng với con hổ nhỏ kia.",
         "battle": "Lũ lính Vô Hồn dám bén mảng tới Làng Lôi Phong? Nếm thử búa già này!"
       },
-      "skin": "moc",
+      "skin": "hoa",
       "skinStage": 2,
       "petId": 31
     },
@@ -521,7 +521,7 @@ window.VAN_LINH_STORY = {
         "intro": "Sợ độ cao thì ôm chặt cổ ưng vào! Trên tầng mây này, kẻ nào do dự kẻ đó rơi trước!",
         "battle": "Ta bọc hậu bên cánh trái Cá Voi, ngươi lao thẳng vào con Chim Công Lửa kia đi!"
       },
-      "skin": "moc",
+      "skin": "thuy",
       "skinStage": 2,
       "petId": 120
     },
@@ -655,7 +655,7 @@ window.VAN_LINH_STORY = {
         "intro": "Đế Quốc Vô Hồn tưởng dưới cát chỉ có vàng và kiếm. Sai rồi — dưới đó là lời thề đầu tiên của tổ tiên chúng ta.",
         "battle": "Bẫy cơ quan đã tắt! Nhắm thẳng vào khớp mai con Hoàng Kim Nham Thần!"
       },
-      "skin": "moc",
+      "skin": "hoa",
       "skinStage": 3,
       "petId": 81
     },
@@ -802,7 +802,7 @@ window.VAN_LINH_STORY = {
         "intro": "Một trăm năm mới lại thấy năm ngọn lửa đồng tâm cháy cùng lúc! Đưa mảnh Thiên Trụ đây — hôm nay lão sẽ gõ lại tiếng búa của thời đại thần thoại!",
         "battle": "Giáp lão rèn mà vỡ trước con Ma Thần kia thì lão vứt búa luôn! Xông lên!"
       },
-      "skin": "moc",
+      "skin": "hoa",
       "skinStage": 3,
       "petId": 23
     },
@@ -1012,7 +1012,7 @@ window.VAN_LINH_STORY = {
         "intro": "Lịch sử thuộc về kẻ mạnh! Thần binh nằm dưới cát ngàn năm không đánh thì phí lắm!",
         "defeat": "Lớp giáp kim cương bất khả chiến bại… bị hai đòn đánh bình thường hòa làm một phá nát sao?!"
       },
-      "skin": "moc",
+      "skin": "hoa",
       "skinStage": 3,
       "petId": 75
     },
@@ -1292,7 +1292,7 @@ window.VAN_LINH_STORY = {
         "intro": "Hì hì, càng đi xa trung tâm càng lắm kẻ mất mạng — nhưng cũng chỉ ở Cấm Địa mới có hoa tinh thể nở lúc nửa đêm, khách quý mua bản đồ không?",
         "camp": "Bật mí miễn phí nhé: 4 góc bản đồ 400×400 có 4 Đảo Thánh Vực bao quanh bởi nước phát sáng. Đừng tới đó khi chưa đủ Bậc 3!"
       },
-      "skin": "moc",
+      "skin": "thuy",
       "skinStage": 3,
       "petId": 115
     },

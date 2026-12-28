@@ -13,11 +13,32 @@
     return NPC_IMG_CACHE[src];
   }
 
+  // Pet mượn: dùng 5 phút từ lúc mượn, hết giờ tự về; hồi 1 giờ mới mượn lại.
+  const BORROW_MS = 5 * 60 * 1000;
+  const BORROW_CD_MS = 60 * 60 * 1000;
+  function fmtClock(ms) {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(sec).padStart(2, '0');
+  }
+  function borrowStatus(now) {
+    const st = ensureStoryState();
+    const t = now || Date.now();
+    if (!st) return { state: 'none', leftMs: 0, clock: '0:00' };
+    if (st.borrowed) {
+      const left = Math.max(0, (st.borrowed.expiresAt || t) - t);
+      return { state: 'active', npcId: st.borrowed.npcId, leftMs: left, clock: fmtClock(left) };
+    }
+    const cd = Math.max(0, (st.borrowCooldownUntil || 0) - t);
+    if (cd > 0) return { state: 'cooldown', leftMs: cd, clock: fmtClock(cd) };
+    return { state: 'ready', leftMs: 0, clock: '0:00' };
+  }
+
   function ensureStoryState() {
     if (!global.S) return null;
     if (!global.S.story) {
       global.S.story = {
-        chapter: 1, dongTam: 50, recruited: [], activeAllies: [], borrowed: null,
+        chapter: 1, dongTam: 50, recruited: [], activeAllies: [], borrowed: null, borrowCooldownUntil: 0,
         defeated: [], talked: [], choices: {}, completedChapters: [], ending: null,
       };
     }
@@ -35,12 +56,15 @@
       st.completedChapters = [];
       for (let c = 1; c < st.chapter; c++) st.completedChapters.push(c);
     }
+    if (!st.borrowCooldownUntil) st.borrowCooldownUntil = 0;
     // Di trú save cũ: đồng hành vĩnh viễn -> pet mượn của đúng đoạn hiện tại (nếu còn hợp lệ).
     if (st.borrowed === undefined) st.borrowed = null;
+    // Save cũ đang mượn dở: cấp đủ 5 phút từ lúc vào bản mới, không phạt ngược.
+    if (st.borrowed && !st.borrowed.expiresAt) st.borrowed.expiresAt = Date.now() + BORROW_MS;
     if (!st.borrowed && st.activeAllies.length) {
       const keepId = st.activeAllies.find((id) => isSupportSegment(getNpcById(id), st.chapter));
       if (keepId) {
-        st.borrowed = { npcId: keepId, chapter: st.chapter, region: segmentRegion(getNpcById(keepId), st.chapter) };
+        st.borrowed = { npcId: keepId, chapter: st.chapter, region: segmentRegion(getNpcById(keepId), st.chapter), expiresAt: Date.now() + BORROW_MS };
       }
       const gone = st.activeAllies.filter((id) => id !== keepId);
       if (gone.length && !st.pendingFarewell) {
@@ -79,7 +103,7 @@
     npc_07_thiet_cuong: [1, 5, 9],
     npc_08_ba_muc_thao: [1, 3],
     npc_09_hai_yen: [2, 10],
-    npc_10_huyen_minh: [10],
+    npc_10_huyen_minh: [2, 10],
     npc_11_moc_lan: [3, 11],
     npc_12_loi_hai: [4, 10],
     npc_13_sa_phi: [5],
@@ -87,7 +111,7 @@
     npc_15_luc_truc: [6],
     npc_16_nguyet_anh: [8, 12],
     npc_17_viem_lao: [9, 12],
-    npc_18_co_khi_su: [9, 12],
+    npc_18_co_khi_su: [9, 10, 11, 12],
   };
   // Boss phải phá Ấn để qua từng chương (đánh lại không nhảy chương).
   const CHAPTER_BOSS = {
@@ -179,18 +203,42 @@
     if (!st || !st.borrowed) return null;
     const b = st.borrowed;
     const npc = getNpcById(b.npcId);
+    const timedOut = b.expiresAt && Date.now() >= b.expiresAt;
     const valid = npc && b.chapter === st.chapter && isSupportSegment(npc, b.chapter)
-      && (!regionId || b.region === regionId);
-    if (valid && reason !== 'manual' && reason !== 'replace') return null;
+      && (!regionId || b.region === regionId) && !timedOut;
+    if (valid && reason !== 'manual' && reason !== 'replace' && reason !== 'timer') return null;
     st.borrowed = null;
+    // Mọi lần pet về (hết 5 phút/trả tay/hết đoạn/qua chương) đều hồi 1 giờ.
+    st.borrowCooldownUntil = Date.now() + BORROW_CD_MS;
     st.activeAllies = [];
     if (global.EX) { global.EX.allies = []; global.EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 }; }
     if (!npc) return null;
-    const line = farewellLine(npc, b.chapter);
+    const line = (reason === 'timer' || timedOut)
+      ? `Hết 5 phút rồi, ${npc.partner} phải về với ${npc.name}. Hồi 1 giờ mới mượn lại được nhé!`
+      : farewellLine(npc, b.chapter);
     st.pendingFarewell = { npcId: npc.id, chapter: b.chapter, line };
     if (global.save) global.save();
     return line;
   }
+
+  // Đồng hồ pet mượn chạy cả khi ở menu/thoại: hết 5 phút tự về + báo rõ,
+  // đồng hồ đếm ngược trong thoại/sổ truyện tự cập nhật mỗi giây.
+  function tickBorrow() {
+    const st = global.S && global.S.story;
+    if (!st) return;
+    if (st.borrowed && st.borrowed.expiresAt && Date.now() >= st.borrowed.expiresAt) {
+      const line = expireBorrowed('timer');
+      if (line) {
+        if (global.toast) global.toast('⏰ ' + line);
+        if (global.EX) { global.EX.banner = '⏰ ' + line; global.EX.bannerT = 4.5; }
+      }
+    }
+    if (typeof document !== 'undefined') {
+      const bs = borrowStatus();
+      document.querySelectorAll('.borrowClock').forEach((el) => { el.textContent = bs.clock; });
+    }
+  }
+  if (typeof setInterval !== 'undefined') setInterval(tickBorrow, 1000);
 
   // NPC chỉ xuất hiện đúng chương/vùng của họ: đoạn hiện tại ở vùng của chương,
   // đã gặp rồi thì ở vùng nhà để nói chuyện/gợi ý, chưa tới chương thì không lộ diện.
@@ -210,16 +258,13 @@
       const introduced = chapters.length && Math.min(...chapters) <= st.chapter;
       if (!introduced) return; // chưa tới đoạn của NPC này
       const inCurrentChapter = chapters.includes(st.chapter) && cur && cur.region === regionId;
-      // Chỉ NPC thật sự liên quan đoạn hiện tại mới xuất hiện: Boss chương,
-      // người cho mượn pet đoạn này, NPC lựa chọn của chương, Hắc Khôi lộ diện.
-      // NPC đoạn cũ không đứng đông ở trung tâm nữa — gặp lại khi truyện gọi tên.
+      // NPC của đúng chương này mới xuất hiện (Boss, người cho mượn pet, NPC
+      // lựa chọn, nhân vật phụ của đoạn) — hết NPC đứng đông vô dụng, cũng hết
+      // NPC truyện không bao giờ gặp được. Chương cuối cả dàn đồng minh tụ hội.
       const bossDone = CHAPTER_BOSS[st.chapter] === n.id
         && (st.completedChapters.includes(st.chapter) || st.pendingReport === st.chapter);
       if (bossDone) return; // Boss chương đã phá Ấn: biến mất, không đánh lại vòng vòng
-      const relevant = CHAPTER_BOSS[st.chapter] === n.id || isSupportSegment(n, st.chapter)
-        || (n.storyChoice && CHOICE_CHAPTER[n.storyChoice.flag] === st.chapter)
-        || n.id === 'npc_20_hac_khoi';
-      if (!inCurrentChapter || !relevant) return;
+      if (!inCurrentChapter) return;
       let tx = n.pos[0], ty = n.pos[1];
       // NPC hỗ trợ Chương 1 quanh Kinh Thành để người chơi gặp ngay;
       // riêng Boss chương KHÔNG ở trung tâm — ẩn ở sào huyệt bí hiểm xa xôi.
@@ -233,6 +278,17 @@
       const isChapterBoss = CHAPTER_BOSS[st.chapter] === n.id;
       const lair = isChapterBoss ? bossLair(st.chapter) : null;
       if (lair) { tx = lair.tx; ty = lair.ty; }
+      else if (n.region !== regionId || Math.hypot(tx - 200, ty - 206) < 13) {
+        // NPC từ vùng khác tới đoạn này / tọa độ gốc đè trung tâm: xếp vòng
+        // quanh Kinh Thành (phe ta) hoặc vòng ngoài sào huyệt (địch/cổ), không chồng nhau.
+        const idx = parseInt(n.id.slice(4, 6), 10) || 1;
+        const allySide = n.faction === 'ally_core' || n.faction === 'ally_support';
+        const c = allySide ? { x: 200, y: 206 } : bossLair(st.chapter);
+        const ang = idx * 2.39996; // góc vàng: rải đều, không trùng
+        const rad = allySide ? 15 + (idx % 3) * 4 : 20 + (idx % 3) * 5;
+        tx = Math.max(12, Math.min(388, Math.round((c.x || c.tx) + Math.cos(ang) * rad)));
+        ty = Math.max(12, Math.min(388, Math.round((c.y || c.ty) + Math.sin(ang) * rad)));
+      }
       EX.npcs.push({ ...n, tx, ty, x: (tx + 0.5) * T, y: (ty + 0.5) * T,
         animT: Math.random() * 4, isChapterBoss, lair });
     });
@@ -316,6 +372,7 @@
   }
 
   function updateStoryLoop(EX, dt) {
+    tickBorrow();
     if (!EX) return;
     if (EX.bossBattle) updateBossBattle(EX, dt);
     // Animate NPCs
@@ -356,6 +413,19 @@
       if (d < bestD) { bestD = d; best = n; }
     });
     return best;
+  }
+
+  // Cấp hiển thị khớp chương đang chơi (Boss lặp chương như Xích Nha Ch3/Ch11
+  // không còn hiện Lv tĩnh của chương cuối ngay từ chương đầu).
+  function displayLevel(npc) {
+    const st = ensureStoryState();
+    const ch = st ? st.chapter : 1;
+    if (!npc) return 1;
+    if (CHAPTER_BOSS[ch] === npc.id) return bossLevelFor(npc);
+    if (npc.faction === 'ally_core' || npc.faction === 'ally_support') {
+      return isSupportSegment(npc, ch) ? chapterRec(ch) + 1 : npc.level;
+    }
+    return appearanceChapters(npc).includes(ch) ? Math.max(3, chapterRec(ch) - 1) : npc.level;
   }
 
   function drawNpcEntity(ctx, n, time) {
@@ -411,9 +481,9 @@
     const shortName=n.name.replace(/\s*\([^)]*\)/,'');
     const _vw = (global.EX && global.EX.W && global.EX.zoom) ? global.EX.W / global.EX.zoom : 750;
     const _lx = Math.max((global.EX ? global.EX.cam.x : 0) + 110, Math.min((global.EX ? global.EX.cam.x : 0) + _vw - 110, n.x));
-    ctx.strokeText(n.town ? shortName : `${shortName} (Lv.${n.level})`, _lx, topY - 3);
+    ctx.strokeText(n.town ? shortName : `${shortName} (Lv.${displayLevel(n)})`, _lx, topY - 3);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(n.town ? shortName : `${shortName} (Lv.${n.level})`, _lx, topY - 3);
+    ctx.fillText(n.town ? shortName : `${shortName} (Lv.${displayLevel(n)})`, _lx, topY - 3);
     ctx.restore();
   }
 
@@ -425,9 +495,11 @@
     ctx.textAlign = 'center';
     ctx.font = '1000 15px system-ui';
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.85)';
-    ctx.strokeText(ally.allyLabel || '🤝 Đồng hành', ally.x, ally.y - 78);
+    const bs = borrowStatus();
+    const allyText = (ally.allyLabel || '🤝 Đồng hành') + (bs.state === 'active' ? ' ⏱' + bs.clock : '');
+    ctx.strokeText(allyText, ally.x, ally.y - 78);
     ctx.fillStyle = '#67e8f9';
-    ctx.fillText(ally.allyLabel || '🤝 Đồng hành', ally.x, ally.y - 78);
+    ctx.fillText(allyText, ally.x, ally.y - 78);
     ctx.restore();
   }
 
@@ -443,7 +515,8 @@
   }
   function bossTeamFor(npc, ch) {
     const chapter = ch || ensureStoryState().chapter;
-    const bossLv = bossLevelFor(npc);
+    // Boss chương đúng cấp chương; tướng địch phụ cùng đoạn nhẹ hơn 2 cấp.
+    const bossLv = Math.max(3, bossLevelFor(npc) - (CHAPTER_BOSS[chapter] === npc.id ? 0 : 2));
     const cur = chapterData(chapter);
     const elem = REGION_ELEM[cur && cur.region] || npc.element;
     const rarities = chapter <= 2 ? ['R', 'R', 'R', 'SR']
@@ -594,6 +667,7 @@
         const lender = borrowedNpc(st);
         st.pendingFarewell = { npcId: lender ? lender.id : npc.id, chapter: doneCh, line };
         st.borrowed = null;
+        st.borrowCooldownUntil = Date.now() + BORROW_CD_MS;
         st.activeAllies = [];
         if (global.EX) { global.EX.allies = []; global.EX.storyBuffs = { atkMul: 1, defMul: 1, spdMul: 1, regen: 0 }; }
       }
@@ -675,11 +749,22 @@
     }
   }
 
-  // Mượn pet hỗ trợ đúng đoạn hiện tại; mượn con khác thì trả con cũ trước.
+  // Mượn pet hỗ trợ đúng đoạn hiện tại: dùng 5 phút, hồi 1 giờ, không mượn chồng.
   function borrowPet(npcId) {
+    tickBorrow();
     const st = ensureStoryState();
     const npc = getNpcById(npcId);
     if (!st || !npc) return false;
+    if (st.borrowed) {
+      const cur = borrowedNpc(st);
+      if (global.toast) global.toast(`🤝 Đang mượn ${cur ? cur.partner + ' của ' + cur.name : 'pet'} (còn ⏱${borrowStatus().clock}) — không mượn chồng được. Trả pet đó trước, rồi chờ hồi 1 giờ.`);
+      return false;
+    }
+    const cdLeft = (st.borrowCooldownUntil || 0) - Date.now();
+    if (cdLeft > 0) {
+      if (global.toast) global.toast(`⏳ Pet mượn đang hồi — còn ${fmtClock(cdLeft)} nữa mới mượn lại được.`);
+      return false;
+    }
     if (!isSupportSegment(npc, st.chapter)) {
       if (global.toast) global.toast(`💬 ${npc.name} chỉ hỗ trợ ở đoạn Chương ${supportChapters(npc).join(', ') || '—'}, giờ chỉ gợi ý thôi.`);
       return false;
@@ -689,18 +774,17 @@
       if (global.toast) global.toast('🧭 Pet mượn chỉ theo trong vùng của đoạn cốt truyện này.');
       return false;
     }
-    if (st.borrowed && st.borrowed.npcId !== npcId) expireBorrowed('replace');
-    st.borrowed = { npcId, chapter: st.chapter, region };
+    st.borrowed = { npcId, chapter: st.chapter, region, expiresAt: Date.now() + BORROW_MS };
     st.activeAllies = [npcId];
     if (!st.recruited.includes(npcId)) st.recruited.push(npcId);
-    if (global.toast) global.toast(`🤝 ${npc.name} cho mượn ${npc.partner} hỗ trợ Chương ${st.chapter}. Hết chương pet tự trở về!`);
+    if (global.toast) global.toast(`🤝 ${npc.name} cho mượn ${npc.partner} trong 5 phút (⏱5:00). Hết giờ pet tự về, hồi 1 giờ mới mượn lại!`);
     if (global.save) global.save();
     if (global.EX) spawnActiveAllies(global.EX);
     return true;
   }
   function returnPet() {
     const line = expireBorrowed('manual');
-    if (line && global.toast) global.toast('👋 ' + line);
+    if (line && global.toast) global.toast('👋 ' + line + ' ⏳ Hồi 1 giờ mới mượn lại được.');
     if (global.EX) spawnActiveAllies(global.EX);
     return !!line;
   }
@@ -711,6 +795,7 @@
   }
 
   function openNpcDialogue(npc, postDefeat = false) {
+    tickBorrow();
     const st = ensureStoryState();
     const box = document.getElementById('modalBox');
     const wrap = document.getElementById('modalWrap');
@@ -765,15 +850,15 @@
     if ((isEnemy || bossHere) && global.PETS && !bossChapterDone) {
       const team = bossTeamFor(npc, st.chapter);
       bossTeamHtml = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,.1);border:1px solid rgba(248,113,113,.4);font-size:11.5px;line-height:1.55;color:#fecaca">
-        👑 <b>Đội 5 pet của Boss</b> (tung lần lượt, chủ lực ra cuối — hạ hết 5 mới qua chương):<br>
+        👑 <b>Đội 5 pet của ${bossHere ? 'Boss' : 'đối thủ'}</b> (tung lần lượt, chủ lực ra cuối${bossHere ? ' — hạ hết 5 mới qua chương' : ''}):<br>
         ${team.map((t, i) => `${i + 1}. ${t.main ? '👑 ' : ''}${t.name} Lv${t.lv} (${t.rar} • phẩm chất ${TIER_NAMES[t.tier]})`).join('<br>')}
         <br>🍐 Pet của Boss <b>không bắt được bằng hồ lô</b>. Hạ mỗi pet, đội bạn hồi 12% máu.
       </div>`;
     }
-    const cameoOnly = npc.id === 'npc_20_hac_khoi' && st.chapter < 12;
+    const cameoOnly = (npc.id === 'npc_20_hac_khoi' || npc.id === 'npc_19_vo_hon_de') && st.chapter < 12;
     const repeatBossLater = (npc.id === 'npc_22_xich_nha' || npc.id === 'npc_25_huyen_ta') && !inChapter;
     const canDuel = !cameoOnly && !repeatBossLater && !bossChapterDone && npc.id !== 'npc_35_tu_dai_co_long'
-      && npc.id !== 'npc_36_han_linh' && (bossHere || inChapter);
+      && npc.id !== 'npc_36_han_linh' && npc.id !== 'npc_34_ho_ly_bac' && (bossHere || inChapter);
     if (isEnemy || (!isAlly && bossHere)) {
       if (canDuel) {
         actionHtml += `<button class="btn pink" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ ${bossHere ? 'Đối đầu Boss Chương ' + st.chapter + ' — Phá Vô Hồn Ấn!' : defeated ? 'Tái đấu Phá Ấn' : 'Khiêu chiến đoạn này'}</button>`;
@@ -786,15 +871,28 @@
       }
     } else if (isAlly) {
       if (supportNow) {
+        const bs = borrowStatus();
+        const otherBorrowed = bs.state === 'active' && !active;
+        const borrowBtn = active
+          ? `<button class="btn" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">👋 Trả pet ⏱<span class="borrowClock">${bs.clock}</span></button>`
+          : otherBorrowed
+          ? `<button class="btn ghost" onclick="StorySys.borrowPet('${npc.id}')">🤝 Đang mượn pet khác (⏱<span class="borrowClock">${bs.clock}</span>)</button>`
+          : bs.state === 'cooldown'
+          ? `<button class="btn ghost" onclick="StorySys.borrowPet('${npc.id}')">⏳ Đang hồi — còn <span class="borrowClock">${bs.clock}</span></button>`
+          : `<button class="btn" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">🤝 Mượn pet 5 phút</button>`;
         actionHtml += `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
-          <button class="btn" onclick="StorySys.toggleCompanion('${npc.id}');closeModal()">${active ? '👋 Trả pet mượn' : '🤝 Mượn pet đoạn này'}</button>
+          ${borrowBtn}
           <button class="btn ghost" onclick="StorySys.supportHeal('${npc.id}')">💚 Nhờ hỗ trợ hồi đội</button>
         </div>
-        <div style="font-size:11px;color:#86efac;margin-top:5px">⏳ Pet mượn chỉ hỗ trợ Chương ${st.chapter}, hết chương tự trở về với ${npc.name}.</div>`;
+        <div style="font-size:11px;color:#86efac;margin-top:5px">⏱ Pet mượn dùng <b>5 phút</b> từ lúc mượn, hết giờ tự về với ${npc.name}; <b>hồi 1 giờ</b> mới mượn lại, không mượn chồng. ${active ? 'Đang còn <b class="borrowClock">' + bs.clock + '</b>.' : bs.state === 'cooldown' ? 'Đang hồi, còn <b class="borrowClock">' + bs.clock + '</b>.' : 'Cân nhắc mượn khi sắp tới sào huyệt Boss!'}</div>`;
+      } else if (supportChapters(npc).length) {
+        actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#94a3b8">💬 Ngoài đoạn của mình, ${npc.name} chỉ gợi ý — hỗ trợ mượn pet (5 phút, hồi 1 giờ) ở Chương ${supportChapters(npc).join(', ')}.</div>`;
       } else {
-        actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#94a3b8">💬 Ngoài đoạn của mình, ${npc.name} chỉ gợi ý — hỗ trợ mượn pet ở Chương ${supportChapters(npc).join(', ') || '—'}.</div>`;
+        actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#94a3b8">🧭 ${npc.name} trấn giữ Thiên Trụ, chỉ đường và nhắc mục tiêu Chương ${st.chapter} — phá Ấn Boss rồi về Kinh Thành báo Người Dẫn Truyện.</div>`;
       }
+    } else if (npc.id === 'npc_34_ho_ly_bac') {
+      actionHtml += `<div style="margin-top:6px;font-size:11.5px;color:#fde047">🦊 Hồ Ly Bạc chỉ buôn tin và cổ vật — bán nguyên liệu/cổ vật lấy gold thì gặp 💰 Thương Nhân ở Kinh Thành.</div>`;
     } else if (canDuel) {
       actionHtml += `<button class="btn" style="width:100%;margin-top:6px" onclick="StorySys.duel('${npc.id}')">⚔️ Thử thách danh dự</button>`;
     }
@@ -804,7 +902,7 @@
         <div>
           ${factionBadge}
           <h3 style="margin:5px 0 2px;font-size:16px;color:#fff">${npc.name}</h3>
-          <div style="font-size:11px;color:#94a3b8">${npc.role} • Bậc ${npc.tier} • Lv.${npc.level}</div>
+          <div style="font-size:11px;color:#94a3b8">${npc.role} • Bậc ${npc.tier} • Lv.${displayLevel(npc)}${bossHere ? ' • Boss Chương ' + st.chapter : ''}</div>
         </div>
         <button class="ctlBtn" onclick="closeModal()">✕</button>
       </div>
@@ -869,7 +967,7 @@
         <div style="padding:8px 10px;border-radius:10px;background:rgba(255,211,77,.1);border:1px solid rgba(255,211,77,.3);font-size:12px;margin-bottom:8px">
           💞 <b>Đồng Tâm:</b> <span style="color:#ffd34d">${st.dongTam}/100</span> ·
           ⚔️ <b>Tướng Địch Đã Phá Ấn:</b> ${st.defeated.length}/12 ·
-          🤝 <b>Pet mượn đoạn này:</b> ${st.borrowed ? (getNpcById(st.borrowed.npcId) || {}).partner + ' của ' + (getNpcById(st.borrowed.npcId) || {}).name : 'Chưa mượn'}
+          🤝 <b>Pet mượn:</b> ${st.borrowed ? (getNpcById(st.borrowed.npcId) || {}).partner + ' của ' + (getNpcById(st.borrowed.npcId) || {}).name + ' — còn ⏱<span class="borrowClock">' + borrowStatus().clock + '</span>/5:00' : borrowStatus().state === 'cooldown' ? '⏳ Đang hồi, còn <span class="borrowClock">' + borrowStatus().clock + '</span>' : 'Chưa mượn (5 phút/lần, hồi 1 giờ)'}
         </div>
         <div style="max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
           ${data.chapters.map((c) => {
@@ -894,13 +992,13 @@
           const introduced = Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99])) <= st.chapter;
           return `<div style="padding:8px 10px;border-radius:9px;background:${active ? 'rgba(34,197,94,.14)' : 'rgba(255,255,255,.04)'};border:1px solid ${active ? '#22c55e' : 'rgba(255,255,255,.08)'};font-size:11.5px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <div><b style="color:${introduced ? '#fff' : '#64748b'}">${introduced ? n.name : '🔒 Chưa gặp'}</b> <span style="color:#86efac;font-size:10px">${introduced ? 'Bậc ' + n.tier + ' • Lv.' + n.level : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
+              <div><b style="color:${introduced ? '#fff' : '#64748b'}">${introduced ? n.name : '🔒 Chưa gặp'}</b> <span style="color:#86efac;font-size:10px">${introduced ? 'Bậc ' + n.tier + ' • Lv.' + displayLevel(n) : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
               <div style="display:flex;gap:4px">
-                ${supportNow ? `<button class="btn" style="padding:3px 7px;font-size:10px" onclick="StorySys.toggleCompanion('${n.id}');StorySys.openJournal('allies')">${active ? '👋 Trả pet' : '🤝 Mượn đoạn này'}</button>` : ''}
+                ${supportNow ? `<button class="btn" style="padding:3px 7px;font-size:10px" onclick="StorySys.toggleCompanion('${n.id}');StorySys.openJournal('allies')">${active ? '👋 Trả pet ⏱<span class="borrowClock">' + borrowStatus().clock + '</span>' : borrowStatus().state === 'cooldown' ? '⏳ Hồi <span class="borrowClock">' + borrowStatus().clock + '</span>' : borrowStatus().state === 'active' ? '🤝 Đang mượn pet khác' : '🤝 Mượn 5 phút'}</button>` : ''}
 
               </div>
             </div>
-            <div style="color:#94a3b8;margin-top:2px">${introduced ? '🐾 ' + n.partner + ' • Hỗ trợ mượn pet: Chương ' + (supportChapters(n).join(', ') || 'chỉ gợi ý') : 'Chưa tới đoạn của NPC này.'}</div>
+            <div style="color:#94a3b8;margin-top:2px">${introduced ? '🐾 ' + n.partner + ' • Hỗ trợ mượn pet 5 phút (hồi 1 giờ): Chương ' + (supportChapters(n).join(', ') || 'chỉ gợi ý') : 'Chưa tới đoạn của NPC này.'}</div>
           </div>`;
         }).join('')}
       </div>`;
@@ -912,7 +1010,7 @@
           const introduced = Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99])) <= st.chapter;
           return `<div style="padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid ${isE ? 'rgba(239,68,68,.35)' : 'rgba(250,204,21,.35)'};font-size:11.5px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <div><b style="color:${introduced ? (isE ? '#fda4af' : '#fde047') : '#64748b'}">${introduced ? (isE ? '⚔️' : '🌟') + ' ' + n.name : '🔒 Chưa lộ diện'}</b> <span style="color:#cbd5e1;font-size:10px">${introduced ? 'Lv.' + n.level + (def ? ' ✅' : '') : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
+              <div><b style="color:${introduced ? (isE ? '#fda4af' : '#fde047') : '#64748b'}">${introduced ? (isE ? '⚔️' : '🌟') + ' ' + n.name : '🔒 Chưa lộ diện'}</b> <span style="color:#cbd5e1;font-size:10px">${introduced ? 'Lv.' + displayLevel(n) + (def ? ' ✅' : '') : 'Chương ' + Math.min(...(appearanceChapters(n).length ? appearanceChapters(n) : [99]))}</span></div>
               ${introduced && CHAPTER_BOSS[st.chapter] === n.id ? '<span style="font-size:10px;color:#fda4af">🧭 ' + bossLair(st.chapter).place + ' — ' + bossLair(st.chapter).dir + '</span>' : ''}
             </div>
             <div style="color:#94a3b8;margin-top:2px">${introduced ? n.role + ' • 🐾 ' + n.partner : 'Chưa tới đoạn của NPC này.'}</div>
@@ -949,6 +1047,11 @@
     toggleCompanion,
     borrowPet,
     returnPet,
+    borrowStatus,
+    tickBorrow,
+    displayLevel: (id) => displayLevel(getNpcById(id)),
+    BORROW_MS,
+    BORROW_CD_MS,
     supportHeal,
     supportChapters: (id) => supportChapters(getNpcById(id)),
     chapterBoss: () => CHAPTER_BOSS[ensureStoryState().chapter],

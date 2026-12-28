@@ -21420,6 +21420,74 @@ function setupDemo(kind){
     EX.engagedPack=null;
     S.trainerCd={};challengeTrainer(tr.id);
     const tt=document.getElementById('toast');if(tt)tt.style.display='none'},450);
+  else if(kind==='borrow5')setTimeout(async()=>{S.tamer='hoa';S.started=true;
+    S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,borrowCooldownUntil:0,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
+    S.region='dien';grantStarterGift();await startExplore('dien');
+    StorySys.borrowPet('npc_01_xich_diem');
+    /* còn 4:37 cho thấy đồng hồ đang chạy */
+    S.story.borrowed.expiresAt=Date.now()+277000;save();
+    EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
+    EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});
+    const npc=(EX.npcs||[]).find(n=>n.id==='npc_01_xich_diem');
+    if(npc)StorySys.talk(npc);
+    const tt=document.getElementById('toast');if(tt)tt.style.display='none'},450);
+  else if(kind==='storynpctest')setTimeout(async()=>{const out=[];
+    S.tamer='hoa';S.started=true;grantStarterGift();
+    const rows=[];
+    for(let ch=1;ch<=12;ch++){
+      S.story={chapter:ch,dongTam:50,recruited:[],activeAllies:[],borrowed:null,borrowCooldownUntil:0,defeated:[],talked:[],choices:{},completedChapters:[...Array(ch-1).keys()].map(i=>i+1),ending:null,guideSeenChapter:ch,pendingReport:null};
+      const cd=StorySys.chapterData(ch);S.team.forEach(id=>{if(S.owned[id])S.owned[id].lv=StorySys.chapterRec(ch)});S.region=cd.region;S.visitedRegions=['dien','nuoc','cay','tho','bang','am','hoa'];
+      await startExplore(cd.region);
+      const boss=(EX.npcs||[]).find(n=>n.isChapterBoss);
+      const team=boss?StorySys.bossTeamFor(boss.id,ch):[];
+      const support=StorySys.supportNpcs(ch);
+      const cast=(EX.npcs||[]).filter(n=>!n.town);
+      const town=(EX.npcs||[]).filter(n=>n.town);
+      const bossPetOk=boss&&cd.boss.includes(PET_BY_ID[boss.petId].name);
+      const overlap=new Set(cast.map(n=>n.tx+','+n.ty)).size!==cast.length;
+      rows.push('ch'+ch+':'+cd.region+'/boss='+(boss?boss.name:'NONE')+'/petOk='+bossPetOk
+        +'/team'+team.length+'Lv'+team.map(t=>t.lv).join('-')
+        +'/lair='+(boss&&boss.lair?boss.lair.place:'-')
+        +'/relic='+StorySys.chapterRelic(ch).name
+        +'/support='+support.map(n=>n.name).join('+')
+        +'/cast'+cast.length+'/town'+town.length+'/trainers'+(EX.trainers||[]).length
+        +'/overlap='+overlap+'/bossLvShown='+(boss?StorySys.displayLevel(boss.id):'-'));
+      cancelAnimationFrame(EX.raf);EX.paused=true;
+    }
+    out.push(rows.join(' || '));
+    /* luật pet mượn 5 phút / hồi 1 giờ */
+    S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,borrowCooldownUntil:0,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
+    S.region='dien';await startExplore('dien');
+    out.push('borrowMs='+StorySys.BORROW_MS,'cdMs='+StorySys.BORROW_CD_MS);
+    out.push('borrow1='+StorySys.borrowPet('npc_01_xich_diem'),
+      'status='+StorySys.borrowStatus().state+':'+StorySys.borrowStatus().clock,
+      'ally='+(EX.allies||[]).length);
+    out.push('borrowChongBlocked='+!StorySys.borrowPet('npc_07_thiet_cuong'));
+    const npc=(EX.npcs||[]).find(n=>n.id==='npc_01_xich_diem');StorySys.talk(npc);
+    const dlg=document.getElementById('modalBox').textContent;
+    out.push('dlgClock='+/còn \d+:\d\d/.test(dlg),'dlgRule='+(dlg.includes('5 phút')&&dlg.includes('hồi 1 giờ')));
+    closeModal();
+    /* tua hết 5 phút -> tự về + hồi 1 giờ chặn mượn lại */
+    S.story.borrowed.expiresAt=Date.now()-1000;StorySys.tickBorrow();
+    const bs=StorySys.borrowStatus();
+    out.push('expiredReturned='+!S.story.borrowed,'alliesAfter='+(EX.allies||[]).length,
+      'cooldown='+bs.state+':'+bs.clock,
+      'reborrowBlocked='+!StorySys.borrowPet('npc_01_xich_diem'),
+      'toastRule='+document.getElementById('toast').textContent.includes('hồi'));
+    /* save/reload giữ hồi chiêu: đọc lại từ localStorage */
+    const raw=JSON.parse(JSON.stringify(S));
+    out.push('serializedCooldown='+!!(raw.story&&raw.story.borrowCooldownUntil>Date.now()+3500000));
+    /* hết hồi thì mượn lại được */
+    S.story.borrowCooldownUntil=Date.now()-1;
+    out.push('afterCdBorrow='+StorySys.borrowPet('npc_08_ba_muc_thao'),
+      'status2='+StorySys.borrowStatus().state+':'+StorySys.borrowStatus().clock);
+    StorySys.returnPet();
+    out.push('manualReturnCd='+StorySys.borrowStatus().state+':'+StorySys.borrowStatus().clock);
+    cancelAnimationFrame(EX.raf);EX.paused=true;
+    const d=document.createElement('div');d.id='storynpctest';d.textContent='STORYNPCTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },450);
   else if(kind==='npcbattletest')setTimeout(async()=>{const out=[];
     S.tamer='hoa';S.started=true;ensureProf();S.trainerCd={};S.trainerWins={};
     await startExplore('dien');
@@ -22332,7 +22400,7 @@ function openGuideNpc(){
     <div class="card">
       <b>🎯 Mục tiêu hiện tại</b>
       <p class="smallMuted" style="margin:6px 0 0">1️⃣ Chuẩn bị đội (khuyến nghị Lv${window.StorySys?StorySys.chapterRec(obj.ch):5}+) — thiếu thức ăn/hồ lô thì gặp Dược Sư/Thợ Rèn quanh đây.<br>
-      2️⃣ ${support.length?'Gặp <b>'+support.map(n=>n.name).join(', ')+'</b> mượn pet hỗ trợ đoạn này (hết chương pet tự về).<br>':''}
+      2️⃣ ${support.length?'Gặp <b>'+support.map(n=>n.name).join(', ')+'</b> mượn pet hỗ trợ <b>5 phút</b> — hết giờ pet tự về, <b>hồi 1 giờ</b> mới mượn lại, nên cân nhắc mượn khi sắp tới sào huyệt Boss.<br>':''}
       ${support.length?'3️⃣':'2️⃣'} <b>Tự lần đường</b> tới sào huyệt Boss <b>${obj.boss?obj.boss.name:''}</b> — Boss không ở Kinh Thành đâu, hắn ẩn ở nơi bí hiểm xa xôi, pet mạnh canh đường.<br>
       ${support.length?'4️⃣':'3️⃣'} Thắng xong <b>về đây báo cáo</b> để nhận thưởng + mở chương/vùng kế.</p>
     </div>
@@ -22472,7 +22540,8 @@ function spawnTrainerNpcs(){
       let pool=PETS.filter(p=>p._elem===region.elem&&p._rar===rar);
       if(!pool.length)pool=PETS.filter(p=>p._elem===region.elem);
       if(!pool.length)pool=PETS.filter(p=>p._rar===rar);
-      team.push(pool[Math.floor(rng()*pool.length)].id);
+      const fresh=pool.filter(p=>!team.includes(p.id));
+      team.push((fresh.length?fresh:pool)[Math.floor(rng()*(fresh.length?fresh:pool).length)].id);
     }
     return{id:'trainer_'+region.id+'_'+i,regionId:region.id,idx:i,
       name:TRAINER_NAMES[(seedBase+i*4)%TRAINER_NAMES.length],
