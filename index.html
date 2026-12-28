@@ -329,15 +329,30 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 .gearSlot b{font-size:13.5px}.gearSlot span{font-size:11.5px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
 .profCard{margin-top:12px}
 @media(max-width:430px){.matGrid{gap:5px}.matCell b{font-size:9.5px}.matFrame{width:46px;height:46px;flex-basis:46px}}
-/* Màn đầu game gọn: tên game + Chơi mới/Chơi tiếp/Setting */
-#startScreen{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(700px 420px at 50% 12%,#2b3f92 0,transparent 60%),radial-gradient(500px 320px at 85% 90%,#7c3aed55,transparent 65%),linear-gradient(180deg,#0d1538,#04060f 78%)}
+/* Màn đầu game: tranh vẽ thật + menu thẻ màu đơn giản */
+#startScreen{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:max(18px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));background:#79b7e8 url('assets/menu-bg.webp') center 42%/cover no-repeat;overflow:hidden}
+#startScreen::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,25,70,.38),transparent 30%,transparent 52%,rgba(8,20,55,.55) 82%,rgba(5,14,40,.78));pointer-events:none}
 #startScreen.on{display:flex}
-#startScreen .startDragon{font-size:64px;line-height:1;filter:drop-shadow(0 14px 18px #000a);animation:bob 2.4s ease-in-out infinite}
-#startScreen h1{margin:0;text-align:center;font-size:clamp(38px,11vw,58px);line-height:1.18;padding-bottom:6px;font-weight:1000;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(90deg,#fff,#ffd34d 55%,#ff8ac2);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-#startScreen h1 small{display:block;font-size:clamp(20px,6vw,30px);letter-spacing:6px;background:linear-gradient(90deg,#9fdfff,#52e6a8);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:4px}
-#startScreen .startBtns{display:flex;flex-direction:column;gap:12px;width:min(320px,84vw);margin-top:18px}
-#startScreen .startBtns .btn{width:100%;padding:16px;font-size:17px;border-radius:18px}
-#startScreen .startBtns .btn:disabled{opacity:.38;filter:grayscale(.7);pointer-events:none}
+#startScreen>*{position:relative;z-index:1}
+#startScreen .startTitle{text-align:center;margin-top:2vh}
+#startScreen h1{margin:0;font-size:clamp(42px,12vw,76px);line-height:1.05;font-weight:1000;letter-spacing:1px;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #b45309,0 4px 0 #92400e,0 7px 18px rgba(0,0,0,.55),0 0 34px rgba(255,200,60,.55)}
+#startScreen h1 .gold{color:#ffd34d}
+#startScreen .startSub{margin-top:8px;display:inline-block;padding:5px 16px;border-radius:999px;background:rgba(10,30,80,.55);border:1.5px solid rgba(255,255,255,.65);color:#eaf6ff;font-size:13px;font-weight:900;letter-spacing:.4px}
+#startScreen .startMenu{width:min(430px,92vw);display:flex;flex-direction:column;gap:11px}
+#startScreen .menuCard{border:3px solid rgba(255,255,255,.9);border-radius:22px;color:#fff;cursor:pointer;text-align:left;box-shadow:0 8px 0 rgba(0,0,0,.28),0 16px 30px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.55);transition:transform .08s;font-family:inherit}
+#startScreen .menuCard:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.28),0 10px 20px rgba(0,0,0,.35)}
+#startScreen .menuCard:disabled{opacity:.45;filter:grayscale(.75);pointer-events:none}
+#startScreen .cardContinue{padding:16px 20px;background:linear-gradient(180deg,#7ee787,#22c55e 55%,#16a34a)}
+#startScreen .cardContinue b{font-size:27px;font-weight:1000;text-shadow:0 2px 3px rgba(0,0,0,.35);display:block;line-height:1.1}
+#startScreen .cardContinue span{font-size:13.5px;font-weight:800;color:#ecfdf5;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#startScreen .menuRow{display:flex;gap:11px}
+#startScreen .menuRow .menuCard{flex:1;padding:13px 10px;text-align:center;font-size:17px;font-weight:1000;text-shadow:0 2px 3px rgba(0,0,0,.35)}
+#startScreen .cardNew{background:linear-gradient(180deg,#ffb35c,#f97316 60%,#ea580c)}
+#startScreen .cardSetting{background:linear-gradient(180deg,#7dd3fc,#0284c7 60%,#0369a1)}
+#startScreen .startChips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#startScreen .startChips i{font-style:normal;padding:5px 12px;border-radius:999px;background:rgba(10,30,80,.55);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:12px;font-weight:900}
+@media(max-aspect-ratio:3/4){#startScreen{background-image:url('assets/menu-bg-portrait.webp');background-position:center 30%}}
+@media(max-height:560px){#startScreen h1{font-size:38px}#startScreen .cardContinue{padding:11px 16px}#startScreen .cardContinue b{font-size:22px}}
 #exTalkFab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
 #exTalkFab .fabName{display:block;font-size:8.5px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;margin-top:1px;white-space:nowrap}
 #exTalkFab svg{display:block}
@@ -357,12 +372,17 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 </head>
 <body>
 <div id="startScreen">
-  <div class="startDragon">🐉</div>
-  <h1>Thần Thú<small>Đại Chiến</small></h1>
-  <div class="startBtns">
-    <button class="btn" id="startNewBtn" onclick="G.startNew()">▶️ Chơi mới</button>
-    <button class="btn blue" id="startContinueBtn" onclick="G.startContinue()">⏩ Chơi tiếp</button>
-    <button class="btn ghost" id="startSettingBtn" onclick="G.openMenu()">⚙️ Setting</button>
+  <div class="startTitle">
+    <h1>Thần Thú<br><span class="gold">Đại Chiến</span></h1>
+    <div class="startSub">🐉 Bắt pet • Hành tẩu 7 vùng • 12 chương truyện</div>
+  </div>
+  <div class="startMenu">
+    <button class="menuCard cardContinue" id="startContinueBtn" onclick="G.startContinue()"><b>▶ Chơi tiếp</b><span id="startContinueSub">Tiếp tục hành trình</span></button>
+    <div class="menuRow">
+      <button class="menuCard cardNew" id="startNewBtn" onclick="G.startNew()">🌱 Chơi mới</button>
+      <button class="menuCard cardSetting" id="startSettingBtn" onclick="G.openMenu()">⚙️ Cài đặt</button>
+    </div>
+    <div class="startChips"><i>📖 Đồ giám 126 pet</i><i>✨ 36 SSR</i><i>🥚 Ổ trứng hoang dã</i></div>
   </div>
 </div>
 <div id="app">
@@ -20980,6 +21000,9 @@ function showStartScreen(){
   const el=document.getElementById('startScreen');if(!el)return;
   const cont=document.getElementById('startContinueBtn');
   if(cont)cont.disabled=!hasProgress();
+  const sub=document.getElementById('startContinueSub');
+  if(sub){const rg=(typeof REGIONS!=='undefined'&&REGIONS.find(r=>r.id===S.region))||null;
+    sub.textContent=hasProgress()?('Chương '+(typeof storyChapter==='function'?storyChapter():1)+(rg?' • '+rg.name:'')+' • '+Object.keys(S.owned||{}).length+'/126 pet'):'Chưa có hành trình — bấm Chơi mới nhé!'}
   el.classList.add('on');
 }
 function hideStartScreen(){const el=document.getElementById('startScreen');if(el)el.classList.remove('on')}
