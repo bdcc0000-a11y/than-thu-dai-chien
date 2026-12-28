@@ -115,6 +115,22 @@ main{padding:12px 12px 92px}
 @keyframes sheet{from{transform:translateY(60px);opacity:.4}}
 .modal h2{margin:0 34px 6px 0;font-size:21px}.modal .sub{color:var(--muted);font-size:13px;line-height:1.45}
 .closeX{float:right;width:34px;height:34px;border-radius:11px;background:#ffffff16;border:1px solid #ffffff2b;font-size:17px}
+/* Bản đồ đại lục vẽ tay */
+.contMap{position:relative;width:min(100%,calc((92dvh - 210px)*.8));margin:8px auto 0;border-radius:18px;overflow:hidden;border:3px solid #b98d4a;box-shadow:0 14px 40px #000a;line-height:0}
+.contMap>img{width:100%;display:block}
+.contPath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.contRegion{position:absolute;transform:translate(-50%,-50%);border:2px solid #fff8e6;border-radius:999px;padding:4px 8px;font:1000 11px system-ui;color:#fff;text-shadow:0 1px 3px #000;cursor:pointer;box-shadow:0 4px 14px #0009;white-space:nowrap;line-height:1.15;z-index:3}
+.contRegion small{display:block;font-size:9.5px;font-weight:800;opacity:.95}
+.contRegion.locked{filter:grayscale(.85) brightness(.75);opacity:.82}
+.contRegion.here{outline:3px solid #ffd93d;animation:contPulse 1.4s ease-in-out infinite}
+@keyframes contPulse{50%{box-shadow:0 0 0 9px #ffd93d55,0 4px 14px #0009}}
+.contNode{position:absolute;transform:translate(-50%,-50%);width:27px;height:27px;border-radius:50%;border:2.5px solid #fff8e6;font:1000 12px system-ui;color:#fff;cursor:pointer;box-shadow:0 3px 10px #000a;z-index:4;padding:0;line-height:1}
+.contNode.done{background:linear-gradient(180deg,#4ade80,#15803d)}
+.contNode.now{background:linear-gradient(180deg,#fbbf24,#ea580c);width:34px;height:34px;font-size:14px;animation:contPulse 1.2s ease-in-out infinite}
+.contNode.todo{background:linear-gradient(180deg,#94a3b8,#475569);opacity:.88}
+.contInfo{margin-top:10px;background:linear-gradient(180deg,#fff8e6,#f3dfae);color:#4a3312;border:2px solid #b98d4a;border-radius:16px;padding:11px 13px;line-height:1.45}
+.contInfo b{font-size:15px}.contInfo .sub{color:#7a5a24}
+@media(min-width:900px){.contMap{width:min(680px,calc((96dvh - 230px)*.8))}.contRegion{font-size:15px;padding:7px 14px}.contRegion small{font-size:11px}.contNode{width:32px;height:32px;font-size:13px}.contNode.now{width:40px;height:40px;font-size:16px}}
 .detailCanvasWrap{position:relative;border-radius:20px;overflow:hidden;background:radial-gradient(70% 60% at 50% 78%,#45e3ff33,transparent),linear-gradient(180deg,#1c2b6e,#0b1233);border:1px solid #ffffff2b}
 #detailCanvas{width:100%;height:220px;display:block;image-rendering:pixelated}
 .detailHero{display:flex;gap:7px;align-items:stretch}
@@ -19332,52 +19348,43 @@ function regionUnlocked(id){
 }
 function regionLvAdd(reg){return reg.lvAdd+regionOrderIdx(reg.id)*4}
 function lockedToast(id){const r=regionOf(id);toast('🔒 '+r.name+' chưa mở — hoàn thành Chương '+(regionReq(id)-1)+' cốt truyện để mở khóa!')}
+const CONT_POS={cay:[23,15],dien:[71,19],nuoc:[17,37],am:[73,48],tho:[49,67],bang:[18,77],hoa:[71,83]};
+const CONT_CH_POS={1:[83,9],2:[29,42],3:[37,25],4:[63,27],5:[38,56],6:[28,59],7:[12,55],8:[65,35],9:[83,68],10:[21,50],11:[14,28],12:[86,38]};
+const CONT_COLOR={cay:'#16a34a',dien:'#7c3aed',nuoc:'#0284c7',am:'#1e1b4b',tho:'#b45309',bang:'#38bdf8',hoa:'#dc2626'};
+function contChapters(){return (window.VAN_LINH_STORY&&window.VAN_LINH_STORY.chapters)||[]}
+function contChapterInfo(ch){
+  const c=contChapters().find(x=>x.ch===ch),cur=storyChapter();
+  if(!c)return'';
+  const st=ch<cur?'✅ Đã hoàn thành':ch===cur?'⭐ Chương hiện tại':'🔒 Chưa tới';
+  const r=regionOf(c.region);
+  return `<b>${st} — Chương ${ch}: ${c.title}</b><div class="sub">${r.name} • Boss: <b>${c.boss}</b><br>Mục tiêu: ${c.mechanic}</div>`;
+}
+function contShowChapter(ch){const el=$('#contInfo');if(el)el.innerHTML=contChapterInfo(ch)}
 function openRegionMap(){
   if(!S.tamer){showTamerSelect(false);return}
+  const cur=Math.min(12,storyChapter());
+  const pts=Object.keys(CONT_CH_POS).sort((a,b)=>a-b).map(k=>CONT_CH_POS[k].join(',')).join(' ');
   openModal(`<button class="closeX" onclick="G.closeModal()">✕</button>
   <h3>🗺️ Bản Đồ Đại Lục Thần Thú</h3>
-  <p class="sub">Một đại lục rộng lớn gồm <b>7 đại lục nguyên tố</b>, mỗi vùng có <b>4 khu vực</b> để lựa vào khám phá — càng xa Kinh Thành pet càng mạnh. Mỗi vùng 400×400, 16 hang động 30×30 • 12 Bí Mật Cổ & 4 Thánh Vực có Boss hang!</p>
-  <canvas id="continentCanvas" width="660" height="440" style="width:100%;border-radius:16px;border:2px solid #d9b96a;display:block"></canvas>
+  <p class="sub">Bấm <b>vùng</b> để vào khám phá • bấm <b>mốc số 1–12</b> xem chương truyện. Vùng mở theo cốt truyện, càng xa Kinh Thành pet càng mạnh.</p>
+  <div class="contMap">
+    <img src="assets/continent-map.webp" alt="Bản đồ đại lục vẽ tay">
+    <svg class="contPath" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#7a4a12" stroke-width=".7" stroke-dasharray="1.6 1.4" stroke-linecap="round" opacity=".75"/></svg>
+    ${[...REGIONS].sort((x,y)=>regionOrderIdx(x.id)-regionOrderIdx(y.id)).map(r=>{const un=regionUnlocked(r.id),p=CONT_POS[r.id];
+      return `<button class="contRegion ${un?'':'locked'} ${S.region===r.id?'here':''}" style="left:${p[0]}%;top:${p[1]}%;background:${CONT_COLOR[r.id]}dd" onclick="${un?`G.startExplore('${r.id}',0)`:`G.lockedToast('${r.id}')`}">${un?'':'🔒 '}${r.name}<small>${S.region===r.id?'📍 Đang ở đây • ':''}Chương ${regionReq(r.id)}${un?'':' • chưa mở'}</small></button>`}).join('')}
+    ${contChapters().map(c=>{const p=CONT_CH_POS[c.ch];if(!p)return'';
+      const cls=c.ch<cur?'done':c.ch===cur?'now':'todo';
+      return `<button class="contNode ${cls}" style="left:${p[0]}%;top:${p[1]}%" title="Chương ${c.ch}: ${c.title}" onclick="G.contShowChapter(${c.ch})">${c.ch}</button>`}).join('')}
+  </div>
+  <div class="contInfo" id="contInfo">${contChapterInfo(cur)}</div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:900;padding:6px 2px">🧭 Khu vực trong từng vùng</summary>
   ${[...REGIONS].sort((x,y)=>regionOrderIdx(x.id)-regionOrderIdx(y.id)).map(r=>{const un=regionUnlocked(r.id);return `<div class="secTitle">${un?'':'🔒 '}${r.name} <small>${un?r.desc:'Hoàn thành Chương '+(regionReq(r.id)-1)+' cốt truyện để mở khóa'}</small></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',0)`:`G.lockedToast('${r.id}')`}"><b>${un?'🏰':'🔒'} Kinh Thành</b><span style="display:block;font-size:11px;color:var(--muted)">Điểm bắt đầu, hồi máu, pet hiền</span></button>
     ${SUBMAPS[r.id].map((nm,i)=>`<button class="card" style="text-align:left;margin:0;${un?'':'opacity:.55'}" onclick="${un?`G.startExplore('${r.id}',${i+1})`:`G.lockedToast('${r.id}')`}"><b>${un?['🧭','⛰️','💎','🌋'][i]:'🔒'} ${nm}</b><span style="display:block;font-size:11px;color:var(--muted)">Khu vực ${i+1} • pet hệ ${r.elem} • khuyến nghị Lv${5+regionOrderIdx(r.id)*4+i*3}+</span></button>`).join('')}
   </div>`}).join('')}
+  </details>
   <button class="btn ghost" style="width:100%;margin-top:10px" onclick="G.closeModal()">Đóng</button>`);
-  drawContinent($('#continentCanvas'));
-}
-function drawContinent(cv){
-  if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-  // biển
-  const sea=ctx.createLinearGradient(0,0,0,H);sea.addColorStop(0,'#0b3b6e');sea.addColorStop(1,'#06264a');
-  ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
-  for(let i=0;i<260;i++){ctx.fillStyle='rgba(125,211,252,'+(.12+pxHash(i,7)*.25)+')';
-    ctx.fillRect(pxHash(i,1)*W,pxHash(i,2)*H,14+pxHash(i,3)*22,3)}
-  // đại lục: 5 vùng màu
-  const zones=[
-    {id:'bang',c:'#e0f2fe',c2:'#7dd3fc',pts:[[70,60],[300,40],[330,150],[180,190],[70,160]],label:'❄️ VÙNG BĂNG',lx:190,ly:110},
-    {id:'dien',c:'#fde68a',c2:'#f59e0b',pts:[[330,40],[580,60],[600,180],[430,200],[330,150]],label:'⚡ VÙNG ĐIỆN',lx:470,ly:115},
-    {id:'cay',c:'#86efac',c2:'#22c55e',pts:[[70,160],[180,190],[330,150],[430,200],[400,320],[180,340],[80,300]],label:'🌿 VÙNG CÂY',lx:250,ly:255},
-    {id:'nuoc',c:'#7dd3fc',c2:'#0284c7',pts:[[430,200],[600,180],[590,330],[470,380],[400,320]],label:'💧 VÙNG NƯỚC',lx:505,ly:280},
-    {id:'hoa',c:'#fdba74',c2:'#ea580c',pts:[[80,300],[180,340],[300,330],[300,420],[120,415]],label:'🔥 HỎA',lx:190,ly:380},
-    {id:'tho',c:'#e7c98a',c2:'#b98d4a',pts:[[300,330],[400,320],[470,380],[420,420],[300,420]],label:'🪨 THỔ',lx:385,ly:380},
-    {id:'am',c:'#8b5cf6',c2:'#4c1d95',pts:[[470,380],[590,330],[600,415],[420,420]],label:'🌑 ÁM',lx:525,ly:390}];
-  zones.forEach(z=>{
-    ctx.beginPath();z.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
-    const g=ctx.createLinearGradient(z.lx,z.ly-70,z.lx,z.ly+70);g.addColorStop(0,z.c);g.addColorStop(1,z.c2);
-    ctx.fillStyle=g;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#f5e6b8';ctx.stroke();
-    ctx.save();ctx.clip();
-    for(let i=0;i<90;i++){const x=z.lx-130+pxHash(i,z.lx)*260,y=z.ly-70+pxHash(i,z.ly)*140;
-      ctx.fillStyle='rgba(0,0,0,.10)';ctx.beginPath();ctx.arc(x,y,5+pxHash(i,9)*11,0,7);ctx.fill()}
-    ctx.restore();
-    ctx.font='1000 21px system-ui';ctx.textAlign='center';
-    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(z.label,z.lx+2,z.ly+2);
-    ctx.fillStyle='#fff';ctx.fillText(z.label,z.lx,z.ly);
-    ctx.font='700 13px system-ui';ctx.fillStyle='rgba(255,255,255,.92)';
-    if(z.ly<330)ctx.fillText('16 hang • 12 bí mật',z.lx,z.ly+22);
-  });
-  ctx.font='1000 17px system-ui';ctx.textAlign='left';ctx.fillStyle='#f5e6b8';
-  ctx.fillText('🌊 ĐẠI LỤC THẦN THÚ',16,28);
 }
 
 /* ---------- Khám Phá Thế Giới Mở 400×400 — 4 Vòng Địa Hình & Bí Ẩn ---------- */
@@ -22422,7 +22429,7 @@ function endTrainerBattle(won,fled=false){
 }
 
 
-window.G={showView,enterExplore,goView,openStoryJournal,closeModal,openRegionMap,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
+window.G={showView,enterExplore,goView,openStoryJournal,closeModal,openRegionMap,contShowChapter,openPet,previewSkill,castPreview,levelUp,evolve,starUp,toggleTeam,pickForSlot,setSlot,autoTeam,
  setZone,openStage,startCampaign,startCaptureMenu,startCapture,startArena,startBoss,startTower,towerPick,towerLeave,towerTakeRelic,towerRelicChoice,
  claimIdle,claimDaily,setDexFilter,hatch,openQuests,claimQuest,openShop,buyItem,openMenu,toggleSetting,howTo,exportSave,copySave,importSave,resetSave,confirmResetSave,
  playCard,startOpenWorldMenu,startOpenWorld,startExplore,lockedToast,openSkillLibrary,previewSkill100,showTamerSelect,pickTamer,confirmTamer,exSwap,exAvatarTap,exTeamEdit,exTeamToggle,exTeamConfirm,cancelCapture,throwOrb,throwGourd,pickMainDupe,releaseDupe,pickStarter,confirmStarter,renderHatch,openMatBag,openCraftNPC,craftRecipe,craftGear,sellMat,sellAllMats,openGear,equipGear,unequipGear,exGatherTap,exInteractTap,openTownNpc,warpTownNpc,openGuideNpc,claimStoryReport,openQuestNpc,acceptTownQuest,claimTownQuest,openHatchNPC,spawnTownNpcs,storyObjective,openTrainerNpc,challengeTrainer,spawnTrainerNpcs,trainerLevel,startNew,startContinue,showStartScreen,get towerRun(){return towerRun},set towerRun(v){towerRun=v}};
