@@ -369,6 +369,18 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 #startScreen .startChips i{font-style:normal;padding:5px 12px;border-radius:999px;background:rgba(10,30,80,.55);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:12px;font-weight:900}
 @media(max-aspect-ratio:3/4){#startScreen{background-image:url('assets/menu-bg-portrait.webp');background-position:center 30%}}
 @media(max-height:560px){#startScreen h1{font-size:38px}#startScreen .cardContinue{padding:11px 16px}#startScreen .cardContinue b{font-size:22px}}
+@media(max-width:430px){
+  #startScreen{padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background-position:center 38%}
+  #startScreen .startTitle{margin-top:0}
+  #startScreen h1{font-size:40px;line-height:1.02}
+  #startScreen .startMenu{width:min(330px,88vw);gap:8px}
+  #startScreen .menuCard{border-width:2.5px;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.28),0 10px 20px rgba(0,0,0,.32),inset 0 2px 0 rgba(255,255,255,.55)}
+  #startScreen .cardContinue{padding:10px 16px;text-align:center}
+  #startScreen .cardContinue b{font-size:22px}
+  #startScreen .cardContinue span{font-size:12px}
+  #startScreen .menuRow{gap:8px}
+  #startScreen .menuRow .menuCard{padding:10px 8px;font-size:15.5px}
+}
 #exTalkFab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
 #exTalkFab .fabName{display:block;font-size:8.5px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;margin-top:1px;white-space:nowrap}
 #exTalkFab svg{display:block}
@@ -456,7 +468,6 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
 <div id="startScreen">
   <div class="startTitle">
     <h1>Thần Thú<br><span class="gold">Đại Chiến</span></h1>
-    <div class="startSub">🐉 Bắt pet • Hành tẩu 7 vùng • 12 chương truyện</div>
   </div>
   <div class="startMenu">
     <button class="menuCard cardContinue" id="startContinueBtn" onclick="G.startContinue()"><b>▶ Chơi tiếp</b><span id="startContinueSub">Tiếp tục hành trình</span></button>
@@ -464,7 +475,6 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-a
       <button class="menuCard cardNew" id="startNewBtn" onclick="G.startNew()">🌱 Chơi mới</button>
       <button class="menuCard cardSetting" id="startSettingBtn" onclick="G.openMenu()">⚙️ Cài đặt</button>
     </div>
-    <div class="startChips"><i>📖 Đồ giám 126 pet</i><i>✨ 36 SSR</i><i>🥚 Ổ trứng hoang dã</i></div>
   </div>
 </div>
 <div id="app">
@@ -12523,7 +12533,7 @@ const PROF_JOBS=[
  {k:'mine',icon:'⛏️',name:'Đào khoáng',desc:'Đào khoáng sản từ mỏ',groups:['mineral']},
  {k:'hunt',icon:'🏹',name:'Đi săn',desc:'Lông vảy + cổ vật từ hạ thú',groups:['feather','relic']}];
 function defaultSave(){return{v:1,started:false,playerLv:1,playerXp:0,gold:2500,gems:0,essence:0,food:0,orbs:0,gourds:[6,0,0,0,0,0],items:{linhduoc:0},goldOnlyV2:true,
-  owned:{},team:[],tamer:null,worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
+  owned:{},team:[],tamer:null,region:'dien',visitedRegions:['dien'],worldPos:null,worldKills:0,campaignUnlocked:1,stars:{},towerBest:0,openWins:0,arenaPts:1000,arenaWins:0,bossBest:0,pity:0,
   stats:{battles:0,wins:0,captures:0,hatches:0,evolutions:0,skills:0,ults:0,reactions:0},
   eggs:[],questsClaimed:{},claimedLoot:{},mats:{},prof:{xp:0,gathered:0,crafted:0,sold:0,earned:0,jobs:{gather:{xp:0,n:0},wood:{xp:0,n:0},mine:{xp:0,n:0},hunt:{xp:0,n:0}}},gear:{inv:{},eq:{}},dailyDate:'',idleTs:Date.now(),sound:true,music:true,vibrate:true,seenTutorial:false}}
 function loadSave(){
@@ -12534,6 +12544,13 @@ function loadSave(){
   if(!S.items||typeof S.items!=='object')S.items={linhduoc:0};
   if(!S.goldOnlyV2){const conv=Math.round((S.gems||0)*25+(S.essence||0)*15+(S.orbs||0)*40);
     if(conv>0)S.gold=(S.gold||0)+conv;S._convertedGold=conv;S.gems=0;S.essence=0;S.orbs=0;S.goldOnlyV2=true}if(!S.claimedLoot||typeof S.claimedLoot!=='object'||Array.isArray(S.claimedLoot))S.claimedLoot={};ensureProf();
+  const _validRegions=['dien','nuoc','cay','tho','bang','am','hoa'];
+  if(!_validRegions.includes(S.region))S.region='dien';
+  if(!Array.isArray(S.visitedRegions))S.visitedRegions=[S.region];
+  if(!S.visitedRegions.includes('dien'))S.visitedRegions.unshift('dien');
+  /* Save lỗi khởi đầu cũ: Chương 1-4 mà đang ở Thổ (chưa mở tới Ch.5) là nhảy sai vùng, đưa về Điện. */
+  const _ch=(S.story&&S.story.chapter)||1;
+  if(S.region==='tho'&&_ch<5)S.region='dien';
 }
 let _saveFailing=false,_saveFailLastWarn=0;
 function saveFailBanner(show){
@@ -19327,7 +19344,7 @@ const REGIONS=[
  {id:'am',name:'🌑 Vùng Ám',elem:'Ám',lvAdd:5,tint:'rgba(124,58,237,.18)',mini:'#c4b5fd',desc:'Hắc Ám Vực u tối, pet hệ Ám mạnh nhất, hang Ma Vực sâu thẳm.',props:['dead_tree','rocks','mountain']},
  {id:'cay',name:'🌿 Vùng Cây',elem:'Mộc',lvAdd:0,tint:'rgba(82,230,168,.10)',mini:'#86efac',desc:'Sâm Lâm Mộc Linh rừng già, pet hệ Mộc, hang Cổ Thụ rễ sâu.',props:['pine','bamboo_grove','peach_tree','willow_tree','maple']},
 ];
-function regionOf(id){return REGIONS.find(r=>r.id===id)||REGIONS[4]}
+function regionOf(id){return REGIONS.find(r=>r.id===id)||REGIONS.find(r=>r.id==='dien')}
 function exMapW(){return EX&&EX.cave?30:EX_W}
 function exMapH(){return EX&&EX.cave?30:EX_H}
 const SUBMAPS={
@@ -19343,6 +19360,7 @@ function storyChapter(){return (S.story&&S.story.chapter)||1}
 function regionReq(id){const f=REGION_ORDER.find(x=>x[0]===id);return f?f[1]:1}
 function regionOrderIdx(id){const i=REGION_ORDER.findIndex(x=>x[0]===id);return i<0?0:i}
 function regionUnlocked(id){
+  if(!REGION_ORDER.some(x=>x[0]===id))return false;
   if(!Array.isArray(S.visitedRegions)){S.visitedRegions=[];if((S.worldKills||0)>0&&S.region)S.visitedRegions.push(S.region)}
   return storyChapter()>=regionReq(id)||S.visitedRegions.includes(id);
 }
@@ -19861,7 +19879,7 @@ function drawEggNest(ctx,nest,time){
 async function startExplore(regionId,subIdx){
   if(!S.tamer){showTamerSelect(false);return}
   if(!S.team.length){toast('⚠️ Hãy chọn ít nhất 1 pet vào đội');showView('team');return}
-  regionId=regionId||(regionUnlocked(S.region)?S.region:'dien');if(!regionUnlocked(regionId)){lockedToast(regionId);return}S.region=regionId;if(!S.visitedRegions.includes(regionId))S.visitedRegions.push(regionId);save();
+  regionId=(regionId&&regionUnlocked(regionId))?regionId:(regionUnlocked(S.region)?S.region:'dien');if(!regionUnlocked(regionId)){lockedToast(regionId);return}S.region=regionId;if(!S.visitedRegions.includes(regionId))S.visitedRegions.push(regionId);save();
   const region=regionOf(regionId);
   closeModal();
   toast('🌍 Đang tải '+region.name+' 400×400 (4 vòng địa hình & Tứ Đại Thánh Vực)…');
@@ -21406,6 +21424,41 @@ function setupDemo(kind){
   else if(kind==='openworld')setTimeout(()=>{startOpenWorld(0);OW.intro=0;OW.anchor.x=760},300);
   else if(kind==='tamer'){S.playerLv=22;setTimeout(()=>showTamerSelect(false),300)}
   else if(kind==='continent'){S.tamer='hoa';save();setTimeout(()=>openRegionMap(),300)}
+  else if(kind==='menu4')setTimeout(()=>{S.started=true;S.tamer='hoa';S.story={chapter:1,completedChapters:[]};S.region='dien';grantStarterGift();showStartScreen();const tt=document.getElementById('toast');if(tt)tt.style.display='none'},300);
+  else if(kind==='bossfix'||kind==='fixbosstest')setTimeout(async()=>{const out=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    /* chơi mới: không đặt vùng tay, phải tự vào Điện */
+    S.tamer='hoa';S.started=true;S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null,guideSeenChapter:1,pendingReport:null};
+    S.region=undefined;S.visitedRegions=undefined;grantStarterGift();
+    await startExplore();out.push('region='+EX.region.id,'savedRegion='+S.region);
+    /* mượn pet đoạn Ch1 rồi tới Boss thoại -> đối đầu */
+    StorySys.borrowPet('npc_01_xich_diem');out.push('allies='+(EX.allies||[]).length);
+    await StorySys.warp(StorySys.bossId(1));
+    const bossNpc=(EX.npcs||[]).find(n=>n.id===StorySys.bossId(1));
+    out.push('bossNpc='+(bossNpc?bossNpc.name:'NONE'),'npcXY='+(bossNpc?Math.round(bossNpc.x)+','+Math.round(bossNpc.y):'NaN'));
+    StorySys.talk(bossNpc);
+    const dlg=document.getElementById('modalBox').innerHTML;
+    out.push('duelBtn='+dlg.includes('Đối đầu Boss'));
+    StorySys.duel(StorySys.bossId(1));
+    const boss=(EX.engagedPack||[])[0];
+    const act=exActive();
+    out.push('bossFinite='+(boss&&isFinite(boss.x)&&isFinite(boss.y)),'bossDist='+(boss?Math.round(Math.hypot(boss.x-EX.x,boss.y-EX.y)):'-'),
+      'petFinite='+(act&&isFinite(act.x)),'petDist='+(act?Math.round(Math.hypot(act.x-EX.x,act.y-EX.y)):'-'),
+      'allyFinite='+((EX.allies||[]).every(a=>isFinite(a.x)&&isFinite(a.y))));
+    if(kind==='bossfix'){EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;const tt=document.getElementById('toast');if(tt)tt.style.display='none';return}
+    /* đánh thật vài nhịp rồi kết liễu, kiểm mạch báo cáo */
+    for(let i=0;i<40&&boss&&!boss.dead;i++){exUpdateFighter(act,.1,[boss],{x:EX.x+60,y:EX.y+26});if(EX.allies[0])exUpdateFighter(EX.allies[0],.1,[boss],{x:EX.x-60,y:EX.y+34});}
+    await sleep(700);out.push('bossHpAfterFight='+(boss?boss.hp+'/'+boss.maxHp:'-'));
+    if(boss&&!boss.dead){boss.hp=1;boss.shield=0;boss.pers='kiendinh';for(let i=0;i<8&&!boss.dead;i++)exDamage(act,boss,99)}
+    await sleep(900);
+    out.push('bossDead='+(boss&&boss.dead),'pendingReport='+S.story.pendingReport,'completed='+S.story.completedChapters.join(','));
+    closeModal();const gold0=S.gold;openGuideNpc();
+    out.push('reportDlg='+document.getElementById('modalBox').innerHTML.includes('Báo cáo'));
+    claimStoryReport();
+    out.push('chapterAfterReport='+S.story.chapter,'goldGain='+(S.gold-gold0));
+    const d=document.createElement('div');d.id='fixbosstest';d.textContent='FIXBOSSTEST '+out.join(' ');
+    d.style.cssText='position:fixed;z-index:999;left:0;right:0;bottom:0;background:#000;color:#0f0;padding:10px;font:12px monospace;white-space:pre-wrap';
+    document.body.appendChild(d);document.title=d.textContent;
+  },450);
   else if(kind==='npcstory')setTimeout(async()=>{S.tamer='hoa';S.story={chapter:1,dongTam:50,recruited:[],activeAllies:[],borrowed:null,defeated:[],talked:[],choices:{},completedChapters:[],ending:null};S.visitedRegions=['dien'];await startExplore('dien');
     EX.x=200.5*EX_TILE;EX.y=206*EX_TILE;EX.cam.x=EX.x-EX.W/2;EX.cam.y=EX.y-EX.H/2;
     EX.pets.forEach(p=>{p.x=EX.x-64;p.y=EX.y+30});EX.energy=100;

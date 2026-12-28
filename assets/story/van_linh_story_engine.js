@@ -363,15 +363,32 @@
   // Trigger a real scaled Boss Duel against an Enemy / Guardian NPC!
   function startNpcDuel(npc) {
     const EX = global.EX;
-    if (!EX || typeof global.exMakeUnit !== 'function') return;
+    if (!EX || !npc || typeof global.exMakeUnit !== 'function') return;
     if (typeof global.closeModal === 'function') global.closeModal();
+    // npc từ dữ liệu truyện không có x/y trên map — phải lấy thực thể NPC đang
+    // đứng trong vùng. Trước đây Boss sinh ở tọa độ trống (NaN): không thấy
+    // Boss, pet mình đuổi theo tọa độ trống rồi mất hút, không có trận nào.
+    const entity = (EX.npcs || []).find((n) => n.id === npc.id);
+    const npcX = entity && isFinite(entity.x) ? entity.x : EX.x + 150;
+    const npcY = entity && isFinite(entity.y) ? entity.y : EX.y;
+    // Kéo pet mình + pet mượn về cạnh huấn luyện viên, mặt đối mặt Boss.
+    const act0 = global.exActive && global.exActive();
+    if (act0 && !act0.dead) { act0.x = EX.x + 62; act0.y = EX.y + 26; }
+    (EX.allies || []).forEach((a, i) => { if (!a.dead) { a.x = EX.x - 62 - i * 40; a.y = EX.y + 34; } });
+    // Pet hoang xung quanh dời đi, trận Boss sạch không bị chen.
+    (EX.wilds || []).forEach((w) => {
+      if (w.dead || w.storyNpcId) return;
+      const d = Math.hypot(w.x - EX.x, w.y - EX.y);
+      if (d < 620) { const a = Math.atan2(w.y - EX.y, w.x - EX.x) || 0; w.x = EX.x + Math.cos(a) * 900; w.y = EX.y + Math.sin(a) * 900; w.engaged = false; }
+    });
 
     const petObj = (global.PET_BY_ID && global.PET_BY_ID[npc.petId]) || (global.PETS && global.PETS[0]);
     const stCh = ensureStoryState().chapter;
     const bossLv = bossLevelFor(npc);
     const stage = Math.min(petObj.stages.length - 1, bossLv >= 21 ? 3 : bossLv >= 13 ? 2 : bossLv >= 6 ? 1 : 0);
     const star = stCh >= 9 ? 2 : stCh >= 5 ? 1 : 0;
-    const boss = global.exMakeUnit('enemy', petObj.id, bossLv, stage, star, npc.x + 88, npc.y + 18, true);
+    const bossX = Math.max(EX.x + 130, Math.min(npcX + 70, EX.x + 260));
+    const boss = global.exMakeUnit('enemy', petObj.id, bossLv, stage, star, bossX, npcY + 18, true);
     // Boss chương không còn là tường: giảm phình khổng lồ theo chương, đội đúng
     // tiến trình (không pet mượn) thắng khoảng 50-80% theo mô phỏng.
     const hpMul = [0.36, 1.15, 0.85, 1.0, 0.92, 0.90, 0.88, 1.05, 0.74, 0.82, 0.72, 0.78][stCh - 1] || 0.8;
@@ -743,7 +760,7 @@
     drawNpc: drawNpcEntity,
     drawAlly: drawAllyNpcUnit,
     talk: (npc) => openNpcDialogue(npc || findNearNpc(global.EX), false),
-    duel: (id) => startNpcDuel(getNpcById(id)),
+    duel: (id) => startNpcDuel((global.EX && (global.EX.npcs || []).find((n) => n.id === id)) || getNpcById(id)),
     onEnemyDefeated,
     makeChoice: makeStoryChoice,
     toggleCompanion,
